@@ -1,86 +1,86 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 460" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <defs>
     <marker id="arrS3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 1 L10 5 L0 9 z" fill="#38bdf8"/>
+      <path d="M0 1 L10 5 L0 9 z" fill="#0f6e66"/>
     </marker>
     <marker id="arrS3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 1 L10 5 L0 9 z" fill="#34d399"/>
+      <path d="M0 1 L10 5 L0 9 z" fill="#0f6e66"/>
     </marker>
     <marker id="arrS3y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 1 L10 5 L0 9 z" fill="#fbbf24"/>
+      <path d="M0 1 L10 5 L0 9 z" fill="#b45309"/>
     </marker>
   </defs>
-  <rect width="980" height="460" rx="16" fill="#0b1120"/>
-  <text x="490" y="38" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700">阶段 3：Mini LLM Gateway —— 熔断器、Failover 故障转移与实时观测台</text>
+  <rect width="980" height="460" rx="16" fill="#faf8f4"/>
+  <text x="490" y="38" text-anchor="middle" fill="#1f2328" font-size="20" font-weight="700">阶段 3：Mini LLM Gateway —— 熔断器、Failover 故障转移与实时观测台</text>
 
   <!-- Client -->
-  <rect x="30" y="128" width="138" height="106" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
-  <text x="99" y="158" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700">任意客户端</text>
-  <text x="99" y="180" text-anchor="middle" fill="#94a3b8" font-size="11">curl / OpenAI SDK</text>
-  <text x="99" y="198" text-anchor="middle" fill="#94a3b8" font-size="11">Mini-DSH Agent</text>
-  <text x="99" y="218" text-anchor="middle" fill="#7dd3fc" font-size="10.5">POST /v1/chat/completions</text>
+  <rect x="30" y="128" width="138" height="106" rx="10" fill="#ffffff" stroke="#0f6e66" stroke-width="1.6"/>
+  <text x="99" y="158" text-anchor="middle" fill="#0f6e66" font-size="13" font-weight="700">任意客户端</text>
+  <text x="99" y="180" text-anchor="middle" fill="#6b7280" font-size="11">curl / OpenAI SDK</text>
+  <text x="99" y="198" text-anchor="middle" fill="#6b7280" font-size="11">Mini-DSH Agent</text>
+  <text x="99" y="218" text-anchor="middle" fill="#0f6e66" font-size="10.5">POST /v1/chat/completions</text>
 
   <!-- Gateway Waterfall -->
-  <rect x="206" y="76" width="388" height="212" rx="12" fill="#152033" stroke="#8b5cf6" stroke-width="1.8"/>
-  <text x="400" y="102" text-anchor="middle" fill="#ddd6fe" font-size="13.5" font-weight="700">ctx.llm.stream() —— Waterfall 弹性中间件链</text>
+  <rect x="206" y="76" width="388" height="212" rx="12" fill="#152033" stroke="#b45309" stroke-width="1.8"/>
+  <text x="400" y="102" text-anchor="middle" fill="#0f6e66" font-size="13.5" font-weight="700">ctx.llm.stream() —— Waterfall 弹性中间件链</text>
 
-  <rect x="226" y="118" width="164" height="72" rx="8" fill="#1e1b4b" stroke="#818cf8"/>
-  <text x="308" y="142" text-anchor="middle" fill="#e0e7ff" font-size="12" font-weight="700">1. QuotaMeter 插件</text>
-  <text x="308" y="160" text-anchor="middle" fill="#c7d2fe" font-size="10.5">Token / 美元账单 / TTFT</text>
-  <text x="308" y="177" text-anchor="middle" fill="#fca5a5" font-size="10">超预算立即短路拦截</text>
+  <rect x="226" y="118" width="164" height="72" rx="8" fill="#fef6ec" stroke="#0f6e66"/>
+  <text x="308" y="142" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">1. QuotaMeter 插件</text>
+  <text x="308" y="160" text-anchor="middle" fill="#4b5563" font-size="10.5">Token / 美元账单 / TTFT</text>
+  <text x="308" y="177" text-anchor="middle" fill="#b91c1c" font-size="10">超预算立即短路拦截</text>
 
-  <rect x="410" y="118" width="164" height="72" rx="8" fill="#3b0764" stroke="#c084fc"/>
+  <rect x="410" y="118" width="164" height="72" rx="8" fill="#fef6ec" stroke="#b45309"/>
   <text x="492" y="142" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">2. Failover + 熔断器</text>
-  <text x="492" y="160" text-anchor="middle" fill="#e9d5ff" font-size="10.5">CLOSED→OPEN→HALF</text>
-  <text x="492" y="177" text-anchor="middle" fill="#fde68a" font-size="10">主挂秒切备路由</text>
+  <text x="492" y="160" text-anchor="middle" fill="#4b5563" font-size="10.5">CLOSED→OPEN→HALF</text>
+  <text x="492" y="177" text-anchor="middle" fill="#b45309" font-size="10">主挂秒切备路由</text>
 
-  <rect x="226" y="206" width="348" height="62" rx="8" fill="#0f2937" stroke="#06b6d4"/>
+  <rect x="226" y="206" width="348" height="62" rx="8" fill="#0f2937" stroke="#0f6e66"/>
   <text x="400" y="232" text-anchor="middle" fill="#a5f3fc" font-size="12" font-weight="700">3. llm-retry 退避重试插件</text>
-  <text x="400" y="252" text-anchor="middle" fill="#cbd5e1" font-size="10.5">仅在“尚未吐出可见 delta”且 error.retryable === true 时重试！</text>
+  <text x="400" y="252" text-anchor="middle" fill="#4b5563" font-size="10.5">仅在“尚未吐出可见 delta”且 error.retryable === true 时重试！</text>
 
   <!-- Adapters -->
-  <rect x="634" y="84" width="164" height="84" rx="10" fill="#450a0a" stroke="#f87171" stroke-width="1.6"/>
-  <text x="716" y="112" text-anchor="middle" fill="#fecaca" font-size="12.5" font-weight="700">Primary 主路由</text>
-  <text x="716" y="132" text-anchor="middle" fill="#fca5a5" font-size="10.5">deepseek / primary-mock</text>
-  <text x="716" y="150" text-anchor="middle" fill="#f87171" font-size="10">连续失败 → 熔断 OPEN</text>
+  <rect x="634" y="84" width="164" height="84" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+  <text x="716" y="112" text-anchor="middle" fill="#991b1b" font-size="12.5" font-weight="700">Primary 主路由</text>
+  <text x="716" y="132" text-anchor="middle" fill="#b91c1c" font-size="10.5">deepseek / primary-mock</text>
+  <text x="716" y="150" text-anchor="middle" fill="#b91c1c" font-size="10">连续失败 → 熔断 OPEN</text>
 
-  <rect x="634" y="192" width="164" height="84" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="1.6"/>
-  <text x="716" y="220" text-anchor="middle" fill="#d1fae5" font-size="12.5" font-weight="700">Fallback 备路由</text>
-  <text x="716" y="240" text-anchor="middle" fill="#a7f3d0" font-size="10.5">backup-mock / ollama</text>
-  <text x="716" y="258" text-anchor="middle" fill="#6ee7b7" font-size="10">零感知无缝接管流量 ✅</text>
+  <rect x="634" y="192" width="164" height="84" rx="10" fill="#e6f2f1" stroke="#0f6e66" stroke-width="1.6"/>
+  <text x="716" y="220" text-anchor="middle" fill="#0f6e66" font-size="12.5" font-weight="700">Fallback 备路由</text>
+  <text x="716" y="240" text-anchor="middle" fill="#0b554f" font-size="10.5">backup-mock / ollama</text>
+  <text x="716" y="258" text-anchor="middle" fill="#0f6e66" font-size="10">零感知无缝接管流量 ✅</text>
 
   <!-- Dashboard -->
-  <rect x="826" y="128" width="124" height="106" rx="10" fill="#422006" stroke="#f59e0b" stroke-width="1.6"/>
-  <text x="888" y="158" text-anchor="middle" fill="#fef3c7" font-size="12.5" font-weight="700">Web 观测台</text>
-  <text x="888" y="180" text-anchor="middle" fill="#fde68a" font-size="10.5">GET /</text>
-  <text x="888" y="198" text-anchor="middle" fill="#fde68a" font-size="10.5">GET /api/metrics</text>
-  <text x="888" y="218" text-anchor="middle" fill="#fbbf24" font-size="10">状态灯 + 费用榜</text>
+  <rect x="826" y="128" width="124" height="106" rx="10" fill="#422006" stroke="#b45309" stroke-width="1.6"/>
+  <text x="888" y="158" text-anchor="middle" fill="#92400e" font-size="12.5" font-weight="700">Web 观测台</text>
+  <text x="888" y="180" text-anchor="middle" fill="#b45309" font-size="10.5">GET /</text>
+  <text x="888" y="198" text-anchor="middle" fill="#b45309" font-size="10.5">GET /api/metrics</text>
+  <text x="888" y="218" text-anchor="middle" fill="#b45309" font-size="10">状态灯 + 费用榜</text>
 
   <!-- Bottom State Machine -->
-  <rect x="30" y="318" width="920" height="114" rx="12" fill="#152033" stroke="#334155"/>
-  <text x="490" y="344" text-anchor="middle" fill="#34d399" font-size="13.5" font-weight="700">三态熔断器（Circuit Breaker）状态流转</text>
+  <rect x="30" y="318" width="920" height="114" rx="12" fill="#152033" stroke="#e5dfd3"/>
+  <text x="490" y="344" text-anchor="middle" fill="#0f6e66" font-size="13.5" font-weight="700">三态熔断器（Circuit Breaker）状态流转</text>
 
-  <rect x="92" y="362" width="184" height="50" rx="8" fill="#064e3b" stroke="#10b981"/>
-  <text x="184" y="384" text-anchor="middle" fill="#d1fae5" font-size="12" font-weight="700">CLOSED（闭合放行）</text>
-  <text x="184" y="402" text-anchor="middle" fill="#a7f3d0" font-size="10">正常统计连续失败次数</text>
+  <rect x="92" y="362" width="184" height="50" rx="8" fill="#e6f2f1" stroke="#0f6e66"/>
+  <text x="184" y="384" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">CLOSED（闭合放行）</text>
+  <text x="184" y="402" text-anchor="middle" fill="#0b554f" font-size="10">正常统计连续失败次数</text>
 
-  <rect x="398" y="362" width="184" height="50" rx="8" fill="#450a0a" stroke="#ef4444"/>
-  <text x="490" y="384" text-anchor="middle" fill="#fecaca" font-size="12" font-weight="700">OPEN（熔断短路）</text>
-  <text x="490" y="402" text-anchor="middle" fill="#fca5a5" font-size="10">冷却期内直接切备路由</text>
+  <rect x="398" y="362" width="184" height="50" rx="8" fill="#fef2f2" stroke="#ef4444"/>
+  <text x="490" y="384" text-anchor="middle" fill="#991b1b" font-size="12" font-weight="700">OPEN（熔断短路）</text>
+  <text x="490" y="402" text-anchor="middle" fill="#b91c1c" font-size="10">冷却期内直接切备路由</text>
 
-  <rect x="704" y="362" width="184" height="50" rx="8" fill="#422006" stroke="#f59e0b"/>
-  <text x="796" y="384" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="700">HALF_OPEN（半开探活）</text>
-  <text x="796" y="402" text-anchor="middle" fill="#fde68a" font-size="10">放行 1 笔试探：成功归 CLOSED</text>
+  <rect x="704" y="362" width="184" height="50" rx="8" fill="#422006" stroke="#b45309"/>
+  <text x="796" y="384" text-anchor="middle" fill="#92400e" font-size="12" font-weight="700">HALF_OPEN（半开探活）</text>
+  <text x="796" y="402" text-anchor="middle" fill="#b45309" font-size="10">放行 1 笔试探：成功归 CLOSED</text>
 
-  <line x1="276" y1="387" x2="396" y2="387" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arrS3y)"/>
-  <text x="336" y="379" text-anchor="middle" fill="#fca5a5" font-size="10">失败 ≥ threshold</text>
-  <line x1="582" y1="387" x2="702" y2="387" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arrS3y)"/>
-  <text x="642" y="379" text-anchor="middle" fill="#fde68a" font-size="10">冷却时间到期</text>
+  <line x1="276" y1="387" x2="396" y2="387" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrS3y)"/>
+  <text x="336" y="379" text-anchor="middle" fill="#b91c1c" font-size="10">失败 ≥ threshold</text>
+  <line x1="582" y1="387" x2="702" y2="387" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrS3y)"/>
+  <text x="642" y="379" text-anchor="middle" fill="#b45309" font-size="10">冷却时间到期</text>
 
   <!-- Main Flow Arrows -->
-  <line x1="168" y1="181" x2="204" y2="181" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrS3)"/>
-  <line x1="390" y1="154" x2="408" y2="154" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrS3)"/>
-  <line x1="594" y1="140" x2="632" y2="128" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arrS3y)"/>
-  <line x1="594" y1="224" x2="632" y2="232" stroke="#34d399" stroke-width="2" marker-end="url(#arrS3g)"/>
-  <line x1="798" y1="181" x2="824" y2="181" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arrS3y)"/>
+  <line x1="168" y1="181" x2="204" y2="181" stroke="#0f6e66" stroke-width="2" marker-end="url(#arrS3)"/>
+  <line x1="390" y1="154" x2="408" y2="154" stroke="#0f6e66" stroke-width="1.6" marker-end="url(#arrS3)"/>
+  <line x1="594" y1="140" x2="632" y2="128" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrS3y)"/>
+  <line x1="594" y1="224" x2="632" y2="232" stroke="#0f6e66" stroke-width="2" marker-end="url(#arrS3g)"/>
+  <line x1="798" y1="181" x2="824" y2="181" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrS3y)"/>
 </svg>

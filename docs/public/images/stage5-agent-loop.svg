@@ -1,88 +1,88 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 470" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <defs>
     <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 1 L10 5 L0 9 z" fill="#60a5fa"/>
+      <path d="M0 1 L10 5 L0 9 z" fill="#c8c0b0"/>
     </marker>
     <marker id="arrP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 1 L10 5 L0 9 z" fill="#c084fc"/>
+      <path d="M0 1 L10 5 L0 9 z" fill="#b45309"/>
     </marker>
   </defs>
-  <rect width="940" height="470" rx="14" fill="#0f172a"/>
-  <text x="470" y="36" text-anchor="middle" fill="#f8fafc" font-size="19" font-weight="700">阶段 5：ReAct 智能体循环（Turn &amp; Step 生命周期）</text>
+  <rect width="940" height="470" rx="14" fill="#faf8f4"/>
+  <text x="470" y="36" text-anchor="middle" fill="#1f2328" font-size="19" font-weight="700">阶段 5：ReAct 智能体循环（Turn &amp; Step 生命周期）</text>
 
   <!-- Inbox Box -->
-  <rect x="30" y="68" width="210" height="175" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
-  <text x="135" y="95" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">Agent Inbox 收件箱</text>
-  <rect x="46" y="108" width="178" height="34" rx="6" fill="#0c4a6e"/>
-  <text x="135" y="130" text-anchor="middle" fill="#e0f2fe" font-size="11.5">followup() → 下一轮 + 唤醒</text>
+  <rect x="30" y="68" width="210" height="175" rx="12" fill="#ffffff" stroke="#0f6e66" stroke-width="1.6"/>
+  <text x="135" y="95" text-anchor="middle" fill="#0f6e66" font-size="14" font-weight="700">Agent Inbox 收件箱</text>
+  <rect x="46" y="108" width="178" height="34" rx="6" fill="#e6f2f1"/>
+  <text x="135" y="130" text-anchor="middle" fill="#0f6e66" font-size="11.5">followup() → 下一轮 + 唤醒</text>
   <rect x="46" y="150" width="178" height="34" rx="6" fill="#4c1d95"/>
   <text x="135" y="172" text-anchor="middle" fill="#f3e8ff" font-size="11.5">steer() → 下一步插队 + 唤醒</text>
-  <rect x="46" y="192" width="178" height="34" rx="6" fill="#334155"/>
-  <text x="135" y="214" text-anchor="middle" fill="#cbd5e1" font-size="11.5">inject() → 静默注入不唤醒</text>
+  <rect x="46" y="192" width="178" height="34" rx="6" fill="#e5dfd3"/>
+  <text x="135" y="214" text-anchor="middle" fill="#4b5563" font-size="11.5">inject() → 静默注入不唤醒</text>
 
   <!-- KV Cache Tip Box -->
-  <rect x="30" y="264" width="210" height="176" rx="12" fill="#172554" stroke="#60a5fa"/>
+  <rect x="30" y="264" width="210" height="176" rx="12" fill="#172554" stroke="#c8c0b0"/>
   <text x="135" y="290" text-anchor="middle" fill="#93c5fd" font-size="13.5" font-weight="700">KV Cache 友好组装</text>
-  <rect x="46" y="304" width="178" height="52" rx="8" fill="#064e3b" stroke="#10b981"/>
-  <text x="135" y="326" text-anchor="middle" fill="#d1fae5" font-size="11.5" font-weight="700">SystemPrompt 静态段</text>
-  <text x="135" y="344" text-anchor="middle" fill="#a7f3d0" font-size="10.5">稳定前缀 → 高命中缓存</text>
-  <rect x="46" y="368" width="178" height="54" rx="8" fill="#422006" stroke="#f59e0b"/>
-  <text x="135" y="390" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="700">Runtime Context 快照</text>
-  <text x="135" y="408" text-anchor="middle" fill="#fcd34d" font-size="10.5">变化时才追加 user/message</text>
+  <rect x="46" y="304" width="178" height="52" rx="8" fill="#e6f2f1" stroke="#0f6e66"/>
+  <text x="135" y="326" text-anchor="middle" fill="#0f6e66" font-size="11.5" font-weight="700">SystemPrompt 静态段</text>
+  <text x="135" y="344" text-anchor="middle" fill="#0b554f" font-size="10.5">稳定前缀 → 高命中缓存</text>
+  <rect x="46" y="368" width="178" height="54" rx="8" fill="#422006" stroke="#b45309"/>
+  <text x="135" y="390" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="700">Runtime Context 快照</text>
+  <text x="135" y="408" text-anchor="middle" fill="#b45309" font-size="10.5">变化时才追加 user/message</text>
 
   <!-- Main Loop Frame -->
-  <rect x="275" y="68" width="635" height="372" rx="14" fill="#1e293b" stroke="#60a5fa" stroke-width="1.8"/>
+  <rect x="275" y="68" width="635" height="372" rx="14" fill="#ffffff" stroke="#c8c0b0" stroke-width="1.8"/>
   <text x="592" y="96" text-anchor="middle" fill="#bfdbfe" font-size="14.5" font-weight="700">Turn 轮次（turn/start → 1..N 个 Step → turn/end）</text>
 
   <!-- Step nodes -->
-  <rect x="300" y="114" width="170" height="58" rx="9" fill="#312e81" stroke="#818cf8"/>
-  <text x="385" y="138" text-anchor="middle" fill="#e0e7ff" font-size="12.5" font-weight="700">① pre-step 钩子</text>
-  <text x="385" y="157" text-anchor="middle" fill="#c7d2fe" font-size="10.5">自动压缩 / 拒绝 / 改写</text>
+  <rect x="300" y="114" width="170" height="58" rx="9" fill="#f0f7f6" stroke="#0f6e66"/>
+  <text x="385" y="138" text-anchor="middle" fill="#0f6e66" font-size="12.5" font-weight="700">① pre-step 钩子</text>
+  <text x="385" y="157" text-anchor="middle" fill="#4b5563" font-size="10.5">自动压缩 / 拒绝 / 改写</text>
 
-  <rect x="505" y="114" width="175" height="58" rx="9" fill="#0c4a6e" stroke="#38bdf8"/>
-  <text x="592" y="138" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700">② 写入 &amp; 派生历史</text>
-  <text x="592" y="157" text-anchor="middle" fill="#bae6fd" font-size="10.5">session.deriveMessages()</text>
+  <rect x="505" y="114" width="175" height="58" rx="9" fill="#e6f2f1" stroke="#0f6e66"/>
+  <text x="592" y="138" text-anchor="middle" fill="#0f6e66" font-size="12.5" font-weight="700">② 写入 &amp; 派生历史</text>
+  <text x="592" y="157" text-anchor="middle" fill="#334155" font-size="10.5">session.deriveMessages()</text>
 
-  <rect x="715" y="114" width="170" height="58" rx="9" fill="#064e3b" stroke="#10b981"/>
-  <text x="800" y="138" text-anchor="middle" fill="#d1fae5" font-size="12.5" font-weight="700">③ LLM 流式推理</text>
-  <text x="800" y="157" text-anchor="middle" fill="#a7f3d0" font-size="10.5">ctx.llm.stream()</text>
+  <rect x="715" y="114" width="170" height="58" rx="9" fill="#e6f2f1" stroke="#0f6e66"/>
+  <text x="800" y="138" text-anchor="middle" fill="#0f6e66" font-size="12.5" font-weight="700">③ LLM 流式推理</text>
+  <text x="800" y="157" text-anchor="middle" fill="#0b554f" font-size="10.5">ctx.llm.stream()</text>
 
-  <rect x="715" y="212" width="170" height="58" rx="9" fill="#4c1d95" stroke="#c084fc"/>
+  <rect x="715" y="212" width="170" height="58" rx="9" fill="#4c1d95" stroke="#b45309"/>
   <text x="800" y="236" text-anchor="middle" fill="#f3e8ff" font-size="12.5" font-weight="700">④ request-finish</text>
   <text x="800" y="255" text-anchor="middle" fill="#d8b4fe" font-size="10.5">keep | 原地 retry</text>
 
-  <rect x="505" y="212" width="175" height="58" rx="9" fill="#7c2d12" stroke="#f97316"/>
+  <rect x="505" y="212" width="175" height="58" rx="9" fill="#fef3e2" stroke="#b45309"/>
   <text x="592" y="236" text-anchor="middle" fill="#ffedd5" font-size="12.5" font-weight="700">⑤ 执行工具批次</text>
-  <text x="592" y="255" text-anchor="middle" fill="#fed7aa" font-size="10.5">ctx.tools.executeBatch()</text>
+  <text x="592" y="255" text-anchor="middle" fill="#9a3412" font-size="10.5">ctx.tools.executeBatch()</text>
 
-  <rect x="300" y="212" width="170" height="58" rx="9" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
-  <text x="385" y="236" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="700">⑥ 是否继续 Step？</text>
-  <text x="385" y="255" text-anchor="middle" fill="#fcd34d" font-size="10.5">有工具结果或 steer</text>
+  <rect x="300" y="212" width="170" height="58" rx="9" fill="#faf8f4" stroke="#b45309" stroke-width="1.5"/>
+  <text x="385" y="236" text-anchor="middle" fill="#b45309" font-size="12.5" font-weight="700">⑥ 是否继续 Step？</text>
+  <text x="385" y="255" text-anchor="middle" fill="#b45309" font-size="10.5">有工具结果或 steer</text>
 
   <!-- Terminal checkpoint -->
-  <rect x="330" y="328" width="240" height="56" rx="9" fill="#3b0764" stroke="#d946ef"/>
+  <rect x="330" y="328" width="240" height="56" rx="9" fill="#fef6ec" stroke="#d946ef"/>
   <text x="450" y="352" text-anchor="middle" fill="#fae8ff" font-size="12.5" font-weight="700">⑦ agent/turn-stopping</text>
   <text x="450" y="371" text-anchor="middle" fill="#f0abfc" font-size="10.5">串行检查点（Goal 插件可续跑）</text>
 
-  <rect x="630" y="328" width="220" height="56" rx="9" fill="#065f46" stroke="#34d399"/>
+  <rect x="630" y="328" width="220" height="56" rx="9" fill="#065f46" stroke="#0f6e66"/>
   <text x="740" y="352" text-anchor="middle" fill="#ecfdf5" font-size="12.5" font-weight="700">⑧ turn/end → idle</text>
-  <text x="740" y="371" text-anchor="middle" fill="#a7f3d0" font-size="10.5">结算轮次，等待下次唤醒</text>
+  <text x="740" y="371" text-anchor="middle" fill="#0b554f" font-size="10.5">结算轮次，等待下次唤醒</text>
 
   <!-- Arrows -->
-  <line x1="240" y1="143" x2="298" y2="143" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrB)"/>
-  <line x1="470" y1="143" x2="503" y2="143" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrB)"/>
-  <line x1="680" y1="143" x2="713" y2="143" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrB)"/>
-  <line x1="800" y1="172" x2="800" y2="210" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrB)"/>
-  <line x1="715" y1="241" x2="682" y2="241" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrB)"/>
-  <line x1="505" y1="241" x2="472" y2="241" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <line x1="240" y1="143" x2="298" y2="143" stroke="#c8c0b0" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <line x1="470" y1="143" x2="503" y2="143" stroke="#c8c0b0" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <line x1="680" y1="143" x2="713" y2="143" stroke="#c8c0b0" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <line x1="800" y1="172" x2="800" y2="210" stroke="#c8c0b0" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <line x1="715" y1="241" x2="682" y2="241" stroke="#c8c0b0" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <line x1="505" y1="241" x2="472" y2="241" stroke="#c8c0b0" stroke-width="1.8" marker-end="url(#arrB)"/>
 
   <!-- Loop back arrow -->
-  <line x1="385" y1="212" x2="385" y2="174" stroke="#c084fc" stroke-width="2" marker-end="url(#arrP)"/>
-  <text x="342" y="198" fill="#e9d5ff" font-size="11" font-weight="700">是: 下一步</text>
+  <line x1="385" y1="212" x2="385" y2="174" stroke="#b45309" stroke-width="2" marker-end="url(#arrP)"/>
+  <text x="342" y="198" fill="#4b5563" font-size="11" font-weight="700">是: 下一步</text>
 
   <!-- Exit loop arrow -->
-  <line x1="385" y1="270" x2="410" y2="326" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <line x1="385" y1="270" x2="410" y2="326" stroke="#c8c0b0" stroke-width="1.8" marker-end="url(#arrB)"/>
   <text x="415" y="303" fill="#93c5fd" font-size="11">否: 无待办工具</text>
 
-  <line x1="570" y1="356" x2="628" y2="356" stroke="#60a5fa" stroke-width="1.8" marker-end="url(#arrB)"/>
+  <line x1="570" y1="356" x2="628" y2="356" stroke="#c8c0b0" stroke-width="1.8" marker-end="url(#arrB)"/>
 </svg>

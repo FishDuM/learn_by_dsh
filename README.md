@@ -1,75 +1,50 @@
-# Learn Agent with DSH：从零构建 2026 生产级 AI Agent（9 阶段深度开源书）
+# 从大一新生到精通 LLM 与 Agent：从零手写完整 DeepSeek Harness (`dsh`)
 
-[![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![VitePress Docs](https://img.shields.io/badge/Docs-VitePress-646CFF?logo=vite&logoColor=white)](docs/index.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+一套面向计算机新生的**五部曲**纯 TypeScript 工程实战书：零 GPU、零 API Key、零外部黑盒框架依赖。从终端、`PID/PGID` 和 HTTP/SSE 起步，深入 DeepSeek-V2/V3/R1/NSA/V3.2 大模型原理、预训练、微调与 GRPO 强化学习，逐层构建 12 个生产级 `dsh` 子系统，最终在阶段 12 总装出一台完整活链路 `my-dsh` 并亲手开发零改内核的全栈第三方插件。
 
-> **以 DeepSeek 官方开源项目 [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) 为蓝本，纯 TypeScript 自底向上精写的 9 阶段 AI Agent 深度学习书。**
->
-> 从 **Token / SSE 字节流 / KV Cache 经济学 / Function Calling** 零基础起步，亲手打造 **Cordis 插件微内核、事件溯源会话日志、多模型流式网关、受守卫工具流水线、Context Engineering、Skills/MCP/PTC、Agent Teams** 直至全栈 **Mini-DSH Studio**！
+## 五部曲结构
 
----
+1. **第一部：新生起步室**（`docs/guide/freshman-camp/`）— 4 篇计算机底层地基（进程与管道、HTTP/SSE/加密、工作区/Git/排错、事件循环与崩溃原子写）。
+2. **第二部：TypeScript 实战前置课**（`docs/guide/ts-primer/`）— 4 篇只教本书高频写法的前置课。
+3. **第三部：大模型原理、训练、微调与强化学习**（`docs/llm-mastery/` + `stages/llm-training-lab/`）— 纯 TS 跑通 Attention/MLA/MoE/DSA、BPE/FP8/MTP、SFT/LoRA/DPO、PPO/GRPO/RLVR 与 R1 蒸馏。
+4. **第四部：从零手写 12 个 `dsh` 核心子系统**（`docs/stages/stage-00..11/` + `stages/stage-00..11/`）— 插件微内核、事件溯源与压缩代际、流式网关、守卫工具链、ReAct 循环、Skills/MCP/PTC/ACP、压缩/Goal/Teams、OS 沙箱/终端/LSP/Worktree、Cron/Webhook 与 Typert RPC。
+5. **第五部：终极总装与插件扩展实战**（`docs/stages/stage-12/` + `stages/stage-12-unified-dsh-and-extensions/`）— 30 个核心服务统一装入单一 `MiniContext` 宿主，跑通活链路 Web Studio，并实现横跨 6 大扩展点的第三方代码审查插件。
 
-## ✨ 本书特色
-
-- **🔬 第一性原理深度拆解**：拒绝浮于表面的“调包 while 循环”教程！每篇精写章节涵盖底层图解、反面踩坑对比、关键源码逐行剖析、官方 `dsh` 源码对照、思考题与 **2026 前沿拓展实验室**。
-- **🏗️ 每阶段都是完整独立项目**：告别玩具 Demo！例如阶段 0 做出带 Prefix Cache 成本分析与 Markdown 导出的 **`dsh-chat-cli`**，阶段 1 做出带依赖诊断、令牌桶限流与配置热重载（HMR）的 **`mini-cordis-engine`**。
-- **🧪 零门槛、零 API Key 离线可全跑通**：内置高保真离线流式模拟器与全套 **9 套 / 44 个 Vitest 自动化验收测试**；传入 `DEEPSEEK_API_KEY` 即可一键直连真实 DeepSeek API！
-- **🖼️ 图文并茂 + VitePress 在线书站**：内置 **19 张定制高清 SVG 架构/流程图**，并附带 GitHub Actions 自动测试、45 章质量门禁校验与 GitHub Pages 自动发布流水线。
-
----
-
-## 🗺️ 全书 9 阶段（0～8）全景架构图
-
-![9 阶段 2026 生产级 AI Agent 全景架构图](docs/public/images/overview-architecture.svg)
-
-| 阶段 | 主题 | 状态 | 核心文档入口 | 独立大作业项目 |
-| :---: | :--- | :---: | :--- | :--- |
-| **0** | **LLM 底层与上下文经济学**（5 讲） | ✅ 已精写 | [0.1 从零看懂 LLM](docs/stages/stage-00/01-how-llm-works.md) | **`dsh-chat-cli`**：原生 SSE 流式终端助手 + KV-Cache 成本分析器 + Markdown 导出 |
-| **1** | **万物皆插件 · Cordis 微内核**（5 讲） | ✅ 已精写 | [1.1 为什么万物皆插件](docs/stages/stage-01/01-why-everything-is-a-plugin.md) | **`mini-cordis-engine`**：可热插拔自动化宿主引擎（命令总线+审计+限流+HMR） |
-| **2** | **事件溯源会话日志**（5 讲） | ✅ 已精写 | [2.1 事件溯源](docs/stages/stage-02/01-event-sourcing-and-append-only.md) | **`Session TimeMachine`**：JSONL 崩溃修复 + 迁移 + Web 回放器 |
-| **3** | **多模型流式网关与弹性**（5 讲） | ✅ 已精写 | [3.1 流式协议](docs/stages/stage-03/01-stream-chunk-protocol.md) | **`Mini LLM Gateway`**：OpenAI SSE 网关 + 熔断/Failover + 观测台 |
-| **4** | **受守卫工具流水线与 Spill**（5 讲） | ✅ 已精写 | [4.1 Tool Schema DSL](docs/stages/stage-04/01-tool-schema-and-validation.md) | **`Guarded Workspace Runner`**：审批 + 单调守卫 + 并发屏障 + Spill 溢写 |
-| **5** | **Context Engineering 与 ReAct 循环**（5 讲） | ✅ 已精写 | [5.1 Context Engineering](docs/stages/stage-05/01-context-engineering-and-prompt-assembly.md) | **`Mini-Claude-Code`**：CLI 编程助手（自动定位修复 Bug + 实时 `steer` 纠偏） |
-| **6** | **前沿生态：Skills / MCP / PTC**（5 讲） | ✅ 已精写 | [6.1 Skills 渐进式披露](docs/stages/stage-06/01-agent-skills-progressive-disclosure.md) | **`DSH-Ext Workbench`**：Skills + 真实 stdio MCP + `node:vm` PTC 沙箱 |
-| **7** | **长时自主：Goal 与 Agent Teams**（5 讲） | ✅ 已精写 | [7.1 配对平衡压缩](docs/stages/stage-07/01-tool-pairing-compaction-and-overflow-recovery.md) | **`Mini Agent Team`**：双触发压缩 + Goal CAS 续跑 + 无环 DAG 小队 |
-| **8** | **全栈 Studio 与 Agent Evals**（5 讲） | ✅ 已精写 | [8.1 Profile 统一宿主](docs/stages/stage-08/01-profile-bundle-and-host-assembly.md) | **`Mini-DSH Studio`**：实时 SSE Web UI + 统一 CLI + 轨迹评测榜单 |
-
-> 完整 45 讲分卷路线与章节标准，见 [docs/guide/roadmap.md](docs/guide/roadmap.md)。
-
----
-
-## 🚀 3 分钟快速开始
+## 快速开始
 
 ```bash
-# 1. 安装依赖并运行类型检查 + 全部 9 套 / 44 个单元测试
 pnpm install
 pnpm typecheck && pnpm test
 
-# 2. 本地启动 VitePress 在线图文书站（http://localhost:5173）
+# 跑通大模型原理与 RL 数值实验室
+pnpm llm:capstone
+
+# 跑通阶段 12 完整总装 dsh（含 Stage 10 工具、gzip 持久化、代码审查插件）
+pnpm stage12:capstone
+
+# 打印配置树或启动带代码审查插件的 Web Studio
+pnpm dsh --profile web --dump-config
+pnpm dsh --web --with-review-plugin
+
+# 本地阅读在线图文书站
 pnpm docs:dev
-
-# 3. 体验阶段 0 完整项目：dsh-chat-cli（零 API Key 离线可用！）
-pnpm stage0:capstone
-pnpm stage0:cli
-# 或直连真实 DeepSeek API：
-DEEPSEEK_API_KEY=sk-你的密钥 pnpm stage0:cli
-
-# 4. 体验阶段 1 完整项目：mini-cordis-engine 可热插拔宿主引擎
-pnpm stage1:capstone
-pnpm stage1:cli
-
-# 5. 一键拉取官方 deepseek-harness 源码对照学习（不污染 Git 提交）
-bash scripts/fetch-dsh.sh
 ```
 
----
+### 可选：接入真实 DeepSeek API Key
 
-## 🌐 一键发布在线文档到 GitHub Pages
+```bash
+DEEPSEEK_API_KEY=sk-你的密钥 pnpm dsh --prompt "帮我检查当前目录的 TypeScript 代码"
+```
 
-推送到你的 GitHub 仓库后，在 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**，内置的 `.github/workflows/deploy-docs.yml` 即可自动构建并发布你的专属在线文档站点！
+## 练习方式：`starter/` 红绿 TDD
 
-## 📄 开源协议
+14 个代码模块（`llm-training-lab` 与 `stage-00`～`stage-12`）均配有完整类型与 `TODO` 提示的 `starter/` 骨架：
 
-基于 [MIT License](LICENSE) 开源 · 致敬 [DeepSeek Harness (`deepseek-ai/deepseek-harness`)](https://github.com/deepseek-ai/deepseek-harness) 与 [Cordis](https://github.com/cordiverse/cordis)。
+```bash
+pnpm test:starter stages/llm-training-lab/starter
+pnpm test:starter stages/stage-12-unified-dsh-and-extensions/starter
+```
+
+## License
+
+MIT

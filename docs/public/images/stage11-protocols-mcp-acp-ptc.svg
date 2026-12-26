@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 440" width="1060" height="440" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1058" height="438" rx="14" fill="#FAF8F4" stroke="#E2DDD3" stroke-width="1.5"/>
+
+  <text x="530" y="36" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700">阶段 11：三大扩展协议 — 有状态 PTC、MCP Streamable HTTP 与 ACP NDJSON</text>
+  <text x="530" y="57" text-anchor="middle" fill="#5F6863" font-size="12">代码编排模式与 stateOwner · POST /mcp JSON/SSE 双响应 · ACP 子进程桥接与 disposeAcpChild 回收</text>
+
+  <!-- Column 1: Stateful PTC -->
+  <rect x="28" y="78" width="324" height="334" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="46" y="96" width="118" height="24" rx="5" fill="#0F6E66"/>
+  <text x="105" y="112" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Stateful PTC</text>
+  <text x="176" y="113" fill="#1F2421" font-size="13" font-weight="700">程序化工具调用</text>
+
+  <rect x="46" y="136" width="288" height="114" rx="8" fill="#F0F7F6" stroke="#B8DCD8" stroke-width="1.2"/>
+  <text x="60" y="159" fill="#0F6E66" font-size="12" font-weight="700">4 种执行模式（Execution Mode）</text>
+  <text x="60" y="182" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">• function-body  <tspan fill="#5F6863" font-family="-apple-system, sans-serif">无状态函数体</tspan></text>
+  <text x="60" y="201" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">• repl           <tspan fill="#5F6863" font-family="-apple-system, sans-serif">共享 REPL 上下文</tspan></text>
+  <text x="60" y="220" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">• scoped-repl    <tspan fill="#5F6863" font-family="-apple-system, sans-serif">受作用域隔离会话</tspan></text>
+  <text x="60" y="239" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">• script         <tspan fill="#5F6863" font-family="-apple-system, sans-serif">完整脚本级编排</tspan></text>
+
+  <rect x="46" y="266" width="288" height="66" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.2"/>
+  <text x="60" y="289" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">stateOwner</text>
+  <text x="60" y="309" fill="#1F2421" font-size="11">显式绑定 VM 上下文归属者（会话/作用域）</text>
+  <text x="60" y="324" fill="#5F6863" font-size="10.5">归属者销毁时同步释放持久状态与定时器</text>
+
+  <rect x="46" y="346" width="288" height="48" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.1"/>
+  <text x="60" y="368" fill="#2D3732" font-size="11" font-weight="700">收益：多步循环/过滤在沙箱内完成</text>
+  <text x="60" y="384" fill="#5F6863" font-size="10.5">大幅减少中间结果回传 LLM 的 Token 消耗</text>
+
+  <!-- Column 2: MCP Streamable HTTP -->
+  <rect x="368" y="78" width="324" height="334" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <rect x="386" y="96" width="160" height="24" rx="5" fill="#B45309"/>
+  <text x="466" y="112" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">MCP Streamable HTTP</text>
+  <text x="556" y="113" fill="#1F2421" font-size="13" font-weight="700">标准协议</text>
+
+  <rect x="386" y="136" width="288" height="62" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.2"/>
+  <text x="400" y="160" fill="#B45309" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">POST /mcp</text>
+  <text x="400" y="180" fill="#5F6863" font-size="11">统一入口 · JSON-RPC 2.0 + Session Header</text>
+
+  <line x1="468" y1="198" x2="468" y2="218" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <line x1="590" y1="198" x2="590" y2="218" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="386" y="220" width="138" height="68" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="455" y="246" text-anchor="middle" fill="#2D3732" font-size="11.5" font-weight="700">JSON 响应</text>
+  <text x="455" y="266" text-anchor="middle" fill="#5F6863" font-size="10">单次快速返回</text>
+  <text x="455" y="280" text-anchor="middle" fill="#5F6863" font-size="10">application/json</text>
+
+  <rect x="536" y="220" width="138" height="68" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="605" y="246" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">SSE 流式响应</text>
+  <text x="605" y="266" text-anchor="middle" fill="#5F6863" font-size="10">长任务进度与通知</text>
+  <text x="605" y="280" text-anchor="middle" fill="#5F6863" font-size="10">text/event-stream</text>
+
+  <rect x="386" y="304" width="288" height="90" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="400" y="328" fill="#2D3732" font-size="12" font-weight="700">三大能力面</text>
+  <text x="400" y="349" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">tools</tspan> — 外部动作调用与 Schema 暴露</text>
+  <text x="400" y="367" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">resources</tspan> — 只读 URI 资源订阅与读取</text>
+  <text x="400" y="385" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">prompts</tspan> — 参数化提示词模板库</text>
+
+  <!-- Column 3: ACP NDJSON Subprocess Bridge -->
+  <rect x="708" y="78" width="324" height="334" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <rect x="726" y="96" width="128" height="24" rx="5" fill="#2D3732"/>
+  <text x="790" y="112" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">ACP NDJSON Bridge</text>
+  <text x="864" y="113" fill="#1F2421" font-size="13" font-weight="700">子进程桥</text>
+
+  <rect x="726" y="136" width="288" height="72" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="740" y="159" fill="#2D3732" font-size="12" font-weight="700">Host ↔ ACP 子进程（stdio）</text>
+  <text x="740" y="180" fill="#5F6863" font-size="11">每行一帧 JSON（NDJSON）双向 RPC 通信</text>
+  <text x="740" y="197" fill="#5F6863" font-size="10.5">严格隔离外部 Agent 运行时与内存空间</text>
+
+  <line x1="870" y1="208" x2="870" y2="230" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="726" y="232" width="288" height="82" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="740" y="255" fill="#0F6E66" font-size="12" font-weight="700">能力转发与背压</text>
+  <text x="740" y="276" fill="#1F2421" font-size="11">• 转发初始化握手、会话消息与取消信号</text>
+  <text x="740" y="294" fill="#1F2421" font-size="11">• 逐行流式解码 · 异常帧安全隔离</text>
+
+  <rect x="726" y="330" width="288" height="64" rx="8" fill="#FDF6EE" stroke="#B45309" stroke-width="1.3"/>
+  <text x="740" y="353" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">disposeAcpChild(child)</text>
+  <text x="740" y="373" fill="#1F2421" font-size="11">关 stdin → SIGTERM 宽限期 → SIGKILL 兜底</text>
+  <text x="740" y="388" fill="#5F6863" font-size="10">彻底杜绝僵尸进程与泄漏文件描述符</text>
+</svg>

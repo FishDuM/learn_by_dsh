@@ -1,94 +1,92 @@
 # 5.1 Context Engineering：静态 `PromptSection`、动态 `PromptContext` 与作用域覆盖
 
-> **本讲目标**：正式踏入 2026 年 AI Agent 工程的最高频核心词——**Context Engineering（上下文工程）**。读完本讲，你将掌握 `SystemPromptService` 如何把提示词拆分成**保护 KV Cache 的静态段落（`section`）** 与 **按需追加的动态上下文（`context`）**，学会用 `order` 稳定排序、用作用域链精准覆盖同名段落，以及用 `system-prompt/assemble` waterfall 保留最后一道扩展口。
+> **本讲目标**：拆解 `SystemPromptService` 如何把发给模型的上下文拆成两类寿命完全不同的数据——**长期不变的静态段落（`section`）** 与 **随步骤变化的动态上下文（`context`）**。读完本讲，你会明白为什么 `order` 排序、作用域覆盖、`ToolStep` 捕获时机以及 `system/message` 逐节点协调，共同决定了长对话的 KV Cache 命中率与故障恢复正确性。
 >
 > **配套实验**：`pnpm stage5:ex1`
 
+> **前情衔接与新生直觉**：阶段 4 造好了一双既好用又守规矩的“手”，但目前每次调工具还得由你自己写代码推着走。阶段 5 的任务是把“大脑（模型）”和“双手（工具）”装进一个能自己转起来的循环里——先思考、再干活、看结果、接着想，直到事情做完；同时还得随时能接收你的插话或一键叫停。这个循环里会频繁用到 `async/await` 异步等待、`Promise` 和 `AbortSignal` 取消信号，如果你觉得这些概念还不够直观，建议先看 [新生起步 4：事件循环、闭包回收与崩溃一致性](/guide/freshman-camp/04-event-loop-closures-and-crash-safety)。
+
 ---
 
-## 1. 从 Prompt Engineering 到 Context Engineering：2026 年的分水岭
+## 1. 一个真实的缓存与时序故障：改了 TODO，前缀缓存归零
 
-在 2023 年，大家谈论的大多是 **Prompt Engineering**——怎么把一段字符串写得更有说服力（“深呼吸”、“逐步思考”、“奖励你 200 美元”）。
+某天你在本地跑一个 20 步的编码任务。第 4 步时，TODO 插件把一条任务从 `pending` 改成 `in_progress`，并顺手把最新看板拼进了 System Prompt 开头。结果计费后台里，第 4 步到第 20 步的 `prompt_cache_hit_tokens` 全部跌到 0——模型每一步都要把前面几万 token 的源码和工具定义重新算一遍 Prefill。
 
-但在 2026 年的真实工程系统中，发给大模型的早已不是一段静态文本，而是由 **十几个独立插件共同拼装出来的一份动态信息流**：
-- 核心人设与安全守则（几乎永不变）
+更隐蔽的是另一个时序问题：假如插件 A 在步骤组装到一半时刚注册了一个新工具，或者在重试前把某个 `section` 改掉了。如果循环在每次重试时重新调用 `assemble()`，那么同一步的两次模型请求就会看到不一样的提示词和不一样的 `toolSchemas`，事后回放日志时根本无法复现模型当时到底基于哪份契约做出的判断。
+
+真实工程里，发给大模型的上下文从来不是一段手写字符串，而是十几个插件协同产出的拼装结果：
+
+- 核心人设与安全守则（几乎不变）
 - 仓库 `AGENTS.md` / 项目规范（极少变化）
-- 当前可用工具 Schema（随权限过滤变化）
-- 当前工作目录、Git 分支、未提交文件列表（随时可能变）
-- TODO 任务看板（每 2 步就会变一次！）
-- 历史压缩摘要与 `Spill` 溢写提示（跨轮次变化）
+- 当前可见的工具 Schema（随作用域和权限变化）
+- 工作目录、Git 分支、未提交文件列表（随时可能变化）
+- TODO 看板与压缩摘要（跨步骤或跨轮次变化）
 
-**如果把这些东西胡乱拼成一个大字符串塞在 System Prompt 里，你会立刻同时撞上 3 个灾难：**
-1. **KV Cache 彻底崩溃**：TODO 看板改了一个状态，第 0 号 `system/message` 就变了 → 整段历史缓存命中率归零（回顾阶段 0.3！）；
-2. **职责严重耦合**：TODO 插件、目录插件、子代理插件全都要去修改主循环的提示词模板字符串，一改就冲突；
-3. **子代理无法局部定制**：代码审查子代理想换一套“只读审查员”人设，却不想丢掉全局的安全守则——字符串模板根本做不到精准覆盖！
+把这些信息塞进同一个字符串模板，会同时带来三个工程后果：前缀缓存反复失效、不同插件争夺同一份模板导致耦合、子代理无法只覆盖 `persona` 却保留全局 `safety`。
 
 ![阶段 5：Inbox 双队列异步状态机与 KV-Cache 友好 Context 布局](/images/stage5-inbox-and-kvcache.svg)
 
 ---
 
-## 2. 拆解 `SystemPromptService` 的 4 大优雅设计
+## 2. `SystemPromptService` 的四个核心设计
 
-打开 `stages/stage-05-agent-loop/capstone/system-prompt.ts`：
+对照 `stages/stage-05-agent-loop/capstone/system-prompt.ts`，这个服务没有复杂的抽象，主要靠四条规则把边界划清楚。
 
-### 2.1 严格二分：`section()` vs `context()`
+### 2.1 二分存储：`section()` 与 `context()`
 
 | 贡献类型 | 注册 API | 渲染目标位置 | 何时写入 Session | 典型内容 |
 | :--- | :--- | :--- | :--- | :--- |
-| **静态段落** | `sp.section({ name, order, text })` | `system/message`（最开头前缀） | 仅首次或真正改变时 | 人设、安全守则、编码规范、工具使用指引 |
-| **动态上下文** | `sp.context({ name, order, text })` | `<runtime-context>` 包裹的 `user/message`（末尾） | **仅内容变化时追加！** | 当前工作目录、TODO 看板、当前时间、活跃路由信息 |
+| 静态段落 | `sp.section({ name, order, text })` | `system/message`（对话最开头） | 仅首次、真正变更或压缩重置时 | 人设、安全守则、编码规范、工具使用指引 |
+| 动态上下文 | `sp.context({ name, order, text })` | `<runtime-context>` 包裹的 `user/message`（历史末尾） | 仅快照内容变化或被压缩移除时追加 | 工作目录、TODO 看板、当前时间、活跃路由信息 |
 
-**请体会这两条规则的协同威力**：
-在一段长达 20 步的工具调用循环里，第 1 步写下 `system/message` 后，只要人设与规范没变，后面 **19 步** 的 `system/message` 永远纹丝不动；而随时变化的 TODO 看板只会作为轻量 `user/message` 追加在最末尾——**Prefix Cache 命中率稳稳维持在 85%～95%！**
+在一段 20 步的工具调用循环里，第 1 步落盘 `system/message` 后，只要人设与规范没变，后面 19 步的 `system/message` 不会再有任何改动；变化的 TODO 看板则作为轻量 `user/message` 追加到末尾。代价是提示词结构略多一层边界标签，但换来的是稳定的 Prefill 前缀命中率。
 
-### 2.2 `order` 数值 + `name` 字典序：打造 100% 确定性拼接顺序
+### 2.2 显式 `order` + `name` 字典序
 
 ```ts
-// 1. 先按显式 order 数值升序排（如 100 人设 < 200 安全 < 300 规范），绝不依赖插件挂载顺序
-// 2. 若两个插件的 order 相同，则用 name 字典序兜底，保证跨进程重启后的前缀 100% 一致
+// 1. 先按显式 order 数值升序排（如 100 人设 < 200 安全 < 300 规范），不依赖插件挂载顺序
+// 2. 若两个插件的 order 相同，则用 name 字典序兜底，保证跨进程重启后的前缀一致
 const sortedSections = [...effectiveSections.values()].sort(
   (a, b) => a.order - b.order || a.name.localeCompare(b.name),
 )
 ```
 
-为什么不能只靠“插件挂载顺序”决定段落顺序？
-因为阶段 1 的插件是**乱序声明式激活**的！如果两次启动顺序差了一点点，拼出来的 System Prompt 顺序就会变，**缓存前缀瞬间失配**！用显式 `order` 数值（例如 `100` 人设、`200` 安全、`300` 规范）加 `name` 字典序兜底，**从数学上保证了无论插件怎么乱序挂载，拼出来的提示词永远比特级一致！**
+阶段 1 的插件是声明式组合的，挂载顺序可能因为配置调整或异步初始化而微微错位。如果用数组 `push` 顺序决定 System Prompt 拼接顺序，重启一次进程前缀就会漂移。显式数值 `order` 加上 `name` 的字典序兜底，让拼装结果只取决于有效注册集合本身。
 
-### 2.3 作用域链同名覆盖：优雅的子代理定制
+### 2.3 作用域链同名覆盖
 
 ```ts
 // chain 是从 'root' 到当前作用域的有序路径（如 ['root', 'root/code-reviewer']）
 const effectiveSections = new Map<string, PromptSection>()
 for (const s of chain) {
-  // 越靠后的子作用域后写入 Map，同名 key 会精准覆盖父级；未重名的段落自动继承保留
+  // 越靠后的子作用域后写入 Map，同名 key 会覆盖父级；未重名的段落自动继承保留
   for (const [k, v] of this.sections.get(s)?.entries() ?? []) {
     effectiveSections.set(k, v)
   }
 }
 ```
 
-看看 `01-system-prompt-assembly.ts` 里的实战效果：
-- 全局 `root` 注册了 `persona`（`"你是 Mini-DSH..."`）和 `safety`（`"修改文件前必须先读..."`）；
-- 子作用域 `root/code-reviewer` 只需要再注册一个同名 **`persona`**（`"你是严格的代码审查子代理..."`）；
-- 组装时，**`persona` 被精准替换为审查员人设，而 `safety` 安全守则自动继承保留！** 子作用域销毁时，`effect()` 自动清理覆盖，零残留污染！
+在 `01-system-prompt-assembly.ts` 中，全局 `root` 注册了 `persona` 和 `safety`，子作用域 `root/code-reviewer` 只注册了一个同名 `persona`。组装时 `persona` 被局部替换，`safety` 原样继承；子作用域 `dispose()` 时，`effect()` 按引用校验只移除自己写入的那一份定义，不会误删父级或后来覆盖的新注册。
 
-### 2.4 变量插值与 `interpolate: false` 安全逃生阀
+### 2.4 变量插值与 `interpolate: false`
 
 ```ts
-/** 替换文本中的双花括号占位符；若变量未提供则原样保留，便于调试时一眼发现漏传项 */
+/** 替换文本中的双花括号占位符；若变量未提供则原样保留，便于调试时发现漏传项 */
 function interpolateVars(text: string, vars: Record<string, string>): string {
   // 使用 ?? 而非 ||，确保合法的空字符串变量值也能正常替换而非误留占位符
   return text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? `{{${key}}}`)
 }
 ```
 
-如果某段文本来自用户仓库里的 `README.md` 或模板源码，里面正好包含字面量双花括号（例如 Vue/Handlebars 语法），**务必设置 `interpolate: false`** 原样保留字面量，防止被误替换！
+如果某段文本来自用户仓库的 `README.md` 或前端模板，里面可能本身就带着 Vue / Handlebars 的双花括号语法。显式设置 `interpolate: false` 可以让组装器跳过正则替换，原样保留字面量。
+
+另外注意一个我们在实现这一层时实际踩过的坑：插件通过 `ctx.plugin(createSystemPromptPlugin())` 安装时，构造函数拿到的 `this.ctx` 其实是 `root/plugin:system-prompt` 子作用域。如果 `sp.section(def)` 未传 `scopeCtx` 时错误地用了 `this.ctx.scopeId`，其他业务 Agent 在作用域链向上回溯时就会找不到全局段落。因此未传 `scopeCtx` 时必须显式写入 `'root'`，同时把清理回调挂在 `owner` 上。
 
 ---
 
-## 3. 联动 `AgentLoop`：只有内容真的变了才追加！
+## 3. 联动 `AgentLoop`：变更去重、`surfaceGeneration` 与提交时机
 
-在 `stages/stage-05-agent-loop/capstone/agent-loop.ts` 中，每次 `step/start` 后都有两道“防重复护栏”：
+在 `stages/stage-05-agent-loop/capstone/agent-loop.ts` 中，每次进入请求前有两道去重检查：
 
 ```ts
 // 1. 检测压缩后表层代际号（surfaceGeneration）是否前进：若已压缩，清空去重缓存强制重发
@@ -112,51 +110,61 @@ if (assembly.runtimeContextText && assembly.runtimeContextText !== this.lastRunt
 }
 ```
 
-**三者（`SystemPromptService` + `surfaceGeneration` + `last*Text` 去重）严丝合缝咬合在一起**，这就是工业级 Context Engineering 的典范！
+这套机制守住了一个核心不变式：**只有内容真的变了，或者压缩把旧的表层节点移除了，才重新写入模型可见事件。**
+
+不过整段 `lastSystemText` 整体比较只是第一层。沿着这套模型继续往生产级演进，还会遇到四项更细的边界机制，我们就在下一节一并理清。
 
 ---
 
-## 4. 反面踩坑对比：为什么不能把 `cwd` 或 `Date.now()` 塞进 `section()`？
+## 4. 反面对比：为什么不能把 `Date.now()` 或 `cwd` 放进 `section()`？
 
 ```ts
-// ❌ 反面教材：
+// 错误写法：每步 order=50 的最开头段落都在变，整段对话 KV Cache 命中率为 0
 sp.section({ name: 'clock', order: 50, text: () => `当前时间: ${new Date().toISOString()}` })
-// 后果：每一步 order=50 的最开头段落都变了 -> 整个会话每一轮 KV Cache 0% 命中！
 
-// ✅ 正确做法：
+// 正确写法：目录不变时不重复追加；目录变了也只追加到历史末尾
 sp.context({ name: 'workspace', order: 100, text: '当前工作目录: {{cwd}}' })
-// 目录不变时不重复追加；目录变了也只追加到历史最末尾，前面的大段缓存 100% 命中！
 ```
+
+权衡也很直白：把动态信息放进末尾 `user/message` 会略微增加历史里的消息条数，但相比每次都废掉开头数万 token 的缓存 Prefill，这点尾增量开销通常可以忽略不计。
 
 ---
 
-## 5. 对照 `deepseek-harness` 官方源码
+## 5. 进一步演进：`ToolStep` 快照、逐节点协调与退役通知
 
-打开 `reference/deepseek-harness/docs/subsystems/system-prompt.zh.md` 与 `packages/core/system-prompt/src/admission.ts`：
-- 官方为常用段落集中管理了 `PromptSectionOrderName` 与 `PromptContextOrderName` 常量（避免不同插件自己乱拍数字撞车！）；
-- 官方支持 `replacement`（变更过渡通知）与 `retirement`（某插件被卸载后向曾经见过该段落的会话补发一条“此能力已退役”通知！）——真正做到了插件生命周期与模型认知状态严格同步！
-- 每次组装同样会携带可见的 `toolSchemas` 并经由 `system-prompt/assemble` waterfall 供插件最后微调。
+在上面的整体比较模型之上，生产级 `dsh` 系统提示词管线还补齐了四项关键机制：
+
+1. **在 `system-prompt/assemble` 之前先捕获 `ToolStep`**：
+   驱动循环在组装前先快照当前 Session 的模型选择和该 Agent 根作用域的工具条目（`ToolStep`），随后把这份 `ToolStep` 传进 `system-prompt/assemble` waterfall。这样一来，整步组装出的段落和工具 Schema 来自同一时刻；**如果后续触发重试，重试会保留这份组装结果与 `ToolStep`**，期间发生的外部来源变化统一留到下一次组装再处理。
+2. **逐节点 `system/message` 协调与压缩后重建头节点**：
+   `PromptAssembly.systemUpdates()` 在调用时会把本次捕获的各段落活跃来源值与该 Session 当前已提交的文本逐项比对。普通更新走增量追加；一旦检测到刚记录了压缩摘要，下一次模型尝试（包括重试）会通过普通 `system/message` 事件清空保留的系统增量，并以捕获到的指令替换初始系统头节点，将其作为后续比较的新基线。
+3. **`replacement` 与 `retirement` 生命周期通知**：
+   `PromptSection` 支持 `replacement`（段落变更时的过渡提示，空串可抑制）和 `retirement`（某插件被卸载、该名称不再有可见注册时，向曾经接纳过该名称的 Session 补发退役通知）。这解决了“工具插件卸载后，模型还以为自己能用这个工具”的认知错位问题。
+4. **`startsRequestSeries` 与 `request/header`（`series` vs `change`）**：
+   `agent/pre-step` 的 `enter` 决策可以声明 `startsRequestSeries`。循环会据此记录新的 `request/header` 事件：普通情况原因为 `series`，若请求封装（envelope）同时变化则为携带 `startsSeries: true` 的 `change`。包装 `next()` 的监听器需要用 `{ ...decision, messages }` 保留该声明，否则上游或下游对请求序列边界的标记会被意外吞掉。
+
+> **关于取消边界的一句提前剧透**：即使 `system-prompt/assemble` 和 `agent/pre-step` 都已经跑完、甚至 `step/start` 也落盘了，在真正进入 `system/message` 和 `user/message` 提交前，还要先经过异步的 `agent/request` 和 `llm.prepareCall(config, signal)`。如果在这两个异步阶段发生取消，**待提交的 `system/message` 和 `user/message` 都不会被写入日志**。这一点我们会在 5.3 与 5.4 展开。
 
 ---
 
 ## 6. 动手实验与思考题
 
-运行本讲实验脚本，亲眼看主 Agent 与子 Agent 组装出的差异化提示词与独立 `<runtime-context>`：
+运行本讲实验脚本，对比主 Agent 与子 Agent 组装出的提示词以及独立的 `<runtime-context>`：
 
 ```bash
 pnpm stage5:ex1
 ```
 
 **思考题：**
-1. 如果一个插件先在 `root` 注册了 `section({ name: 'a', order: 10, text: 'v1' })`，后来子作用域也注册了 `section({ name: 'a', order: 10, text: 'v2' })`，此时子作用域突然 `dispose()` 卸载了，下一次在子作用域调用 `assemble()` 会得到什么？
-2. 为什么我们在 `<runtime-context>` 包装外层加上了尖括号标签？在真实产品里如果用户目录名里恶意包含了 `</runtime-context>`（提示词注入！），你会怎么防？（提示：参考 `dsh` 在 `agent-loop/README.zh.md` 中对 `system-reminder` 结束标签的转义处理！）
-3. 为什么 `assemble()` 里顺手把 `toolSchemas` 也一起返回了，而不是等调用 `llm.stream()` 时再去临时查 `ctx.tools.listSchemas()`？
+1. 如果一个插件先在 `root` 注册了 `section({ name: 'a', order: 10, text: 'v1' })`，子作用域也注册了 `section({ name: 'a', order: 10, text: 'v2' })`，随后子作用域突然 `dispose()` 卸载，下一次在子作用域调用 `assemble()` 会得到什么？
+2. 为什么我们在 `<runtime-context>` 外层包了一层标签？如果用户工作目录名里恶意包含了 `</runtime-context>`，应该怎么转义防范提示词注入？（提示：参考 `dsh` 在 `agent-loop/README.zh.md` 中对 `system-reminder` 结束标签的处理。）
+3. 为什么循环要在 `system-prompt/assemble` 之前就先捕获 `ToolStep`，并在重试期间保留它，而不是每次重试都临时重新查询 `ctx.tools`？
 
 ---
 
 ## 7. 源码附录说明
 
-下方自动同步块完整嵌入了 `01-system-prompt-assembly.ts` 与 `system-prompt.ts` 两个完整源文件，零省略可直接跟着敲运行。
+下方自动同步块嵌入了 `01-system-prompt-assembly.ts` 与 `system-prompt.ts` 两个完整源文件，未做任何省略。
 
 <!-- BEGIN FULL-SOURCE:stage5-ex1-sp -->
 

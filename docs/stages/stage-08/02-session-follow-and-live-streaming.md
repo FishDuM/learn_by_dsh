@@ -1,34 +1,36 @@
-# 8.2 `Session-Follow` 实时推流协议：持久事件、瞬态帧与断线无损追帧
+# 8.2 `Session-Follow` 实时推流协议：双通道分离、断线重连与阅读状态同步
 
-> **本讲目标**：彻底解决实时 AI Web 应用中最棘手的“双源同步难题”！这一讲我们将对照 `deepseek-harness` 官方 `docs/subsystems/web-client.zh.md`，从第一性原理拆解 **为什么不能把每个 token 都写进持久 Session 日志、为什么必须区分 `baseline` / `event` / `live-chunk` / `approval-changed` 四种帧，以及如何用 `afterSeq` 实现毫秒级断线无损追帧**。
+> **本讲目标**：拆解实时 AI Web 应用中最容易出 bug 的状态同步问题——为什么流式 token 不能写进持久日志，为什么物理连接重连和逻辑 `follow()` 代次替换必须解耦，以及如何用 `afterSeq` 追帧与 `SessionReadState` 让多标签页在断网后依然保持一致。
 >
 > **配套实验**：`pnpm stage8:ex2`
 
 ---
 
-## 1. 痛点引入：做实时流式 Web UI 最容易踩的两个极端
+## 1. 两个典型的线上故障：刷新清空，或者回复渲染两遍
 
-当你在浏览器里渲染一个正在打字思考的 AI Agent 时，新手最常写出两种糟糕方案：
+在浏览器里渲染一个正在思考和调用工具的 Agent，新手最容易写出两个极端实现：
 
-1. **极端 A（每个 token 都落盘进 Session）**：一次 2,000 字回复产生 1,500 条 `token/delta` 事件写入 JSONL——磁盘暴涨 100 倍、回放慢如蜗牛、数据库瞬间被打爆！
-2. **极端 B（只推流不持久）**：用户聊到一半不小心刷新了页面（或者地铁里断了 2 秒网），屏幕瞬间清空一片空白，再也看不到刚才发生了什么！
+1. **把每个 token 都 `append()` 进 Session 日志**：一段 2,000 字回复落盘 1,500 条 `token/delta` 事件。磁盘体积暴涨，回放历史消息时光是反序列化就卡顿好几秒。
+2. **只推流不持久化**：用户聊到一半误触刷新，或者过地铁断网 2 秒，屏幕瞬间清空，刚才刚跑完的工具输出再也找不回来。
 
-**`deepseek-harness` 的黄金分割解法是：`Session-Follow` 双通道协议！**
+就算避开了这两个极端，还有一个更隐蔽的同步 bug 经常在上线后出现：**流式生成刚结束的那一帧，屏幕底部突然并排出现两条一模一样的助手回复**——一条是刚落盘的持久 `assistant/message`，另一条是忘记清理的瞬态草稿。
+
+`Session-Follow` 双通道协议专门把不同频率、不同可靠性的数据拆开处理：
 
 ```text
 订阅建立: GET /api/sessions/:id/follow?afterSeq=N
    │
-   ├── ① 首帧 baseline        → 完整权威快照（解决刷新 / 新开标签页 / 初始同步）
-   ├── ② 持久帧 event          → 仅在 turn/step/user/assistant/tool/compaction 落盘时推送（携带严格递增 seq！）
-   ├── ③ 瞬态帧 live-chunk     → 高频低延迟转发 reasoning/text 增量，不写入持久日志，生成完毕立刻清草稿！
-   └── ④ 控制帧 approval-changed → 瞬态挂起审批列表变更（允许/拒绝按钮实时弹入与消失）
+   ├── 1. baseline         → 完整权威快照（解决刷新 / 新标签页 / 重连初始对齐）
+   ├── 2. event            → 仅在 turn/step/user/assistant/tool/compaction 落盘时推送（携带严格递增 seq）
+   ├── 3. live-chunk       → 高频转发 reasoning/text 增量，不落盘，live-end 时立刻清除草稿
+   └── 4. approval-changed → 瞬态挂起审批列表变更（多标签页同步弹出或收起审批按钮）
 ```
 
 ---
 
-## 2. 第一性原理：`afterSeq` 游标与断线重连追帧
+## 2. `afterSeq` 游标与断线无损追帧
 
-看看 `StudioHost.subscribeFollow(sessionId, listener, afterSeq)` 中那段简洁却无比可靠的代码：
+看看 `StudioHost.subscribeFollow(sessionId, listener, afterSeq)` 里的重连分支：
 
 ```ts
 if (afterSeq !== undefined && agent) {
@@ -46,63 +48,83 @@ if (afterSeq !== undefined && agent) {
 }
 ```
 
-**让我们推演一次真实的“断网 3 秒再重连”：**
-1. 用户端最后收到的持久事件是 `seq = 1`，此时手机进电梯断网；
-2. 电梯里 3 秒内，服务端继续完成了模型调用，追加了 `seq = 2, 3, 4, 5, 6, 7`；
-3. 出电梯后前端携带 `?afterSeq=1` 重新发起 SSE 连接；
-4. 服务端先发 `baseline` 原子校正整体状态，再按序重放 **`[2, 3, 4, 5, 6, 7]`**——**一条不丢、一条不重！**
+模拟一次“进电梯断网 3 秒”的完整时序：
+
+1. 客户端最后确认收到的持久事件序号是 `seq = 1`，随后连接断开；
+2. 断网期间服务端继续跑完工具调用和模型结算，追加了 `seq = 2, 3, 4, 5, 6, 7`；
+3. 出电梯后前端携带 `?afterSeq=1` 重新建连；
+4. 服务端先发出 `baseline` 原子校正整体状态，再按序重放 `[2, 3, 4, 5, 6, 7]`——既不丢事件，也不重复写入。
 
 ---
 
-## 3. SSE 服务端的生命周期细节：防 Socket 泄漏与僵尸订阅
+## 3. 物理恢复与逻辑恢复解耦
 
-写 Node.js 原生 SSE 服务器（`studio-server.ts`）时，有 3 个极易忽略的生产细节：
+生产级客户端的重连逻辑比单个 SSE 重试还要多拆一层——**物理恢复与逻辑恢复彼此独立**（完整的 Typert RPC Gateway 与连接代次实现见[阶段 11.3：Typert RPC Gateway 与已读状态机](/stages/stage-11/03-typert-rpc-gateway-and-read-state)）：
 
-1. **必须显式调用 `res.flushHeaders()`**：否则某些反向代理或浏览器客户端在收到第一段 `data:` 之前会一直干等响应头；
-2. **必须在 `req.on('close', ...)` 中注销 `unsubscribe()` 与 `activeSseResponses.delete(res)`**：否则每刷新一次浏览器，内存里就永久多留一个幽灵监听器，几小时后 OOM；
-3. **优雅关机必须主动 `sseRes.end()`**：因为 SSE 是永不自动关闭的长连接，如果 `server.close()` 前不先结束 `activeSseResponses`，Node.js 进程和自动化测试就会永远挂在那里退不出来！
+1. **物理层（Gateway mux & Connection）**：Gateway 负责恢复物理 WebSocket 或 HTTP 长连接；连接就绪后，`Connection` 发布一个新的可用 **generation**（由内部 `$events` 逻辑流的首帧 `ready` 建立，且确保 Host listener 已经挂载完成，先于任何 controller 的 baseline 读取）。
+2. **逻辑层（各业务 `RemoteStream`）**：拿到新的 generation 后，每个 `RemoteStream` 各自重开自己的 logical source。传输层失败可以重试；但业务错误、非法 opening item 或协议违例会直接终止所属 logical stream，避免在脏协议上无限重连。
+
+不同数据域按自身语义决定恢复方式：
+
+- **持久 Session journal**：校验逻辑 `seq` 闭区间，并用新 generation 的 opening snapshot 原子替换保留窗口；翻看更早历史时传 `beforeSeq`，补齐序号缺口时则省略该参数。
+- **瞬态 control 与 Workspace 流**：断开期间保留最后一次发布的值（避免侧边栏闪烁清空），重连时用新的 opening baseline 整体替换。
+- **普通 forwarded notification**：**不做 replay**。凡是需要可靠恢复的状态域，必须自带 baseline、cursor 或显式 query。
+
+**权衡取舍**：每次重连都用 opening `baseline` 原子替换本地窗口，会比“只拉增量 diff”多传输一点快照字节，但它彻底消灭了客户端状态机逐渐分叉的风险，也不需要维护一套全局通用的 `resync()` 黑魔法。
 
 ---
 
-## 4. 为什么瞬态 `live-chunk` 的草稿清理放在 `live-end`？
+## 4. `liveDraft` 清理时机与 SSE 服务端生命周期
 
-在 `StudioHost` 构造函数里：
+在 `StudioHost` 构造函数里，瞬态草稿的生命周期非常短：
+
 - 收到 `agent/assistant-stream` 的 `chunk` 帧 → 追加进 `this.liveDrafts.get(agent.id)` 并广播 `live-chunk`；
-- 收到 `end` 帧 → **立刻 `this.liveDrafts.delete(agent.id)`** 并广播 `live-end`！
+- 收到 `end` 帧 → 立刻 `this.liveDrafts.delete(agent.id)` 并广播 `live-end`。
 
-**为什么要这么严格？** 因为 `end` 帧触发时，完整消息（或带 `interrupted: true` 的前缀）已经写入持久 `Session` 日志并作为 `event` 帧推给了前端！如果不及时删除 `liveDraft`，下一次 `projectFromSession()` 就会在屏幕底部把同一段话**渲染两遍**！
+因为在 `end` 触发时，完整消息（或带 `interrupted: true` 的已生成前缀）已经写进持久 `Session` 日志，并会作为 `event` 帧推给前端。若草稿晚删一步，下一次 `projectFromSession()` 就会把同一段话渲染两遍。
+
+写 Node.js 原生 SSE 服务端（`studio-server.ts`）还有 3 个容易踩坑的细节：
+
+1. **显式调用 `res.flushHeaders()`**：避免部分反向代理或浏览器在收到第一段 `data:` 之前一直干等响应头。
+2. **在 `req.on('close', ...)` 中注销 `unsubscribe()` 与 `activeSseResponses.delete(res)`**：否则每次刷新页面都会留下一个幽灵订阅者，长跑几小时必然 OOM。
+3. **优雅关机前主动遍历 `activeSseResponses` 调用 `.end()`**：SSE 是不会自己结束的长连接，不先关闭它们，`server.close()` 永远不会回调，自动化测试和滚动部署都会卡死。
 
 ---
 
-## 5. 反面踩坑对比
+## 5. 多标签页未读提醒：`SessionReadState` 同步模型
 
-| 反面做法 | 灾难后果 | 正确做法（`studio-host.ts`） |
+顺带看一眼 `dsh` 在 `web-client.zh.md` 里设计的**阅读提醒（`ui-session-status`）**。它在宿主内存中维护每位使用者的已读位置，且**完全不修改模型历史**：
+
+- **`SessionReadState`**：包含 `sessionId`、最近结束的 `completedTurn`、该轮是否失败 `failed`、已确认的 `readTurn` 与手动未读标记 `manualUnread`。当 `manualUnread === true` 或 `completedTurn > readTurn` 时，会话判定为未读。
+- **`SessionReadAction`**：`unread` 设置手动标记；`read` 清除标记并把阅读位置推进到 `throughTurn`；`acknowledge` 只推进位置不改标记。位置单调递增，且不会越过宿主最近完成的轮次。
+- **`SessionReadFrame`**：每代同步流首帧发 `type: 'baseline'` 带全量可访问记录，后续每条 `type: 'changed'` 带一条已保存的完整 `state`；重连直接替换上一代记录。
+
+这套设计和 `Session-Follow` 的哲学完全一致：**修改命令只返回成功或失败，前端只通过有序订阅流更新本地投影，重连靠首帧 baseline 对齐。**
+
+---
+
+## 6. 常见反模式对照
+
+| 反面做法 | 后果 | 正确做法 |
 | :--- | :--- | :--- |
-| 每个流式字符都调用 `session.append()` | JSONL 日志膨胀百倍，严重拖慢 `deriveMessages()` | 仅结算后写 `assistant/message`，过程走瞬态 `live-chunk` |
-| 客户端断线重连后只订阅未来新事件 | 断网期间产生的工具结果与回复永久丢失 | 支持 `?afterSeq=N` + Opening `baseline` 快照原子对齐 |
-| 服务器关闭时忘记结束 SSE 响应流 | `server.close()` 永远不回调，测试与部署滚动更新卡死 | 用 `activeSseResponses` Set 跟踪，关机前统一 `.end()` |
-| 客户端自己维护一份独立的 `messages[]` 不信任 `baseline` | 多标签页打开同一会话时状态逐渐分叉 | 每次重连以服务端 `baseline` 原子替换本地投影窗口 |
-
----
-
-## 6. 官方 `deepseek-harness` 源码对照
-
-对照 `reference/deepseek-harness/docs/subsystems/web-client.zh.md`：
-- 官方将物理恢复（WebSocket / HTTP 传输重连）与逻辑恢复（`follow()` 新开 generation）明确解耦；
-- 官方 `follow()` 首帧同样携带当前 header、tail page、cursor 与完整 projection baseline，并且强调：**普通 forwarded notification 不会 replay；凡是需要可靠恢复的状态域，必须提供 baseline、cursor 或显式 query！**
+| 每个流式字符都调用 `session.append()` | JSONL 日志膨胀百倍，拖慢回放与投影 | 仅结算后写 `assistant/message`，过程走瞬态 `live-chunk` |
+| 断线重连后只订阅未来新事件 | 断网期间产生的工具结果与回复永久丢失 | 支持 `?afterSeq=N` + opening `baseline` 原子对齐 |
+| 关机时忘记结束打开的 SSE 响应 | `server.close()` 永远不返回，测试进程挂死 | 用 `activeSseResponses` 追踪并在关机前统一 `.end()` |
+| 客户端在 `live-end` 之外靠定时器猜草稿过期 | 与持久消息交叉闪烁或重复渲染 | 严格在 `live-end`（且持久事件已落盘）时删除草稿 |
+| 依赖无 replay 的普通通知维护重要状态 | 弱网环境永久丢状态 | 为有状态域提供 `baseline` + cursor 或显式 query |
 
 ---
 
 ## 7. 动手实验与思考题
 
 运行配套实验 `pnpm stage8:ex2`，重点核对两行输出：
-1. 首次订阅收到的帧类型统计类似 `{ baseline: 1, event: 8, 'live-chunk': 24, 'live-end': 1 }`——一眼看清 **24 个高频瞬态分块与 8 个持久事件**的清晰边界！
-2. 带 `afterSeq=1` 重连后精准补齐 `[ 2, 3, 4, 5, 6, 7 ]`！
+1. 首次订阅的帧类型统计类似 `{ baseline: 1, event: 8, 'live-chunk': 24, 'live-end': 1 }`——一眼看清高频瞬态分块和少量持久事件的边界。
+2. 带 `afterSeq=1` 重连后，精确补齐 `[ 2, 3, 4, 5, 6, 7 ]`。
 
 **自测思考题：**
-1. 如果客户端收到 `baseline` 帧的同时，发现自己之前渲染了一段 `live: true` 的草稿，应该保留旧草稿还是覆盖掉？
-2. 为什么我们在 `studio-server.ts` 中为 SSE 响应显式设置了 `Cache-Control: no-cache` 和 `Connection: keep-alive`？
-3. 当同时有 2 个浏览器标签页打开了同一个 `sessionId`，其中一个标签页点击了“允许审批”，另一个标签页是通过哪一种帧立刻隐藏审批弹窗的？
+1. 客户端收到 `baseline` 帧时，如果本地还留着一段 `live: true` 的旧草稿，应该保留还是丢弃？为什么？
+2. 为什么在 `SessionReadAction` 中要区分 `read`（清除 `manualUnread` 并推进 `readTurn`）和 `acknowledge`（只推进 `readTurn`）？
+3. 当两个浏览器标签页同时打开同一个 `sessionId`，其中一个标签页点击了“允许审批”，另一个标签页是通过哪一类帧隐藏审批卡片的？
 
 ---
 
@@ -177,8 +199,8 @@ main()
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 前沿拓展实验室
 
-1. **拓展 A（SSE 心跳保活）**：每 15 秒向所有打开的 SSE 连接发送 `: ping\n\n` 注释帧，防止 Nginx 或公司防火墙在空闲 60 秒后悄悄掐断连接；
-2. **拓展 B（`Last-Event-ID` 标准断点续传）**：在发送 `event` 帧时附上标准 SSE 字段 `id: ${ev.seq}\n`，这样浏览器原生 `EventSource` 重连时就会自动带上 `Last-Event-ID` 请求头！
-3. **拓展 C（多路复用通道）**：参照 `dsh` Gateway 设计，用单个 WebSocket/SSE 通道同时订阅会话列表更新、后台任务状态与多个会话的 `follow` 流！
+1. **SSE 心跳保活**：每 15 秒向所有打开的 SSE 连接发送 `: ping\n\n` 注释帧，防止反向代理或公司防火墙在空闲 60 秒后静默掐断连接。
+2. **`Last-Event-ID` 标准断点续传**：发送 `event` 帧时附带 SSE 字段 `id: ${ev.seq}\n`，让浏览器原生 `EventSource` 重连时自动携带 `Last-Event-ID` 请求头。
+3. **单通道多路复用**：在[阶段 11.3](/stages/stage-11/03-typert-rpc-gateway-and-read-state) 中，我们会用一条物理通道复用会话列表、后台任务、阅读提醒与多条 `follow()` 逻辑流，各自保持独立 generation。

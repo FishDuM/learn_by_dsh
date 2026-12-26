@@ -1,30 +1,31 @@
 # 2.3 JSONL 追加落盘、崩溃尾部修复与 `v0 → v1` 版本无损迁移
 
-> **本讲目标**：让你的 Agent 记忆真正跨越进程重启与版本演进！读完本讲，你将掌握为什么 **`JSONL`（JSON Lines）** 是仅追加事件日志的天作之合、如何在突然断电或 `SIGKILL` 崩溃后自动检测并修复未闭合轮次，以及 **`deepseek-harness` 极其严谨的相邻版本迁移与 Generation 排他发布策略**。
+> **本讲目标**：让 Agent 的会话记录真正扛住进程重启和格式升级。读完本讲，你会掌握 JSONL 顺序追加的工程取舍、突然断电或 `SIGKILL` 后如何修复未闭合轮次，以及 `deepseek-harness` 的 **generation 选择（`session.jsonl[.zstd]` → 小写 `session.vN.jsonl[.zstd]`）与相邻版本排他迁移（`vN → vN+1`）** 策略。
 >
 > **配套实验**：`pnpm stage2:ex3` & `pnpm stage2:ex4`
 
 ---
 
-## 1. 为什么不用单个 `session.json` 大数组存盘？
+## 1. 一次断电写坏整个 `session.json` 之后
 
-很多初学者写持久化时，本能会这样实现：
+如果持久化写成这样：
 
 ```ts
-// ❌ 致命反模式：每次追加一条事件，就把整个历史文件重新序列化并覆盖写盘！
+// 反模式：每次追加一条事件，就把整个历史文件重新序列化并覆盖写盘
 function save(session: Session) {
   fs.writeFileSync('session.json', JSON.stringify(session.events(), null, 2))
 }
 ```
 
-一旦你的 Agent 跑了一个长任务（比如写了 400 条事件、包含几十次读文件输出，体积涨到 5 MB），这种写法立刻暴露出 3 个灾难：
-1. **写放大（Write Amplification）严重**：每次新增 200 字节的新事件，都要把 5 MB 全量序列化覆盖写一遍磁盘，CPU 与 SSD 寿命双重爆炸；
-2. **崩溃即全文件损坏**：`writeFileSync` 写到第 2 MB 时如果机器断电或进程被杀，整个 `session.json` 变成半截破 JSON——**连 1 条历史记录都打不开了！**
-3. **无法边写边流式消费**：你必须等整个 JSON 数组闭合才能解析，没法按行增量读取。
+只要会话跑到 400 条事件（带几十次读文件输出，体积涨到 5 MB），三个问题就会一起找上门：
 
-### `JSONL`（JSON Lines）的优雅解法
+1. **写放大**：每次只新增 200 字节，却要全量序列化并覆写 5 MB。
+2. **崩溃即全文件损坏**：`writeFileSync` 写到一半断电，`session.json` 变成半截 JSON，连第 1 条历史都打不开。
+3. **无法流式按行读取**：必须等整个 JSON 数组闭合才能解析。
 
-JSONL 的规则朴素到只有一句话：**每行是一个独立的合法 JSON 对象，行与行之间用 `\n` 分隔。**
+### JSONL（JSON Lines）的取舍
+
+JSONL 规则很简单：**每行是一个独立的合法 JSON 对象，行与行之间用 `\n` 分隔。**
 
 ```jsonl
 {"_header":true,"id":"crash-demo","meta":{}}
@@ -32,10 +33,11 @@ JSONL 的规则朴素到只有一句话：**每行是一个独立的合法 JSON 
 {"seq":1,"time":1798288900012,"type":"user/message","data":{...},"surfaceOp":{"op":"append"}}
 ```
 
-看看它带来的工程红利：
-- **O(1) 追加写入**：每 `append()` 一条新事件，只需 `fs.appendFileSync(file, line + '\n')`，耗时与历史总长度彻底无关；
-- **故障局部化**：哪怕最极端情况下最后一行只写了一半就断电，前面 99.9% 的完整行依然毫发无损，重启后一眼就能恢复出来；
-- **人类与 Unix 工具极度友好**：直接用 `tail -f`、`grep`、`jq` 就能实时监控 Agent 正在发生什么！
+- **单次追加 `O(1)`**：每次只需 `fs.appendFileSync(file, line + '\n')`，耗时与历史长度无关。
+- **故障局部化**：哪怕最糟情况最后一行只写了一半，前面 399 行完整记录依然可以恢复。
+- **工具友好**：`tail -f`、`grep`、`jq` 都能直接查现场。
+
+代价同样明确：JSONL 没有内建索引，做跨会话全文检索和按范围随机读取时不如 SQLite（第 8 节会对比两者）。
 
 ![阶段 2：Session Fork 分叉界碑、崩溃尾部修复与 v0 → v1 无损迁移](/images/stage2-fork-and-migration.svg)
 
@@ -62,7 +64,7 @@ attach(session: Session): () => void {
 }
 ```
 
-### 为什么 `filePath()` 要做安全文件名清洗？
+### 文件名清洗与显式版本号
 
 ```ts
 /** 清洗会话 ID 防止路径穿越，并将 schema 版本号 `.v1` 显式编入文件名 */
@@ -72,12 +74,11 @@ filePath(sessionId: string): string {
 }
 ```
 
-防止有人传进 `../../etc/passwd` 这样的路径穿越字符，同时把格式版本号 **`v1`** 明确编进文件名（为后面的无损版本迁移做好铺垫！）。
+这里顺手做了两件事：拦截 `../../` 这类路径穿越字符，并把格式版本号 `.v1` 写进文件名，方便后续做 generation 演进。
 
-### 什么是“崩溃尾部（Interrupted Tail）”，怎么安全修复？
+### 崩溃尾部修复：持久化层不截断，读取/恢复方补闭合
 
-想象一下：你的 Agent 正执行到第 2 轮，刚刚把 `turn/start { turn: 2 }` 和 `user/message` 落盘，结果笔记本没电了！
-下次重启重新打开这个会话时，日志长这样：
+假设 Agent 在第 2 轮刚落盘 `turn/start { turn: 2 }` 和 `user/message`，笔记本突然没电。下次重启打开文件时，日志长这样：
 
 ```text
 seq=0: turn/start { turn: 1 }
@@ -88,9 +89,7 @@ seq=4: turn/start { turn: 2 }        <-- 打开了第 2 轮
 seq=5: user/message                  <-- 后面再没有 turn/end！进程死在了这里
 ```
 
-如果不修复这个悬空状态直接继续运行，日志里就会出现连续两个 `turn/start` 而没有 `turn/end`，依赖成对括号的状态机（例如遥测、轮次耗时统计、UI 时间线）会彻底混乱！
-
-看看 `repairInterruptedTurn()` 如何用 **纯追加（绝不删原事件！）** 的方式优雅收尾：
+如果不收尾就继续跑，日志里会出现连续两个 `turn/start` 而没有 `turn/end`，依赖括号配对的状态机（耗时统计、UI 时间线）都会错位。教学版 `repairInterruptedTurn()` 用**纯追加（不删原事件）**方式补齐：
 
 ```ts
 /** 扫描日志尾部，若发现未闭合的 turn/start，纯追加合成收尾与 session/end-seed 界碑 */
@@ -117,24 +116,31 @@ private repairInterruptedTurn(session: Session): void {
 }
 ```
 
-**特别留意最后追加的 `session/end-seed {}`！** 它像一条清晰的水平分割线，告诉所有下游订阅者（比如压缩锁检查器、遗留状态恢复器）：“这条标记之前如果还有没闭合的 `compaction/start`，那属于上一次已终结的进程生命周期，请放心忽略它，不要死锁！”
+最后追加的 `session/end-seed {}` 是一条生命周期分割线：它告诉压缩锁检查器等下游服务，“这条标记之前如果还有没闭合的 `compaction/start`，属于已经终止的上一轮进程，不要继续死锁等待”。
+
+**生产级职责切分**（完整实现见 **[阶段 9.2（`/stages/stage-09/02-compressed-generations-and-handles`）](/stages/stage-09/02-compressed-generations-and-handles)**）：
+
+- **持久化层**只返回物理上有效的连续前缀；遇到一次未完成的 append 留下的撕裂物理尾部（例如半截 Zstandard 帧），写路径在第一次新 append 前把已恢复的完整记录持久重写，但**绝不**替业务层截断已提交的打开轮次。
+- **读取/恢复方（`agent-loop`）**在写所有权句柄下计算 `interruptedTurnClosers`——缺失的工具错误、未闭合的 `step/end`，以及合成的 `turn/end { reason: { kind: 'interrupted' } }`——作为普通批次追加回去。`interrupted` 也是唯一不由正常运行循环发出的 `TurnEndReason`。
+- **并发保护**：写访问受 `SessionHandle` 单写者租约保护，第二个 `open(id, 'write')` 会以 `SessionAlreadyOwnedError` 拒绝，防止修复逻辑和活跃轮次竞速。
 
 ---
 
-## 3. 版本演进难题：如何安全地把老用户的 `v0` 会话升级到 `v1`？
+## 3. 格式升级：`session.jsonl[.zstd]` → `session.vN.jsonl[.zstd]`
 
-任何活过半年的 Agent 产品，都会遇到**持久化格式改版**（例如给事件新增了 `surfaceOp`、调整了消息结构、统一了 `_header`）。
+任何活过半年的 Agent 都会改持久化格式。最危险的做法是“原地覆盖迁移”——读出 `demo.jsonl`，改完再 `writeFileSync('demo.jsonl', ...)`。一旦脚本里有个 Bug，用户原始档案就没法回滚了。
 
-新手最容易犯的致命错误是：**“原地改写迁移”**——打开 `demo.jsonl`，在内存里改一遍，然后直接 `writeFileSync('demo.jsonl', newContent)` 覆盖回去！一旦迁移脚本里有个小 Bug 或中途报错，老用户的珍贵会话档案就**彻底报废、无法回滚**！
+对 generation 管理和版本迁移，全书统一遵守三条明确纪律（我们将在 **[阶段 9.2](/stages/stage-09/02-compressed-generations-and-handles)** 升级为 gzip 压缩世代 `session.vN.jsonl.gz` 与完整的 `v0 → v1 → v2` 相邻迁移链）：
 
-### 学习 `deepseek-harness` 的 3 条黄金迁移铁律
+1. **命名与 generation 选择**：JSONL v0 使用 `session.jsonl[.zstd]`，v1 及后续版本统一使用小写 **`session.vN.jsonl[.zstd]`**。每次只读 `stat` 与 `list` 都会重新扫描每个会话目录，选中数值最高的规范 generation，并在**不加载事件体、不发布后继文件**的前提下转换受支持的历史 header。
+2. **只做相邻纯函数迁移链（`vN → vN+1`）**：每个迁移包只负责跨越一个相邻版本（避免维护 $N^2$ 种交叉转换）。遇到未来版本直接拒绝；遇到旧版本时，只在构建时静态确定的相邻迁移链上 Decode 并组合一次。
+3. **只读不落盘，写 open 排他发布，永不改删旧文件**：只读 `open()` 直接在内存里使用迁移后的当前逻辑事件，不生成新文件；写 `open()` 会先编码、校验，并在未改变的源旁边以 **`flag: 'wx'`** 排他发布最终版本命名的后继文件。**已提交的 generation 文件绝不重命名、替换或删除。**
 
-查阅 `reference/deepseek-harness/docs/architecture.zh.md#会话日志`：
-1. **源版本永不修改、永不重命名、永不删除**：老文件 `demo.jsonl`（v0）永远原封不动躺在磁盘上留作只读档案；
-2. **只做相邻纯函数迁移链（`v0 → v1`、`v1 → v2`、`v2 → v3`）**：每个迁移包只负责跨越 1 个版本，避免写出 $N^2$ 种混杂转换逻辑；
-3. **排他发布新 Generation 文件（`flag: 'wx'`）**：写新文件 `demo.v1.jsonl` 时强制开启操作系统级排他创建标志——如果目标文件已存在就立刻报错，绝不静默覆盖并发写入！
+下面这幅图下半部分也标出了这一世代演进约束：
 
-看看我们在 `stages/stage-02-session-log/capstone/format-migration.ts` 中的落地：
+![阶段 2：Append-Only 日志、surfaceOp 替换与持久化世代演进](/images/stage2-surface-replace-walkthrough.svg)
+
+看看教学版 `stages/stage-02-session-log/capstone/format-migration.ts` 的落地代码：
 
 ```ts
 // 构造带 schema 版本号（formatVersion: 1）与迁移来源追溯的头部行
@@ -152,30 +158,40 @@ const payload = [headerLine, ...events.map((e) => JSON.stringify(e))].join('\n')
 fs.writeFileSync(targetPath, payload, { encoding: 'utf8', flag: 'wx' })
 ```
 
-另外，面对老格式里无法完美对应的字段（比如早期 `role: "tool"` 缺少 `toolCallId`），我们**绝不静默丢弃数据**，而是安全降级为 `source: 'context'` 文本并在 `MigrationReport.warnings` 中明确记账上报！
+面对旧格式里无法无损映射的字段（如早期 `role: "tool"` 缺少 `toolCallId`），**不要静默丢弃**，而是降级为 `source: 'context'` 文本并记录进 `MigrationReport.warnings`。
 
 ---
 
-## 4. 反面踩坑对比：为什么“未匹配 `compaction/start`”如果不配 `end-seed` 会永久卡死？
+## 4. 两个容易忽略的持久化细节
 
-设想你的压缩插件在执行 `compactNow()` 时，刚写完 `compaction/start` 进程就崩了。下次重启后：
-- ❌ **没有 `session/end-seed`**：压缩插件扫了一遍日志，发现有 `compaction/start` 却没有匹配的 `compaction/end`，以为“另一个线程正在压缩中，我必须锁住等待”——结果这个会话**永久无法再次压缩！**
-- ✅ **有了 `session/end-seed`**：压缩插件只检查**最后一条 `session/end-seed` 之后**的未匹配 `compaction/start`。旧生命周期留下的残缺锁自动失效，会话秒级恢复健康！
+### 细节 A：没有 `session/end-seed` 时，未闭合 `compaction/start` 会永久卡死
+
+如果压缩插件刚写完 `compaction/start` 进程就崩了：
+
+- **没有 `session/end-seed`**：重启后扫描整条日志，看到有 `compaction/start` 没配 `compaction/end`，误以为“另一处正在压缩”，这个会话以后再也无法压缩。
+- **有 `session/end-seed`**：只检查**最后一条 `session/end-seed` 之后**的未匹配 `compaction/start`，旧生命周期的残缺锁自动失效。
+
+### 细节 B：有界 write-behind 窗口与 `flush()` 耐久屏障
+
+在官方 `dsh` 中，`session/event` 是同步通知。持久化后端不会每来一条事件就阻塞主循环做磁盘 fsync，而是按会话 ID 把事件放进活跃写句柄的有界 write-behind 窗口（第一个待处理事件开启固定截止时间，后续加入不重置它），窗口到期后启动一次持久化 `append`；只有 `flush()` 承诺已确认的批次真正落盘，可供其他进程看见。
+
+顺手记一条 V8 内存防坑规则：如果事件 `meta` 里要长期保留来自 16 MB 文件文本的 200 字符摘录，V8 的 `slice`/`substring`（长度 >= 13）可能持续引用整块父字符串。保留前先用 `Buffer.from(text, 'utf16le').toString('utf16le')` 拷贝一次，才能让大字符串正常回收。
 
 ---
 
-## 5. 对照 `deepseek-harness` 官方源码
+## 5. 迈向生产级持久化：单写者锁、压缩世代与撕裂尾部恢复
 
-打开 `reference/deepseek-harness/docs/architecture.zh.md#会话日志` 与 `packages/session/session-format-v2-to-v3/README.zh.md`：
-- 官方 JSONL v0 使用 `session.jsonl[.zstd]`，v1 及后续版本使用小写 `session.vN.jsonl[.zstd]`；
-- 只读 `open()` 在内存中动态跑完相邻迁移链而不落盘发布后继；**写 `open()`** 才会编码、校验并在源旁边排他发布最终版本命名的后继文件；
-- 每次 `stat` 与 `list` 都只读 header，无需加载几十 MB 的完整事件体就能秒级列出历史会话列表！
+本讲的 `JsonlSessionStore` 已经建立起仅追加写入、崩溃轮次补闭合与 `flag: 'wx'` 排他迁移的核心模型。到了 **[阶段 9.2（`/stages/stage-09/02-compressed-generations-and-handles`）](/stages/stage-09/02-compressed-generations-and-handles)**，我们会把这套存储层进一步升级为生产级 `ctx.sessionPersistence` 服务：
+- 暴露 `create`/`open`/`stat`/`list`/`export`，所有日志读写都经过带单写者锁的 `SessionHandle`（`read`/`append`/`flush`/`close`），没有平行的持久化事件类型。
+- 支持 gzip 压缩世代 `session.vN.jsonl.gz`、物理撕裂尾部（torn-tail）自动恢复，以及相邻 `v0 → v1 → v2` 迁移链。
+- 只有在后续 `turn/start` 已经封住一种有限的已发布 restart 场景时，migration 才会插入缺失的 `interrupted` `turn/end`；普通未封口的中断尾部仍留给句柄消费方修复。
+- `stat` 与 `list` 只读 header，无需把几十 MB 的事件体全量加载进内存。
 
 ---
 
 ## 6. 动手实验与思考题
 
-运行本讲两份实验，亲眼验证崩溃尾部修复与 `v0 → v1` 排他迁移：
+运行本讲两份实验，验证崩溃尾部修复与 `v0 → v1` 排他迁移：
 
 ```bash
 pnpm stage2:ex3   # 模拟突然断电，重启自动补齐 turn/end (interrupted)
@@ -183,15 +199,15 @@ pnpm stage2:ex4   # 精确 Fork + v0 旧文件无损迁移到 v1
 ```
 
 **思考题：**
-1. 如果你把 `migrateV0FileToV1` 对同一个目标目录连续执行两次，会发生什么？为什么这是刻意设计的安全行为？
-2. 在极端的磁盘满或断电场景下，如果 `fs.appendFileSync` 只写入了半行残缺 JSON，你会在 `JsonlSessionStore.open()` 里如何容错跳过损坏尾部而不是直接抛 `JSON.parse` 崩溃？
-3. 为什么 `deepseek-harness` 要把压缩格式（`.zstd`）也设计进持久化文件名里？
+1. 对同一个目标目录连续执行两次 `migrateV0FileToV1` 会发生什么？为什么 `flag: 'wx'` 这种“会报错”的设计反而更安全？
+2. 如果 `fs.appendFileSync` 在断电时只写入半行残缺 JSON，你会在 `JsonlSessionStore.open()` 里如何处理物理撕裂尾部，同时不吞掉文件中间真正的数据损坏？
+3. 为什么 `dsh` 规定只读 `open()` 只在内存中跑迁移链，而**写 `open()`** 才排他发布 `session.vN.jsonl[.zstd]`？
 
 ---
 
 ## 7. 完整源码同步
 
-（本讲完整源码由下方自动同步块提供，包含 `03-jsonl-persistence.ts`、`04-fork-and-migration.ts` 和 `format-migration.ts` 全部字节级完整实现。）
+（本讲完整源码由下方自动同步块提供，包含 `03-jsonl-persistence.ts`、`04-fork-and-migration.ts` 和 `format-migration.ts` 完整实现。）
 
 <!-- BEGIN FULL-SOURCE:stage2-ex3-mig -->
 
@@ -609,10 +625,10 @@ export function migrateV0FileToV1(
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 拓展实验与下一步
 
 1. **JSONL vs SQLite（WAL 模式）怎么选？**
-   - **JSONL**：零原生依赖、Git/人类可读、跨平台极稳，最适合单机 CLI 和轻量开源 Agent；
-   - **SQLite**：支持 B-Tree 索引、FTS5 全文检索、以及 **Fork 共享前缀表（无需物理复制几 MB 前缀！）**——在 `deepseek-harness` 的持久化层中也同时支持了 SQLite 共享前缀后端！
-2. **动手挑战**：试着在 `stages/stage-02-session-log/capstone/format-migration.ts` 旁边再写一个 `v1 -> v2` 迁移器（例如为每条 `user/message` 补充规范化 `charCount` 字段），体会相邻迁移链如何轻松组合！
-3. **下一讲预告**：**[2.4 平行宇宙：会话分叉（Fork）、`session/end-seed` 界碑与跨会话检索](/stages/stage-02/04-session-fork-and-search)**！
+   - **JSONL**：零原生依赖、人类可直接读、`tail`/`grep` 排障方便，适合单机 CLI 和轻量 Agent。
+   - **SQLite**：支持 B-Tree 索引、FTS5 全文检索以及 Fork 共享前缀表，适合大规模会话与高并发检索。
+2. **动手挑战**：在 `stages/stage-02-session-log/capstone/format-migration.ts` 旁补一个 `v1 → v2` 迁移函数（例如为每条 `user/message` 增加规范化 `charCount` 字段），体会相邻迁移链如何串联。
+3. **下一讲**：[2.4 平行宇宙：会话分叉（Fork）、`session/end-seed` 界碑与跨会话检索](/stages/stage-02/04-session-fork-and-search)。

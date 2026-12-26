@@ -1,27 +1,27 @@
 # 7.4 Agent Teams：无环共享 DAG 任务板、CAS 认领与提示性写入范围
 
-> **本讲目标**：从“父子临时委派”再跃迁一步，掌握 2026 最前沿的多智能体协作范式——**Agent Teams 共享无环 DAG 任务板**！这一讲我们将严格对照 `deepseek-harness` 官方 `docs/subsystems/agent-team.zh.md`，亲手实现 **`TeamTaskSnapshot` 不可变事件快照、DFS 循环依赖检测、`revision` CAS 抢单防护、`writeScopes` 提示性前缀重叠告警与 `TeamProjection` 实时视图派生**。
+> **本讲目标**：从单向的父子委派再往前走一步，掌握多智能体协作中的 **Agent Teams 共享无环 DAG 任务板**。本讲对照 `deepseek-harness` 官方 `docs/subsystems/agent-team.zh.md`，实现 **`TeamTaskSnapshot` 不可变事件快照、DFS 循环依赖检测、`revision` CAS 认领、`writeScopes` 提示性重叠告警、`TeamProjection.failure` 优雅降级**，以及“任务变更绝不静默唤醒空闲代理”的边界原则。
 >
 > **配套实验**：`pnpm stage7:ex4`
 
 ---
 
-## 1. 痛点引入：当 3 个 Agent 一起改一个仓库，最容易乱成哪锅粥？
+## 1. 三个 Agent 一起改同一个仓库，最容易乱在哪四处
 
-有了子代理之后，团队很快就会尝试让多个角色并行干活：调研员、编码员 A、编码员 B、测试审查员。如果只靠“互相发自然语言消息”来协调，不出 5 分钟就会爆发四大混乱：
+有了子代理之后，团队很快就会让调研员、编码员 A、编码员 B、测试审查员并行协作。如果只靠彼此发自然语言消息来协调，往往很快会出现四种混乱：
 
-1. **任务顺序乱套**：编码员还没改完 `calc.ts`，审查员就冲上去审完了，报告“一切正常”；
-2. **隐形死锁**：任务 A 等任务 B 完成，任务 B 又被误标成等任务 A，整支团队永久卡死；
-3. **重复认领**：两个空闲成员在同一秒同时接下了同一个任务，各改了一版相互覆盖；
-4. **文件踩踏**：两个并行任务一个改 `src/api/` 目录、一个改 `src/api/routes.ts`，彼此毫不知情地产生冲突！
+1. **顺序错乱**：编码员还没改完 `calc.ts`，审查员就提前跑完检查并报告“没有问题”；
+2. **隐形死锁**：任务 A 等待任务 B，任务 B 又被标成等待任务 A，整支小队原地卡住；
+3. **重复认领**：两个空闲成员几乎同时接下同一个任务，各自改了一版并互相覆盖；
+4. **文件踩踏**：两个并行任务一个声明改 `src/api/`、另一个改 `src/api/routes.ts`，彼此不知道存在重叠。
 
-**Agent Teams** 的核心思想是：用一张**共享的、事件溯源的、可机器校验的无环有向图（DAG）任务板**作为全团队唯一真相源！
+**Agent Teams** 的做法是引入一张**共享的、事件溯源的、可校验无环性的 DAG 任务板**，让依赖关系和任务状态都落到唯一的结构化日志里。
 
 ---
 
-## 2. 第一性原理：4 种任务状态与 `ready` 就绪派生
+## 2. 4 种任务状态与纯函数派生的 `ready` 视图
 
-在 `stages/stage-07-teams-and-goals/capstone/agent-team.ts` 中，每个任务都以完整快照形式写入 `'team/task'` 会话事件（再次通过 `declare module` 无损扩展 Stage 2 `SessionEventMap`！）：
+在 `stages/stage-07-teams-and-goals/capstone/agent-team.ts` 中，每个任务都以完整快照写入 `'team/task'` 会话事件（同样通过 `declare module` 扩展 Stage 2 的 `SessionEventMap`）：
 
 ```ts
 // 落盘到 'team/task' 事件流的不可变任务快照（不含派生字段 ready / writeScopeWarnings）
@@ -40,19 +40,17 @@ export interface TeamTaskSnapshot {
 }
 ```
 
-注意：**`ready` 和 `writeScopeWarnings` 都不是落盘字段，而是 `deriveTeamProjection()` 在读取时纯函数实时派生的视图字段！**
+需要注意：`ready` 和 `writeScopeWarnings` 都**不落盘**，而是由 `deriveTeamProjection()` 在读取时按当前快照实时派生。一个任务只有在以下两个条件同时满足时才算 `ready = true`：
+1. 自身状态为 `'pending'`；
+2. `blockedBy` 里的每一个前置依赖都已经是 `'completed'`。
 
-一个任务何时才算真正 `ready = true`？必须同时满足两个条件：
-1. 它自己的状态是 `'pending'`；
-2. 它的 `blockedBy` 列表中的**每一个前置依赖**都已达到 `'completed'`！
-
-如果调用方强行 `claimTask()` 一个 `ready === false` 的任务，引擎当场拒绝并抛出 **`TASK_NOT_READY`**——从机制上杜绝审查员抢跑！
+如果调用方强行认领一个 `ready === false` 的任务，`claimTask()` 会直接拒绝并抛出 `TASK_NOT_READY`，从状态机层面挡住抢跑。
 
 ---
 
-## 3. DFS 无环依赖检测（`wouldCreateCycle`）：彻底消灭任务死锁
+## 3. DFS 无环依赖检测（`wouldCreateCycle`）
 
-在创建任务或调用 `addDependency(taskId, rev, depId)` 时，我们必须先用深度优先搜索（DFS）验证：从 `depId` 出发顺着 `blockedBy` 边一路追下去，**能不能走回 `taskId` 自己？**
+每次创建任务或调用 `addDependency(taskId, rev, depId)` 时，都需要先跑一次深度优先搜索（DFS）：从 `depId` 出发沿着 `blockedBy` 边一路追下去，看能不能走回 `taskId` 自身。
 
 ```ts
 // DFS 环检测：沿 proposedBlockedBy 回溯，若能走回 taskId 自身则说明新增边会形成死锁环路
@@ -80,57 +78,83 @@ function wouldCreateCycle(
 }
 ```
 
-只要发现能走回自己，立刻抛出 **`DAG_CYCLE_DETECTED`** 拒绝写入，保证共享任务图在任意时刻都是合法的 DAG（有向无环图）！
+一旦发现环路，立即抛出 `DAG_CYCLE_DETECTED` 拒绝写入，保证共享任务图在任意时刻都是合法的有向无环图。
 
 ---
 
-## 4. 为什么 `writeScopes` 是“提示性告警”而不是“分布式硬锁”？
+## 4. `writeScopes` 是提示性告警，而不是分布式硬锁
 
-这是 `deepseek-harness` 非常深刻且务实的一个架构取舍（见 `docs/subsystems/agent-team.zh.md`）！
+这是 `deepseek-harness` 非常务实的一个取舍。很多人第一反应是：“既然两个任务都想改 `src/api`，那就加个互斥锁挡住第二个任务。”但在真实工程里，硬锁经常带来更大的麻烦：
+- 任务声明了 `src/api`，实际可能只是改 `src/api/health.ts`，跟 `src/api/routes.ts` 并不冲突；
+- 如果持锁的子代理卡死或异常退出，硬锁会让整支小队陷入等待，还需要额外设计租约与死锁回收。
 
-很多初学者第一反应是：“发现两个任务都想改 `src/api`，那我直接加个互斥锁不让第二个任务执行吧？”
-
-但真实软件工程中，**硬锁往往比冲突本身更糟糕**：
-- 一个任务声明了 `src/api`，其实它可能只是往 `src/api/health.ts` 加一行监控，跟 `src/api/routes.ts` 根本不冲突；
-- 如果一个持锁子代理异常卡死，硬锁还会导致整支研发小队彻底停摆！
-
-因此我们严格对齐 `dsh`：**`writeScopes` 是规范化前缀的提示性（advisory）冲突提示！**
-- 先做路径规范化（`./src\\api/` → `src/api`）；
-- 判断两个未完成任务的范围是否存在包含/相等重叠（`a === b || a.startsWith(b + '/') || b.startsWith(a + '/')`）；
-- 一旦重叠，就在 `TeamTaskView.writeScopeWarnings` 中高亮告警，交由 Lead 代理或人类决定是**串行安排依赖（`blockedBy`）**，还是**分派到两个独立 Git Worktree**！
+因此本实现与官方保持一致：**`writeScopes` 只做规范化前缀的提示性重叠告警（advisory warning）**。
+- 先经 `normalizeScopePrefix()` 统一斜杠与尾分隔符（例如 `./src\\api/` -> `src/api`）；
+- 判断两个未完成任务的范围是否存在相等或父子包含关系（`a === b || a.startsWith(b + '/') || b.startsWith(a + '/')`）；
+- 重叠时在 `TeamTaskView.writeScopeWarnings` 中列出冲突提示，由 Lead 或人类决定是补一条 `blockedBy` 串行执行，还是分到两个独立 Git Worktree 并行改。
 
 ---
 
-## 5. 反面踩坑对比
+## 5. `TeamProjection.failure` 降级与“无自动唤醒”规则
 
-| 反面做法 | 灾难后果 | 正确做法（`agent-team.ts`） |
+在浏览器看板或长期运行的宿主机上，还要考虑两个官方 `docs/subsystems/agent-team.zh.md` 明确强调的细节：
+
+**第一，`TeamProjection.failure` 优雅降级。**
+当投影重放日志时遇到一条非法的持久化任务或模式记录（例如损坏的修订号或非法边），不能让整个前端任务板直接白屏崩溃。官方 `TeamProjection` 结构专门携带了一个可选字段 `failure?: string`：
+
+```ts
+interface TeamProjection {
+  readonly enabled: boolean
+  readonly tasks: TeamTaskView[]
+  readonly failure?: string
+}
+```
+
+`failure` 会点名第一条被拒绝的持久化记录，而 **`tasks` 保留在最后一次有效的状态快照（last valid state）**。这样既暴露了真实错误，又不会因为单条脏记录把整个工作台打垮。
+
+**第二，任务变更不会自动唤醒空闲成员，历史记录也不携带权限。**
+在 `AgentTeam` 的设计中：
+- 更新任务标题、状态或依赖**不会**结束收件箱等待、**不会**往收件箱塞消息、也**不会**启动空闲的 agent；确实需要某个成员来处理任务更新时，必须由 Lead 或协作者发送一条明确的 `subagent` 消息。
+- 历史名册（`TeamMemberSnapshot`）与历史邮箱（`TeamMessageSnapshot`）记录只为解码旧会话而保留，**不参与投影、不授予权限、也绝不重新投递待处理记录**。
+
+![阶段 7：Compaction 安全切点重试门控 与 Goal 状态/激活分离 CAS](/images/stage7-compaction-region-and-goal-cas.svg)
+
+---
+
+## 6. 常见错误做法对比
+
+| 错误做法 | 实际后果 | 本实现做法（`agent-team.ts`） |
 | :--- | :--- | :--- |
-| 删除任务时直接从 Map `delete(id)` | 已完成任务的依赖引用断裂，回放历史无法解释任务去向 | 写入 `status: 'deleted'` 墓碑记录，投影视图自动过滤 |
-| 允许任务变更静默唤醒空闲成员 | 每次改个标题都会意外触发 LLM 计费轮次 | 严格对齐 `dsh`：任务变更只更新状态板，需要执行必须显式发消息 |
-| `claimTask()` 不检查 `expectedRevision` | 两个成员并发认领同一个任务，后写覆盖先写 | 强制携带 `expectedRevision`，冲突报 `TASK_REVISION_CONFLICT` |
+| 删除任务时直接从 Map `delete(id)` | 依赖引用断裂，回放历史无法解释任务去向 | 写入 `status: 'deleted'` 墓碑记录，投影视图自动过滤 |
+| 让任务变更静默唤醒空闲成员 | 每次改个标题或备注都会意外触发 LLM 计费轮次 | 对齐 `dsh`：任务变更只更新状态板，启动执行须显式发消息 |
+| `claimTask()` 不检查 `expectedRevision` | 两个成员并发认领同一任务，后写覆盖先写 | 强制携带 `expectedRevision`，冲突抛出 `TASK_REVISION_CONFLICT` |
+| 投影遇到单条异常记录就直接 throw 崩溃 | 整个 Web 任务看板白屏不可用 | 对齐 `dsh`：`TeamProjection.failure` 告警并回退至最后有效状态 |
 | 不做路径规范化直接字符串比较 `writeScopes` | `./src/api/` 和 `src/api` 被误判为互不重叠 | 统一经 `normalizeScopePrefix()` 处理斜杠与尾分隔符 |
 
 ---
 
-## 6. 官方 `deepseek-harness` 源码对照
+## 7. 核心契约总览与后续扩展
 
-对照 `reference/deepseek-harness/docs/subsystems/agent-team.zh.md`：
-- 官方同样采用 `TeamTaskSnapshot` 全量事件快照 + `revision` CAS + `deleted` 墓碑 + `writeScopes` 提示性警告；
-- 官方还通过 `team/mode` 事件支持根 Session 一键开关 Team 模式，并通过 `SessionProjectionMap.agentTeam` 把 `TeamProjection` 实时推送给 Web Studio 前端任务看板！
+本讲实现的共享 DAG 任务板与后续的 Web 工作台及多端视图共享同一套投影契约：
+- `TeamTaskSnapshot` 全量事件快照、`revision` CAS、`deleted` 墓碑与 `writeScopes` 提示性警告；
+- `team/mode` 记录根 Session 的开关选择，后代共享同一模式，仅根可调用 `setEnabled`；
+- `TeamProjection` 发布未删除任务视图与 `failure` 降级信息，历史名册和邮箱记录不参与投影与授权。
+
+进入阶段 8 后，这份 `TeamProjection` 会直接作为只读 HUD 投影进全栈 Web Studio；到了阶段 10，我们还会用 Git Worktree 为重叠 `writeScopes` 的并发编码任务补上物理分支隔离。
 
 ---
 
-## 7. 动手实验与思考题
+## 8. 动手实验与思考题
 
-运行配套实验 `pnpm stage7:ex4`，观察三个关键输出：
-1. 初始投影中 `task-1` 的 `ready` 为 `true`，`task-2` 因 `blockedBy: ['task-1']` 为 `false`，且两者均触发 `writeScopeWarnings`（因为 `src/api` 与 `src/api/routes.ts` 存在前缀重叠！）；
-2. 尝试给 `task-1` 添加依赖 `task-2` 时，被 DFS 环检测精确拦下：`DAG_CYCLE_DETECTED`；
-3. `task-1` 完成之后，`task-2` 的 `ready` 自动翻转为 `true`，并且重叠告警自动消失！
+运行配套实验 `pnpm stage7:ex4`，观察三个结果：
+1. 初始投影中 `task-1` 的 `ready` 为 `true`，`task-2` 因 `blockedBy: ['task-1']` 为 `false`，且两者都触发 `writeScopeWarnings`（因为 `src/api` 与 `src/api/routes.ts` 存在前缀重叠）；
+2. 尝试给 `task-1` 添加依赖 `task-2` 时，被 DFS 环检测拦下并抛出 `DAG_CYCLE_DETECTED`；
+3. `task-1` 完成后，`task-2` 的 `ready` 自动翻转为 `true`，重叠告警随之消失。
 
 **自测思考题：**
-1. 如果 `task-1` 已经 `completed` 了，为什么 `task-2` 的 `writeScopeWarnings` 会自动清空？
-2. 为什么我们在 `deriveTeamProjection()` 里规定 `task-1` 如果被标记为 `deleted`，则 `createTask()` 与 `addDependency()` 都不允许再引用它作为前置依赖？
-3. 在真实团队协作中，如果你发现两个并行编码任务都有 `writeScopes: ['src/core']` 重叠警告，除了把它们改成串行依赖外，还有哪一种现代 Git 工具能实现零冲突真并行？
+1. `task-1` 变为 `completed` 之后，为什么 `task-2` 的 `writeScopeWarnings` 会自动清空？
+2. 为什么 `createTask()` 与 `addDependency()` 都不允许引用已标记为 `deleted` 的任务作为前置依赖？
+3. 当两个并行编码任务都触发了 `writeScopes: ['src/core']` 重叠告警时，除了改成串行依赖之外，还可以用什么 Git 隔离手段实现真并行？
 
 ---
 
@@ -612,8 +636,8 @@ export function createAgentTeamPlugin(defaultSessionProvider?: () => Session | u
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 进阶拓展方向
 
-1. **拓展 A（Git Worktree 自动隔离）**：在 `claimTask()` 时如果检测到 `writeScopeWarnings.length > 0`，自动为该子代理执行 `git worktree add` 分配独立工作目录，任务完成后再发起合并审查！
-2. **拓展 B（拓扑排序与关键路径分析）**：为 `AgentTeamService` 新增 `topologicalOrder()` 与 `criticalPath()` 方法，帮 Lead 预估整张 DAG 任务板的最短完工轮次；
-3. **拓展 C（可视化 Mermaid DAG 导出）**：给 `TeamProjection` 增加 `toMermaid()` 方法，一键导出带状态颜色的 `flowchart LR` 任务依赖图，直接嵌入 PR 描述或 Web 看板！
+1. **拓展 A（Git Worktree 自动隔离）**：在 `claimTask()` 检测到 `writeScopeWarnings.length > 0` 时，为对应子代理执行 `git worktree add` 分配独立工作目录，完成后再发起合并审查；
+2. **拓展 B（拓扑排序与关键路径分析）**：为 `AgentTeamService` 新增 `topologicalOrder()` 与 `criticalPath()` 方法，帮 Lead 估算整张 DAG 任务板的最短完工轮次；
+3. **拓展 C（可视化 Mermaid DAG 导出）**：给 `TeamProjection` 增加 `toMermaid()` 方法，导出带状态颜色的 `flowchart LR` 任务依赖图，直接嵌入 PR 描述或看板。

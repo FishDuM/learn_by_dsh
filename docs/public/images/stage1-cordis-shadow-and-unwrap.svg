@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrow-crimson" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arrow-ochre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer warm paper canvas -->
+  <rect x="1" y="1" width="958" height="438" rx="12" fill="#faf8f4" stroke="#ded8cc" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="32" font-size="10.5" font-weight="700" fill="#b91c1c" letter-spacing="1.2">STAGE 1 · OFFICIAL DSH POSTMORTEM 0001</text>
+  <text x="32" y="55" font-size="20" font-weight="700" fill="#1f2328">通过 178 个单测却在线上失效的两个真实缺陷</text>
+  <text x="32" y="73" font-size="12" fill="#6b7280">单测直接调用 apply() 绕过了 Cordis Loader；真实启动链路同时触发 unwrapExports 丢导出与 shadow 祖先遍历问题</text>
+
+  <!-- Left Panel: Bug 1 -->
+  <rect x="32" y="88" width="436" height="296" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <path d="M 32 98 Q 32 88 42 88 L 458 88 Q 468 88 468 98 L 468 94 L 32 94 Z" fill="#b91c1c"/>
+  <text x="50" y="114" font-size="10.5" font-weight="700" fill="#b91c1c" letter-spacing="0.8">BUG 1 · LOADER.UNWRAPEXPORTS</text>
+  <text x="50" y="135" font-size="14" font-weight="700" fill="#1f2328">export default apply 丢弃兄弟导出</text>
+
+  <!-- Code box -->
+  <rect x="50" y="148" width="400" height="72" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.2"/>
+  <text x="64" y="168" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#4b5563">export const name = 'my-plugin'</text>
+  <text x="64" y="186" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#4b5563">export const inject = ['sessionPersistence']</text>
+  <text x="64" y="204" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-weight="700" fill="#b91c1c">export default apply  // 触发 unwrap</text>
+
+  <!-- Arrow down -->
+  <line x1="250" y1="220" x2="250" y2="246" stroke="#b91c1c" stroke-width="1.4" marker-end="url(#arrow-crimson)"/>
+  <rect x="172" y="224" width="156" height="17" rx="4" fill="#ffffff"/>
+  <text x="250" y="236" font-size="10" font-weight="700" fill="#b91c1c" text-anchor="middle">Loader.unwrapExports(mod)</text>
+
+  <!-- Result box -->
+  <rect x="50" y="248" width="400" height="50" rx="6" fill="#ffffff" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="250" y="269" font-size="11.5" font-weight="700" fill="#b91c1c" text-anchor="middle">仅保留默认导出函数 apply</text>
+  <text x="250" y="286" font-size="10.5" fill="#4b5563" text-anchor="middle">name / inject / Config 全部丢失 → 空 inject Fiber 运行</text>
+
+  <!-- Fix box -->
+  <rect x="50" y="312" width="400" height="56" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <rect x="62" y="323" width="32" height="16" rx="4" fill="#0f6e66"/>
+  <text x="78" y="334.5" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">FIX</text>
+  <text x="102" y="335" font-size="11" font-weight="700" fill="#0f6e66">移除 default 函数裸导出，保留完整模块描述</text>
+  <text x="62" y="355" font-size="10.5" fill="#4b5563">让 Loader 读到完整的 name / inject / Config 声明。</text>
+
+  <!-- Right Panel: Bug 2 -->
+  <rect x="492" y="88" width="436" height="296" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <path d="M 492 98 Q 492 88 502 88 L 918 88 Q 928 88 928 98 L 928 94 L 492 94 Z" fill="#b45309"/>
+  <text x="510" y="114" font-size="10.5" font-weight="700" fill="#b45309" letter-spacing="0.8">BUG 2 · TRACEABLE SHADOW WALK</text>
+  <text x="510" y="135" font-size="14" font-weight="700" fill="#1f2328">reflect.ts 仅沿祖先链向上查找</text>
+
+  <!-- Fiber Tree Diagram container -->
+  <rect x="510" y="148" width="400" height="150" rx="6" fill="#faf8f4" stroke="#ded8cc" stroke-width="1"/>
+
+  <!-- Root Fiber -->
+  <rect x="630" y="164" width="160" height="36" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+  <text x="710" y="180" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">Root Fiber (parent)</text>
+  <text x="710" y="193" font-size="9" fill="#6b7280" text-anchor="middle">无 sessionPersistence</text>
+
+  <!-- Tree structural lines -->
+  <path d="M 670 200 L 670 212 L 604 212 L 604 226" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+  <path d="M 750 200 L 750 212 L 816 212 L 816 226" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+
+  <!-- Upward shadow walk arrow -->
+  <path d="M 852 226 C 852 198 830 182 794 182" fill="none" stroke="#b45309" stroke-width="1.6" marker-end="url(#arrow-ochre)"/>
+  <text x="854" y="194" font-size="9" font-weight="700" fill="#b45309" text-anchor="middle">fiber =</text>
+  <text x="854" y="205" font-size="9" font-weight="700" fill="#b45309" text-anchor="middle">parent.fiber</text>
+
+  <!-- Sibling Fiber -->
+  <rect x="524" y="226" width="160" height="46" rx="6" fill="#ffffff" stroke="#0f6e66" stroke-width="1.3"/>
+  <text x="604" y="245" font-size="10.5" font-weight="700" fill="#0f6e66" text-anchor="middle">Sibling Fiber</text>
+  <text x="604" y="261" font-size="9.5" fill="#4b5563" text-anchor="middle">sessionPersistence</text>
+
+  <!-- Current Fiber -->
+  <rect x="736" y="226" width="160" height="46" rx="6" fill="#fef6ec" stroke="#b45309" stroke-width="1.3"/>
+  <text x="816" y="245" font-size="10.5" font-weight="700" fill="#b45309" text-anchor="middle">Current Plugin Fiber</text>
+  <text x="816" y="261" font-size="9.5" fill="#4b5563" text-anchor="middle">读取可选兄弟服务</text>
+
+  <!-- Blocked horizontal arrow between siblings -->
+  <line x1="684" y1="249" x2="736" y2="249" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="710" cy="249" r="9" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.2"/>
+  <text x="710" y="253" font-size="11" font-weight="700" fill="#b91c1c" text-anchor="middle">×</text>
+  <text x="710" y="286" font-size="9.5" font-weight="600" fill="#b91c1c" text-anchor="middle">不遍历兄弟节点 → 解析失败</text>
+
+  <!-- Fix box -->
+  <rect x="510" y="312" width="400" height="56" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <rect x="522" y="323" width="32" height="16" rx="4" fill="#0f6e66"/>
+  <text x="538" y="334.5" font-size="9.5" font-weight="700" fill="#ffffff" text-anchor="middle">FIX</text>
+  <text x="562" y="335" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-weight="700" fill="#0f6e66">ctx.get('sessionPersistence')</text>
+  <text x="522" y="355" font-size="10.5" fill="#4b5563">显式走容器服务表查找，不再依赖 ancestor-only shadow 遍历。</text>
+
+  <!-- Bottom takeaway banner -->
+  <rect x="32" y="396" width="896" height="30" rx="6" fill="#f1f5f9" stroke="#d6cfc2" stroke-width="1"/>
+  <text x="480" y="415" font-size="11" fill="#1f2328" text-anchor="middle">
+    <tspan font-weight="700" fill="#475569">关键启示：</tspan>直接调用 apply() 的单测不会触发 Loader unwrap 与真实 Fiber 拓扑，关键插件必须补齐完整容器集成测试。
+  </text>
+</svg>

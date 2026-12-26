@@ -1,40 +1,49 @@
 # 7.2 同会话长期目标（Goal）：事件溯源状态机、`revision` CAS 与自主续跑
 
-> **本讲目标**：让 Agent 从“问一句答一句的被动工具人”进化为“盯住大目标持续推进、遇阻自动刹车求救的自主工作者”！这一讲我们将对照 `deepseek-harness` 官方 `docs/subsystems/goal.zh.md`，亲手构建 **事件溯源 `GoalSnapshot` 状态机、TypeScript `declare module` 零入侵扩展、`revision` CAS 乐观锁与 `agent/turn-stopping` 串行续跑闭环**。
+> **本讲目标**：让 Agent 能围绕一个跨多轮的目标持续推进，并在遇到上限或阻碍时安全停下来等待人工介入。本讲对照 `deepseek-harness` 官方 `docs/subsystems/goal.zh.md`，拆解 **事件溯源 `GoalSnapshot` 状态机、持久 `GoalPhase` 与内存级 `GoalActivation` 的分离、`revision` CAS 乐观锁、严格回放校验与 `agent/turn-stopping` 续跑闭环**。
 >
 > **配套实验**：`pnpm stage7:ex2`
 
 ---
 
-## 1. 痛点引入：为什么大模型总喜欢“干到一半就提前宣布收工”？
+## 1. 为什么模型干完第一步就爱宣布“收工”
 
-做过真实编程 Agent 的同学一定深有体会：你让它“把这 5 个文件迁移到严格 TypeScript 并确保所有单测通过”。结果它修完第 1 个文件，兴高采烈地输出：“太好了，我已经完成了第一阶段的迁移，如果你需要我可以继续处理剩下 4 个！”——然后 Turn 就结束了！
+用过编程 Agent 的人基本都遇到过这个场景：你下达指令“把这 5 个文件迁移到严格 TypeScript 并让单测全部通过”。它修完第 1 个文件就停下来回复：“我已经完成了第一阶段的迁移，如果你需要我可以继续处理剩下 4 个。”然后这一轮就结束了。
 
-为什么会这样？因为**大模型的默认对齐倾向是尽快给人类一个礼貌的回复**，而不是像人类工程师那样“测试没全绿绝不下班”。
+原因并不神秘：模型默认的对话对齐倾向是尽快给人类一个完整、礼貌的阶段性回复，而不是盯着验收标准持续推进。
 
-如果我们在业务代码里硬写一个粗糙的 `while (true)` 死循环反复催它继续，又会立刻撞上三个新灾难：
-1. **死循环烧钱包**：遇上环境缺失或权限不足，模型无限重试 200 轮；
-2. **重启丢失进度**：进程一崩溃，不知道目标是什么、已经跑了几轮、有没有被人类手动暂停；
-3. **并发覆写冲突**：用户在前端点了 `paused`，同一毫秒模型调用 `goal_update` 把自己又改回 `active`！
+如果为了治这个问题直接在业务层写一个 `while (true)` 死循环反复催促它继续，很快就会踩到三个新坑：
+1. **失控烧额度**：遇到缺少密钥或权限不足的死胡同，循环依然无限重试；
+2. **重启丢状态**：进程崩溃或重启后，不知道目标是什么、跑到了第几轮、人类有没有点过暂停；
+3. **并发覆写冲突**：用户在界面上刚点了暂停，同一毫秒模型调用 `goal_update` 又把状态改回了 `active`。
 
-DeepSeek Harness (`dsh`) 给出的优雅解法是：**事件溯源 `Goal` 状态机 + `revision` CAS + `agent/turn-stopping` 续跑检查点！**
+`deepseek-harness` 的做法很克制：用**事件溯源的 `Goal` 状态机 + `revision` CAS + `agent/turn-stopping` 检查点**来托管续跑逻辑，既不靠粗糙死循环，也不把目标状态藏在易失的内存变量里。
 
 ---
 
-## 2. 第一性原理：4 种持久阶段与 `GoalChangeMeta` 不可变事件
+## 2. 4 种持久阶段与 `GoalActivation` 的职责分离
 
-`goal-engine.ts` 的状态模型极其克制清晰——只有 **4 个持久阶段（`GoalPhase`）**：
+`goal-engine.ts` 只保留 4 个持久阶段（`GoalPhase`）：
 
-| 阶段 | 含义 | `turn-stopping` 时是否自动续跑？ | 典型进入时机 |
-| :--- | :--- | :---: | :--- |
-| **`active`** | 正在积极推进中 | ✅ 是（若 `roundsStarted < maxGoalRounds`） | 创建目标、恢复暂停 |
-| **`paused`** | 人类主动按下了暂停 | ❌ 否 | 用户希望先审阅当前进度 |
-| **`blocked`** | 因问题停止（必带 `blockedReason`） | ❌ 否 | 达到 `maxGoalRounds` 上限、缺乏外部密钥或人工决策 |
-| **`complete`** | 目标已达成，圆满收工 | ❌ 否 | 模型验证所有条件满足后显式提交完成 |
+| 阶段 | 含义 | `turn-stopping` 时是否自动续跑 | 典型进入时机 |
+| :--- | :--- | :--- | :--- |
+| `active` | 正在推进中 | 是（且 `roundsStarted < maxGoalRounds`） | 创建目标、恢复暂停 |
+| `paused` | 人类主动暂停 | 否 | 需要先审阅中间进度 |
+| `blocked` | 因问题停止（必带 `blockedReason`） | 否 | 达到 `maxGoalRounds`、缺少密钥或等待人工决策 |
+| `complete` | 目标已完成 | 否 | 验证满足条件后显式提交完成 |
 
-**关键工程约束**：每一次进入 `blocked` 阶段，都**必须**携带结构化的 `blockedReason: { code, message }`（例如 `{ code: 'max-rounds-reached', message: '...' }`），让上层 UI、监控告警或自动化脚本可以直接按 `code` 路由处理！
+**设计约束**：每一次进入 `blocked` 阶段，都必须携带结构化的 `blockedReason: { code, message }`。其中 `code` 采用稳定的 lower-kebab-case（例如 `max-rounds-reached`），方便程序路由告警或自动化处理；`message` 则是给人和模型阅读的说明文字。
 
-同时，我们使用 **TypeScript `declare module` 声明合并** 给阶段 2 的 `SessionEventMap` 无痛加上 `'goal/change'` 事件类型：
+![阶段 7：Compaction 安全切点重试门控 与 Goal 状态/激活分离 CAS](/images/stage7-compaction-region-and-goal-cas.svg)
+
+对照官方 `docs/subsystems/goal.zh.md`，这里还有一层非常容易被忽略、但在生产环境极其关键的区分：**持久阶段 `GoalPhase` 和进程本地激活状态 `GoalActivation` 是两件不同的事。**
+
+- `GoalPhase` 回答“**这个目标在历史上处于什么阶段**”，随 `goal/change` 持久化进会话日志；
+- `GoalActivation` 回答“**当前这个存活进程有没有权继续自动开启下一轮**”，只存在于内存中，**绝不持久化**。
+
+为什么要费心拆成两层？设想一个带 `active` 目标的会话正在跑重构，中途服务重启或进程崩溃。如果重启后系统仅凭日志里的 `phase: 'active'` 就自动续跑，用户可能会在毫不知情的情况下被后台悄悄消耗额度，甚至在环境还没恢复时重复执行副作用。把 `GoalActivation` 留在进程本地，重启后默认归零，就能确保崩溃恢复永远不会静默偷跑；需要继续时，由上层显式激活即可，而持久状态依然干净地保留着 `active` 和已推进的 `roundsStarted`。
+
+在代码层面，我们使用 TypeScript 的 **`declare module` 声明合并**给阶段 2 的 `SessionEventMap` 挂载 `'goal/change'` 事件类型，不改动阶段 2 已经验收的源码：
 
 ```ts
 // 模块声明合并：零改动阶段 2 源码，为 SessionEventMap 严格挂载 'goal/change' 事件类型
@@ -45,13 +54,11 @@ declare module '../../stage-02-session-log/capstone/session-engine.ts' {
 }
 ```
 
-**这一招非常值得收藏！** 我们一行代码都没有改动阶段 2 已经冻结验收通过的 `session-engine.ts`，却获得了 100% 严格类型检查的 `session.append('goal/change', meta)`！这正是 `deepseek-harness` 插件体系能横向扩展几十个子系统的秘密武器。
-
 ---
 
-## 3. 乐观锁 `revision` CAS：彻底消灭状态踩踏
+## 3. 乐观锁 `revision` CAS 与严格回放校验
 
-每次 `goal/change` 变更（包括 `create`、`update`、`round-started`），`revision` 严格递增 `1`。任何调用方想修改或清除 Goal，都**必须**传入它眼中的 `expectedRevision`：
+每次 `goal/change` 变更（包括 `create`、`update`、`round-started`），`revision` 都严格递增 `1`。调用方修改或清除目标时，必须传入自己读到的 `expectedRevision`：
 
 ```ts
 // 乐观锁 CAS 校验：拒绝用过期 revision 覆写人类或并发工具刚刚提交的新状态
@@ -62,16 +69,22 @@ if (existing.revision !== input.expectedRevision) {
 }
 ```
 
-想象一下刚才那个并发灾难：
-- 模型刚读到 `goal_status` 得到 `revision = 2`；
-- 几乎同一时刻，人类在 Web Studio 点了“暂停”，状态变成 `phase: 'paused', revision: 3`；
-- 10ms 后模型的 `goal_update({ revision: 2, phase: 'complete' })` 到达，**当场被 `GOAL_REVISION_CONFLICT` 精准拦截！** 人类意愿得到 100% 尊重。
+回到前面那个并发场景：模型刚读到 `revision = 2`，同一时刻用户在界面点了暂停，状态变成 `phase: 'paused', revision: 3`；10ms 后模型的 `goal_update({ revision: 2, phase: 'complete' })` 到达，当场被 `GOAL_REVISION_CONFLICT` 拦下，不会悄悄覆写人工决定。
+
+除了写入时的 CAS，官方 `goal.zh.md` 对**日志回放（Replay）**同样毫不手软：每个获准的续跑用户消息轮次都会标注正数且连续的 Round 编号与当前 `GoalRef` 修订号，只有这些获准的 `user/message` 事件才会推进 `roundsStarted`。回放时会**严格拒绝**以下脏数据：
+- 非正数 Round 编号（`<= 0`）；
+- Round 编号缺口（例如从第 1 轮直接跳到第 3 轮）；
+- 陈旧修订号（`revision` 与当前目标版本不一致）；
+- 已停止阶段（目标已是 `paused` / `blocked` / `complete` 却仍出现续跑轮次）；
+- 超出 `maxGoalRounds` 上限的轮次。
+
+此外，inbox 的临时变更不会影响 Goal 的持久状态；清除当前目标时也会写入 `operation: 'clear'` 的墓碑记录 `GoalClearChangeMeta`，保留完整的历史痕迹。
 
 ---
 
-## 4. 串行闭环：`agent/turn-stopping` 如何驱动长时自主续跑？
+## 4. `agent/turn-stopping` 如何驱动受控续跑
 
-把阶段 5 的 `agent/turn-stopping` 和阶段 7 的 `GoalService` 接在一起，只需要短短 18 行代码：
+把阶段 5 的 `agent/turn-stopping` 钩子和 `GoalService` 接起来，核心逻辑只有二十行左右：
 
 ```ts
 // 监听串行收尾钩子：决定是放行结束 Turn、刹车进入 blocked，还是静默注入续跑指令
@@ -102,42 +115,46 @@ ctx.on('agent/turn-stopping', (agent: MiniAgent) => {
 })
 ```
 
-**留意这里两个极其巧妙的细节：**
-1. **复用 `agent.inject()` 静默注入**：因为 `turn-stopping` 处于当前 Turn 循环收尾检查点，刚往 `inbox.nextStep` 塞入消息，外层驱动器就会自然而然再迈出下一步——零额外线程、零额外状态变量！
-2. **永远带上限刹车（`maxGoalRounds`）**：一旦续跑满 `maxGoalRounds` 轮仍未达成 `complete`，状态自动切入 `blocked` 并记录原因，绝不出现半夜无人值守把 API 额度烧光的情况！
+这里有两个值得注意的细节：
+1. **复用 `agent.inject()` 写入收件箱**：`turn-stopping` 运行在当前 Turn 的收尾检查点，往 `inbox.nextStep` 注入续跑消息后，外层循环会自然再走一步，不需要额外起线程或维护并行状态机。
+2. **用 `maxGoalRounds` 兜底刹车**：代价是某些真正需要 30 轮的大型任务可能需要人工调大上限或分阶段恢复；换来的是绝不会在无人值守时把预算耗尽。
 
 ---
 
-## 5. 反面踩坑对比
+## 5. 常见错误做法对比
 
-| 反面做法 | 灾难后果 | 正确做法（`goal-engine.ts`） |
+| 错误做法 | 实际后果 | 本实现做法（`goal-engine.ts`） |
 | :--- | :--- | :--- |
-| 把 `currentGoal` 存在插件内存变量 `let goal` 里 | 进程重启或 Session Fork 后目标彻底人间蒸发 | 全部写入 `goal/change` 持久事件，用 `deriveGoalView()` 重放派生 |
-| 不带 `expectedRevision` 直接覆盖更新 Goal | 并发操作相互踩踏，模型能悄悄覆写人类的 `paused` 指令 | 严格执行 `revision` CAS 校验 |
-| `active` 目标无轮次上限 | 模型遇上死胡同无限循环续跑烧穿预算 | 强制配置 `maxGoalRounds`，超限自动转 `blocked` |
-| 用普通 `clear` 删除数组里的旧记录 | 失去审计历史，无法查明“刚才那个目标为什么没了” | 写入 `operation: 'clear'` 墓碑事件，保留完整痕迹 |
+| 把 `currentGoal` 存在插件内存变量 `let goal` 里 | 进程重启或 Session Fork 后目标状态丢失 | 写入 `goal/change` 持久事件，通过 `deriveGoalView()` 重放派生 |
+| 将进程激活状态与持久阶段混为一谈 | 服务崩溃重启后，旧的 `active` 目标可能静默偷跑 | 分离 `GoalPhase`（持久）与 `GoalActivation`（内存） |
+| 不带 `expectedRevision` 直接覆盖更新 | 并发操作互相踩踏，模型能覆写人类的 `paused` 指令 | 强制执行 `revision` CAS 校验 |
+| `active` 目标不设轮次上限 | 遇上死胡同无限续跑消耗预算 | 配置 `maxGoalRounds`，超限自动切入 `blocked` |
+| 用数组删除代替 `clear` 墓碑 | 审计历史断裂，无法查明目标何时被清除 | 写入 `operation: 'clear'` 墓碑事件 |
 
 ---
 
-## 6. 官方 `deepseek-harness` 源码对照
+## 6. 核心契约总览与后续扩展
 
-对照 `reference/deepseek-harness/docs/subsystems/goal.zh.md`：
-- 官方将 **持久阶段（`GoalPhase`）** 与 **进程本地激活资格（`GoalActivation`）** 明确分离——这样即使会话日志里写着 `phase: 'active'`，重启进程后也不会不经确认就自行偷跑后台任务，而是等待激活决策放行；
-- 官方还为每轮续跑用户消息标注连续的 Round 编号与精确 `GoalRef`，回放时会严格拒绝跳号、陈旧修订号与超出上限的脏日志。
+本讲的 `Goal` 引擎由四个正交结构组成：
+- `GoalRef`、`GoalPhase`、`GoalBlockReason` 与 `GoalSnapshot`：构成每次非 `clear` 变更写入的完整持久快照；
+- `GoalView`：在持久快照之上额外附带从日志派生的 `roundsStarted`、`createdAt`、`updatedAt` 以及**永不持久化的 `activation`**；
+- 严格回放校验：逐条验证连续 Round 编号、修订号、阶段合法性与轮次上限，保证投影状态不会被畸形日志污染。
+
+当目标需要按时间表或外部事件自动唤醒时，会在[阶段 11.2：宿主级 `ctx.schedule` 与 Webhook 运行时](/stages/stage-11/02-schedule-cron-and-webhook-runtime) 中结合 Vixie Cron 与 HMAC-SHA256 Webhook 进一步扩展。
 
 ---
 
 ## 7. 动手实验与思考题
 
-运行配套实验 `pnpm stage7:ex2`，对照输出确认 3 个关键里程碑：
+运行配套实验 `pnpm stage7:ex2`，对照输出确认 3 个结果：
 1. 创建 Goal 时 `revision` 为 `1`、`roundsStarted` 为 `0`、`phase` 为 `'active'`；
 2. 故意传入陈旧 `expectedRevision: 99` 时，精确抛出 `GOAL_REVISION_CONFLICT`；
-3. 经过 2 轮自动续跑后，`revision` 推进到 `4`，`roundsStarted` 达到 `2`，`phase` 自动转为 `'blocked'` 且 `code === 'max-rounds-reached'`！
+3. 经过 2 轮自动续跑后，`revision` 推进到 `4`，`roundsStarted` 达到 `2`，`phase` 自动转为 `'blocked'` 且 `code === 'max-rounds-reached'`。
 
 **自测思考题：**
-1. 为什么在 `create` → 第 1 次续跑 → 第 2 次续跑 → 触及上限转 `blocked` 之后，`revision` 恰好等于 `4`？
-2. 如果用户在 `Goal` 处于 `active` 期间手动调用了 `agent.cancel()`，你的系统应该怎样处理 `Goal` 的状态才最符合人类直觉？
-3. 对比 `goal_set` / `goal_update` 工具与阶段 5 的 `agent/turn-stopping` 钩子，如果一个模型从不调用 `goal_update(phase: "complete")`，最终会发生什么？
+1. 为什么在 `create` -> 第 1 次续跑 -> 第 2 次续跑 -> 触及上限转 `blocked` 之后，`revision` 恰好等于 `4`？
+2. 如果用户在 `Goal` 处于 `active` 期间手动调用了 `agent.cancel()`，你认为 `GoalPhase` 和 `GoalActivation` 应该分别怎么变化才最符合预期？
+3. 如果一个模型从不调用 `goal_update(phase: "complete")`，整个续跑流程最终会停在什么状态？
 
 ---
 
@@ -630,8 +647,8 @@ export function createGoalPlugin(): PluginDefinition {
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 进阶拓展方向
 
-1. **拓展 A（`GoalActivation` 进程重启安全门）**：参考官方设计，在 `GoalService` 中加入内存级 `activatedSessions: Set<string>`，只有用户显式点击“恢复续跑”时才允许 `turn-stopping` 继续推进；
-2. **拓展 B（验证脚本自动门禁）**：在 `agent/turn-stopping` 里加一道确定性验证（例如自动运行 `pnpm test`），只有退出码为 `0` 才允许模型把 Goal 标为 `complete`！
-3. **拓展 C（Cron / Webhook 主动触发）**：结合外部定时调度器，每天早上 9 点自动唤醒一个带有 `active` Goal 的只读巡检 Agent，生成依赖安全报告！
+1. **拓展 A（`GoalActivation` 进程重启安全门）**：在 `GoalService` 中加入内存级 `activatedSessions: Set<string>`，只有用户显式点击“恢复续跑”时才允许 `turn-stopping` 继续推进；
+2. **拓展 B（验证脚本自动门禁）**：在 `agent/turn-stopping` 里加一道确定性验证（例如自动运行 `pnpm test`），只有退出码为 `0` 才允许模型把 Goal 标为 `complete`；
+3. **拓展 C（Cron / Webhook 主动触发）**：结合外部定时调度器，每天早上 9 点自动唤醒一个带有 `active` Goal 的只读巡检 Agent，生成依赖安全报告。

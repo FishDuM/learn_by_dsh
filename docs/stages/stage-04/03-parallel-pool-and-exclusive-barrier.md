@@ -1,20 +1,24 @@
 # 4.3 并行安全池、独占屏障与严格模型顺序提交
 
-> **本讲目标**：彻底掌握 `ToolRegistry.executeBatch()` 如何同时兼得 **“多工具并发提速”**、**“写操作零竞态安全”** 与 **“确定性模型顺序回放”**！读完本讲，你将亲手拆解有界并发池算法（`runWithConcurrencyLimit`）、独占屏障（Exclusive Barrier）、取消时未派发调用合成 `ABORTED_BEFORE_DISPATCH`，以及作用域权限过滤 `ToolRestriction` 的层级叠加公式。
+> **本讲目标**：弄清 `ToolRegistry.executeBatch()` 如何在**多工具并发提速**、**写操作无竞态**和**确定性模型顺序回放**之间取得平衡。读完本讲，你将拆解有界并发池 `runWithConcurrencyLimit`、独占屏障（Exclusive Barrier）、取消时未派发调用合成 `ABORTED_BEFORE_DISPATCH`、`additionalContexts` 的批次末尾 FIFO 追加规则，以及作用域权限过滤 `ToolRestriction` 的层级叠加方式。
 >
 > **配套实验**：`pnpm stage4:ex3`
 
 ---
 
-## 1. 为什么简单的 `for` 串行太慢，而无脑 `Promise.all` 又会酿成大祸？
+## 1. 一次读改交错的偶发 bug：串行太慢，无脑并发又会出错
 
-当现代大模型决定“同时检查项目里的 5 个配置文件”时，它会在**同一轮**回复里一口气吐出 5 个 `tool_calls`：
-- **如果用简单 `for (const call of calls) await execute(call)` 串行执行**：假设每个读文件/网络查询耗时 400ms，5 个调用要等整整 **2,000ms**！
-- **如果直接无脑 `await Promise.all(calls.map(execute))` 全部并发**：假设这批调用长这样：
-  `[ws_read("a.ts"), ws_read("b.ts"), ws_edit("a.ts"), ws_read("a.ts")]`
-  那么第 4 个 `ws_read("a.ts")` 很可能抢在第 3 个 `ws_edit("a.ts")` **之前**跑完，读到的还是修改前的旧代码！甚至如果同时有 50 个工具并发，还会瞬间打爆文件描述符上限或远程 API 限流！
+在一次代码重构任务里，模型同一轮发出了 4 个工具调用：
 
-**`deepseek-harness` 的批次调度器给出了教科书级的答案：有界并发安全池 + 独占屏障 + 严格模型顺序提交！**
+```text
+[ws_read("a.ts"), ws_read("b.ts"), ws_edit("a.ts"), ws_read("a.ts")]
+```
+
+团队最开始为了提速，直接用 `Promise.all(calls.map(execute))` 跑整批调用。结果偶尔出现第 4 个 `ws_read("a.ts")` 抢在第 3 个 `ws_edit("a.ts")` **之前**完成，模型看到改之前的旧代码，以为编辑失败又重复改了一遍。更麻烦的是，当模型某轮吐出几十个只读查询时，无界并发还会瞬间打满本地文件描述符或触发外部 API 限流。
+
+反过来，如果全部退回 `for (const call of calls) await execute(call)` 串行，假设 5 个只读查询各耗时 400ms，用户就得干等整整 2,000ms。
+
+`deepseek-harness` 的折中方案是：**有界并发安全池 + 独占屏障 + 严格按模型原序提交**。
 
 ![阶段 4：6 步受守卫工具流水线与并发屏障调度](/images/stage4-tool-pipeline.svg)
 
@@ -29,7 +33,7 @@
 ```ts
 let i = 0
 while (i < req.calls.length) {
-  // 1. 取消配对铁律：中途收到 abort 信号时，必须为剩余未派发调用补齐
+  // 1. 取消配对原则：中途收到 abort 信号时，必须为剩余未派发调用补齐
   //    成对的 tool/call + ABORTED_BEFORE_DISPATCH 合成结果，防止下轮请求 HTTP 400
   if (req.signal?.aborted) {
     for (let j = i; j < req.calls.length; j++) {
@@ -59,7 +63,7 @@ while (i < req.calls.length) {
   const isParallel = Boolean(firstDef?.isConcurrencySafe)
 
   if (!isParallel) {
-    // 2. 独占屏障：单独执行并立即提交，绝不与前后任何工具重叠！
+    // 2. 独占屏障：单独执行并立即提交，绝不与前后任何工具重叠
     const out = await this.executeSingle(first, visible, scopeId, req.session, turn, step, req.signal)
     this.commitOutcome(out, req.session, turn, step)
     outcomes.push(out)
@@ -92,20 +96,20 @@ while (i < req.calls.length) {
 }
 ```
 
-请重点欣赏这里面隐藏的 **3 个硬核工程细节**：
+这里有 3 个容易忽略但直接决定正确性的工程细节：
 
-1. **为什么遇到 `isConcurrencySafe === undefined` 或未知工具时，要归类为独占屏障？**
-   - 遵循 **保守默认原则（Fail-Safe）**：不确定一个工具是否会修改共享状态，就默认它不安全、独占串行执行！
-2. **为什么中途取消还要补写 `ABORTED_BEFORE_DISPATCH`？**
-   - 还记得阶段 0 讲过的 **`tool_call_id` 强配对铁律** 吗？假如模型一口气发了 `[c1, c2, c3]`，跑到 `c1` 时用户按下了 `Ctrl+C`。如果不给 `c2`、`c3` 补上合成的 `tool/call` + `tool/result(ABORTED_BEFORE_DISPATCH)`，下一轮对话发送给大模型时就会直接 HTTP 400 崩溃！
-3. **为什么 `additionalContexts` 要等整批 `tool/result` 都提交完再统一返回追加？**
-   - 因为绝大多数大模型 API 要求 `assistant(tool_calls)` 之后必须**紧挨着**所有配对的 `role: "tool"` 消息，**中间绝不能插进一条 `role: "user"` 的额外提示**！所以必须先提交完本批所有 `tool/result`，再把 `additionalContexts` 作为 `user/message` 追加到整批末尾！
+1. **为什么 `isConcurrencySafe === undefined` 或未知工具要归入独占屏障？**
+   默认保守（fail-safe）：只要没显式确认工具是只读无副作用的，就按独占处理。代价是某些原本可并行的旧工具跑得慢一点，换来的是不会因为漏标一个写工具而引入难以复现的竞态。
+2. **为什么中途取消还要给未派发调用补写 `ABORTED_BEFORE_DISPATCH`？**
+   大多数模型 API 强校验 `tool_call_id` 配对。如果模型发了 `[c1, c2, c3]`，执行完 `c1` 后用户按了 `Ctrl+C`，漏掉 `c2`、`c3` 的结果会导致下一轮请求直接 HTTP 400。补齐合成的 `tool/call` + `tool/result(ABORTED_BEFORE_DISPATCH)` 能让会话历史始终自洽。
+3. **为什么 `additionalContexts` 必须按 FIFO 在整批结束后追加？**
+   同样是协议约束：`assistant(tool_calls)` 后面必须紧挨着所有配对的 `tool/result` 消息，中间不能插入 `user/message`。因此在整套 `dsh` 实现里，每条工具结果附带的 `additionalContexts` 都先暂存到队列，等整批 `tool/result` 全部结算并落盘后，再按 FIFO 顺序统一作为 `user/message` 追加。而在 PTC（Programmatic Tool Calling）模式下，子调用甚至会**直接省略 `additionalContexts`**，确保调用与结果保持紧邻。
 
 ---
 
-## 3. 14 行极简又强悍的有界并发池：`runWithConcurrencyLimit`
+## 3. 14 行有界并发池：`runWithConcurrencyLimit`
 
-无需引入 `p-limit` 等外部依赖，用标准 `async/await` 就能写出工业级有界并发池：
+不需要引入 `p-limit` 等外部依赖，用标准 `async/await` 就能写出滚动领取的有界并发池：
 
 ```ts
 /**
@@ -133,16 +137,13 @@ async function runWithConcurrencyLimit<T, R>(
 }
 ```
 
-看看它的工作方式：
-- 假设 `items` 有 10 个任务，`limit = 4`，它会启动 **4 个并发工作协程（Workers）**；
-- 任意一个 Worker 做完手头的任务，立刻原子领取 `nextIdx++` 的下一个任务（滚动池，没有木桶短板！）；
-- 每个结果严格写回 **`results[current]`** 原下标槽位——**因此即使第 2 个任务比第 1 个任务先完成 50ms，返回的 `results` 数组依然严格保持 `[r0, r1, r2, ...]` 模型原始顺序！**
+假设 `items` 有 10 个任务、`limit = 4`，这里会启动 4 个 Worker。任何一个 Worker 跑完当前任务就立刻取走 `nextIdx++` 的下一项（避免分批 `chunk` 造成的长尾等待），最终写回 `results[current]`。即使第 2 个任务比第 1 个先完成 50ms，返回值数组依然严格保持 `[r0, r1, r2, ...]`。
 
 ---
 
-## 4. 作用域权限过滤 `ToolRestriction` 的层级叠加数学
+## 4. 作用域权限过滤 `ToolRestriction` 的层级叠加
 
-再看 `resolveVisibleTools(scopeId)` 的优雅规则：
+再看 `resolveVisibleTools(scopeId)` 的规则：
 
 ```ts
 for (const currentScope of chain) {
@@ -164,7 +165,7 @@ for (const currentScope of chain) {
     }
   }
 
-  // 2. 再叠加本作用域自己注册的工具（本作用域自己的注册不受本层限制影响！）
+  // 2. 再叠加本作用域自己注册的工具（本作用域自己的注册不受本层限制影响）
   const own = this.scopedTools.get(currentScope)
   if (own) {
     for (const [name, def] of own.entries()) {
@@ -174,59 +175,59 @@ for (const currentScope of chain) {
 }
 ```
 
-**为什么要特意规定“限制只作用于继承来的工具，不限制本作用域自己注册的工具”？**
-设想这样一个极其真实的场景（来自 `deepseek-harness`！）：
-你派发了一个**零工具权限的受限子代理**（`allow: []`），不准它动主代理的 `ws_edit`、`run_shell` 等任何工具；但这个子代理完成任务后需要调用一个它**自身作用域注册的** `report_result` 回报工具！如果限制连自己的注册也杀掉，子代理就成了哑巴！**先过滤继承、再叠加自身**，完美兼顾了“最小权限隔离”与“子代理自身职责能力”！
+**为什么要规定“限制只作用于继承来的工具，不影响本作用域自身注册的工具”？**
+设想你派发了一个零权限的受限子代理（`allow: []`），不准它动主代理的 `ws_edit`、`run_shell` 等任何工具，但它完成任务后仍需要调用一个在**自身作用域注册的** `report_result` 回报结果。先过滤继承、再叠加自身，恰好兼顾了最小权限隔离与子代理的基本通信能力。
 
 ---
 
-## 5. 反面踩坑对比：为什么不能在并行 Worker 里直接 `commitOutcome()`？
+## 5. 反面踩坑对比：别在并行 Worker 里直接 `commitOutcome()`
 
 ```ts
-// ❌ 竞态陷阱：谁先跑完谁就先 append('tool/result')
+// 竞态陷阱：谁先跑完谁就先 append('tool/result')
 // 结果 A(60ms) 和 B(10ms) 并行时，Session 里写入的是 [B, A]；
-// 下次重放或某些严格按序检查的提供方可能出现非确定性顺序漂移！
+// 下次重放或按序校验的调用方会看到非确定性的顺序漂移。
 
-// ✅ 正确做法（见 tool-pipeline.ts）：
+// 正确做法（见 tool-pipeline.ts）：
 // 并行执行体只负责算出 outcome 返回原槽位；
-// 等这一段并行组完成后，由外层主循环按模型原序依次 commitOutcome() 落盘！
+// 等这一段并行组完成后，由外层主循环按模型原序依次 commitOutcome() 落盘。
 ```
 
 ---
 
-## 6. 对照 `deepseek-harness` 官方源码
+## 6. 并发调度进阶：动态安全判定与滚动提交
 
-打开 `reference/deepseek-harness/packages/core/tools/src/batch.ts`：
-- 官方默认并发上限为 `DEFAULT_MAX_PARALLEL_TOOL_CALLS = 10`（可通过 `dsh-agent-loop` 的 volatile 配置项 `maxParallelToolCalls` 实时热改，`1` 表示全串行！）；
-- 官方更进一步：对于同一个并行组，每个工具一旦**轮到**它是队首已完成结果时就能立刻按顺序执行 `post-execute` 并写入 `tool/result`，无需无谓等待更慢的队尾（有界滚动池）；
-- 而且官方把 `isConcurrencySafe(args)` 设计成**可以读取参数的函数**——例如同一个工具 `run_query({ mode: 'read' })` 可并行，而 `run_query({ mode: 'write' })` 必须独占屏障！
+在本阶段的 `executeBatch()` 骨架基础上，生产级并发调度器还会再推进三步：
+- 默认并发上限设为 `DEFAULT_MAX_PARALLEL_TOOL_CALLS = 10`（可通过 `agent-loop` 的 `maxParallelToolCalls` 动态配置，`1` 表示全串行）；
+- 滚动提交更精细：队首一旦完成就可以立即进入 `post-execute` 和记录 `tool/result`，不必等同组最慢的队尾；
+- 把 `isConcurrencySafe(args)` 设计成**能读取参数的函数**——例如同一个 `run_query({ mode: 'read' })` 可以并行，而 `run_query({ mode: 'write' })` 走独占屏障；
+- 批次全部 `tool/result` 结算完成后，再统一按 FIFO 冲刷 `additionalContexts`。
 
 ---
 
 ## 7. 动手实验与思考题
 
-运行本讲实验脚本，亲眼看 `A(60ms)` 与 `B(10ms)` 重叠执行、`WRITE` 形成屏障、而结果依然严格按 `c1 -> c2 -> c3 -> c4` 提交：
+运行本讲实验脚本，观察 `A(60ms)` 与 `B(10ms)` 重叠执行、`WRITE` 形成屏障、而最终结果仍按 `c1 -> c2 -> c3 -> c4` 提交：
 
 ```bash
 pnpm stage4:ex3
 ```
 
 **思考题：**
-1. 如果一个并行组 `[read_1, read_2, read_3]` 里，`read_1` 抛出了 `EXECUTION_ERROR`，`read_2` 和 `read_3` 的结果应该保留还是丢弃？
-2. 当一个工具在 `root` 作用域被注册为 `ws_read`，在子作用域 `root/sub` 上连续挂载了两条限制规则 `{ allow: ['ws_read', 'ws_list'] }` 和 `{ deny: ['ws_list'] }`，最终子作用域可见哪些工具？
-3. 在 `runWithConcurrencyLimit` 中，为什么 `const current = nextIdx++` 在单线程 JavaScript 事件循环里是天然线程安全的（不会出现两个 Worker 领到同一个下标）？
+1. 如果一个并行组 `[read_1, read_2, read_3]` 里，`read_1` 抛出了 `EXECUTION_ERROR`，`read_2` 和 `read_3` 的结果应该保留还是丢弃？哪种策略更利于减少模型重复调用？
+2. 当 `root` 作用域注册了 `ws_read` 和 `ws_list`，子作用域 `root/sub` 上依次挂载了 `{ allow: ['ws_read', 'ws_list'] }` 和 `{ deny: ['ws_list'] }`，最终子作用域可见哪些工具？如果两条规则顺序反过来呢？
+3. 在 `runWithConcurrencyLimit` 里，为什么 `const current = nextIdx++` 在单线程 JavaScript 事件循环中不会出现两个 Worker 领到同一个下标？如果改写成 `nextIdx = await getNext()` 会发生什么？
 
 ---
 
 ## 8. 源码附录说明
 
-下方自动同步块嵌入了完整的 `stages/stage-04-tool-pipeline/examples/03-parallel-vs-exclusive-batch.ts` 实验脚本，零省略可直接跟着敲运行。
+下方自动同步块嵌入了完整的 `stages/stage-04-tool-pipeline/examples/03-parallel-vs-exclusive-batch.ts` 实验脚本，可以直接运行对照。
 
 ## 9. 2026 前沿拓展实验室
 
-1. **资源级读写锁（Path-Scoped RW Lock）**：比“全局独占屏障”更进一步——如果模型同时调用 `ws_edit("a.ts")` 和 `ws_edit("b.ts")`，它们修改的是两个**互不相交**的文件，完全可以并发执行；只有同时触碰同一个文件 `a.ts` 时才串行等待！
-2. **动手挑战**：把 `ToolDefinition.isConcurrencySafe` 扩展为支持 `boolean | ((args: TArgs) => boolean)`，体验根据参数动态分类并发安全！
-3. **下一讲预告**：**[4.4 2026 上下文减负利器：Spill 大输出溢写与 Read-Before-Edit 先读后改防线](/stages/stage-04/04-spill-storage-and-fs-guards)**！
+1. **资源级读写锁（Path-Scoped RW Lock）**：全局独占屏障虽然安全，但模型同时调用 `ws_edit("a.ts")` 和 `ws_edit("b.ts")` 时其实彼此互不影响。引入按规范化路径分片的读写锁，可以在不牺牲一致性的前提下继续并发互不相交的文件编辑。
+2. **动手挑战**：把 `ToolDefinition.isConcurrencySafe` 扩展为 `boolean | ((args: TArgs) => boolean)`，根据参数动态判定是否走并发池。
+3. **下一讲预告**：**[4.4 上下文减负与边界归因：Spill 大输出溢写、Read-Before-Edit 与 Landlock 事故复盘](/stages/stage-04/04-spill-storage-and-fs-guards)**。
 
 ---
 

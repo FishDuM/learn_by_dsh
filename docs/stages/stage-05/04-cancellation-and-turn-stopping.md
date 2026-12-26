@@ -1,25 +1,26 @@
 # 5.4 优雅取消、`agent/request-finish` 原地重试与 `turn-stopping` 自动续跑
 
-> **本讲目标**：真正把“Demo 级循环”与“生产级 Agent”拉开代差的，永远是**异常与边界路径**！这一讲我们将吃透 `AgentLoop` 中最精妙的 3 个高级生命周期控制点：**`cancel()` 优雅取消（保留前缀 & 清空收件箱开关）**、**`agent/request-finish` 开放步骤原地重试**，以及 **`agent/turn-stopping` 串行终局检查点（长时目标自主续跑的秘密武器！）**。
+> **本讲目标**：把正常路径跑通只完成了 Agent 循环的一半。这一讲我们拆解三个最容易出事故的边界控制点：`cancel()` 取消时的消息与前缀保全、`agent/request-finish` 在开放步骤内的原地重试，以及 `agent/turn-stopping` 串行终局检查点。
 >
 > **配套实验**：`pnpm stage5:ex4`
 
 ---
 
-## 1. 为什么“能跑通正常路径”连 40% 的工作都没做完？
+## 1. 三个最常踩雷的边界路径
 
-用户在使用真实 Agent 时，最常做的三个操作恰恰是“非正常结束”：
-1. 看到 Agent 输出了 200 字发现方向偏了，立刻按下 **停止 / Cancel**；
-2. Agent 读了一个超大文件突然撞上 **`CONTEXT_OVERFLOW`（上下文窗口溢出）**，希望它能自动压缩历史并**悄悄无缝重试**，而不是直接弹窗报错甩给用户；
-3. 用户给了个大目标（比如“把所有单测修绿”），Agent 修完第 1 个就兴冲冲以为结束了准备收工——我们需要一个外部“质检员插件”拦住它说：“还有 2 个失败呢，接着干！”
+用户在使用真实编程助手时，高频出现的往往不是“一帆风顺跑完”：
 
-这三个场景，分别对应 `MiniAgent` 里最性感的 3 个工程机关。
+1. 模型输出了 200 字发现跑偏了，用户按下**停止 / Cancel**——如果直接丢弃流式文本，用户刚才亲眼看过的字会凭空消失；如果把残缺的 `tool-call` 也落盘了，下一轮模型会直接报配对校验错误。
+2. 读了一个超大文件撞上 `CONTEXT_OVERFLOW`——如果在步骤外层重新发起，日志里会多写一条重复的 `user/message`；如果只是传输层原样重发，上下文长度一点没变，重试几次还是会继续溢出。
+3. 给了“把所有单测修绿”的目标，Agent 修完第 1 个就不再调工具准备收工——我们需要一个外部检查点在 `turn/end` 前拦住它，把剩余失败测试喂回去继续干。
+
+![阶段 5：Turn 与 Step 完整时序图（含异步取消边界、重试分流与 turn-stopping 检查点）](/images/stage5-turn-step-sequence.svg)
 
 ---
 
-## 2. 优雅取消 `cancel(reason, { keepInbox })` 的 4 条安全不变式
+## 2. 优雅取消 `cancel(reason, { keepInbox })` 的四条不变式
 
-看看 `stages/stage-05-agent-loop/capstone/agent-loop.ts` 中的取消处理逻辑：
+查看 `stages/stage-05-agent-loop/capstone/agent-loop.ts` 中的取消入口：
 
 ```ts
 /** 取消当前轮次；默认清空待办队列，传入 { keepInbox: true } 则保留排队消息仅中止当前步骤 */
@@ -33,12 +34,12 @@ cancel(reason = 'user-cancelled', options?: { keepInbox?: boolean }): void {
 }
 ```
 
-而在流式模型请求结束后：
+以及流式请求结束后的提交分支：
 
 ```ts
 // 1. 判定本步是否发生取消（兼容流自身返回 aborted 与外部 AbortSignal 已触发两种情况）
 const isAborted = assembled.finishReason.kind === 'aborted' || abort.signal.aborted
-// 2. 关键：保留已经流出的可见 text/reasoning 前缀，但坚决剔除未派发的残缺 tool-call！
+// 2. 保留已经流出的可见 text/reasoning 前缀，但剔除未派发的残缺 tool-call
 const committedBlocks = isAborted
   ? assembled.blocks.filter((b) => b.type !== 'tool-call')
   : assembled.blocks
@@ -60,117 +61,119 @@ if (committedBlocks.length > 0 || !isAborted) {
 }
 ```
 
-**请逐条记住这 4 条极其严谨的不变式：**
-1. **默认清空待办队列（`!keepInbox`）**：用户点“停止”通常意味着“停下这一串所有排队任务”；只有当系统想打断当前步骤以便让新 `steer` 立即生效时，才传 `{ keepInbox: true }`！
-2. **有可见前缀 → 落盘 `assistant/message` + `interrupted: true`**：让下一轮模型准确知道用户刚才已经看到了哪些文字；
-3. **没有任何可见前缀 → 只落盘 `assistant/attempt`**：绝不往模型表面历史里塞一条空无一物的废话消息！
-4. **任何被取消的 `tool-call` 绝不裸露在 Surface 上**：要么在模型阶段就被过滤掉，要么在工具批次阶段被补齐 `ABORTED_BEFORE_DISPATCH`，**100% 守住配对不变式！**
+这四条不变式缺一不可：
+
+1. **默认清空待办队列（`!keepInbox`）**：用户按停止通常意味着连排队任务一起停掉；只有系统为了立刻应用 `steer` 而中止慢步骤时，才传 `{ keepInbox: true }`。
+2. **有可见前缀 → 落盘 `assistant/message` + `interrupted: true`**：让下一轮模型准确知道用户刚才已经看到了哪些内容。
+3. **无可见前缀 → 只落盘 `assistant/attempt`**：不在表面历史里塞一条空消息。
+4. **取消的 `tool-call` 绝不裸露**：在模型阶段直接过滤，或是在工具批次阶段补齐 `ABORTED_BEFORE_DISPATCH`，守住工具调用配对不变式。
+
+此外不要忘记 5.3 讲过的更早一层取消边界：如果取消发生在 `agent/request` 或 `prepareCall(config, signal)` 异步等待期间，**既不会提交 `system/message`，也不会提交 `user/message`**。
 
 ---
 
-## 3. `agent/request-finish`：为什么“溢出恢复”不能复用阶段 3 的 `llm-retry`？
+## 3. `agent/request-finish`：为什么不能复用阶段 3 的 `llm-retry`？
 
-很多初学者都会问：“阶段 3 不是已经有一个 `llm-retry` 插件了吗？为什么阶段 5 还要再搞一个 **`agent/request-finish`** waterfall？”
-
-答案非常深刻：**因为两者恢复的层次完全不同！**
+两者处理的故障层次不同，职责必须分开：
 
 | 维度 | 阶段 3 `llm-retry`（传输层重试） | 阶段 5 `agent/request-finish`（会话层原地重试） |
 | :--- | :--- | :--- |
-| **适用错误** | 429 限流、503 抖动、瞬时断网 | **`CONTEXT_OVERFLOW`（上下文窗口溢出）**、语义校验失败 |
-| **需要改历史吗？** | 不需要！原样重发同一份 `request` | **需要！** 必须先调用压缩插件缩减 `Session` 表层，再重新 `session.deriveMessages()`！ |
-| **会不会重复写入 `user/message`？** | 不会 | **绝对不会！** 因为重试发生在当前已经打开的 `step` 内部 `while (true)` 里！ |
-| **失败尝试如何记账？** | 内部退避重试 | 写入 `assistant/attempt { status: 'retried' }`，审计轨迹一清二楚！ |
+| 适用错误 | 429 限流、503 抖动、瞬时断网 | `CONTEXT_OVERFLOW`（上下文溢出）、语义校验失败 |
+| 是否修改历史 | 否，原样重发同一份 `request` | 是，先触发压缩推进表层代际，再重新派生历史 |
+| 是否重复写 `user/message` | 否 | 否，重试留在当前已打开的 `step` 内层循环里 |
+| 失败尝试记账 | 内部退避重试 | 写入 `assistant/attempt` 留痕审计，不进入模型历史 |
 
-运行 `pnpm stage5:ex4`，亲眼核对它的 `Session` 事件轨迹：
+运行 `pnpm stage5:ex4`，可以看到的 `Session` 事件轨迹是：
+
 ```text
 [
   'turn/start',
   'step/start',
-  'user/message',       <-- 严格只有 1 次！没有重复写入用户提问！
-  'assistant/attempt',  <-- 第 1 次溢出失败尝试留痕审计（不污染模型历史）
-  'assistant/message',  <-- 压缩后原地重试成功！
+  'user/message',       // 严格只有 1 次，没有重复写入用户提问
+  'assistant/attempt',  // 第 1 次溢出失败尝试留痕审计（不污染模型历史）
+  'assistant/message',  // 压缩后原地重试成功
   'step/end',
   'turn/end'
 ]
 ```
 
-**这就是工业级框架和普通脚本在容错优雅度上的本质差距！**
+在完整的上下文压缩链路里：
+- `compaction-basic` 在请求前通过 `agent/pre-step` 处理常规压力，而 `agent/request-finish` 仅用于规范的上下文溢出。
+- 溢出时先尝试可选的工具结果剪枝，再执行摘要替换；**只有当剪枝或摘要确实推进了 surface replacement generation 时才返回 retry**，否则仍以原始错误结束，避免无限原地重试。
+- 重试保留本步原本渲染的组装结果和 `ToolStep`，不重复执行 `system-prompt/assemble`、`agent/pre-step` 或 `user/message` 准入；在已记录压缩摘要后的首次尝试（含重试）中，只通过普通 `system/message` 清空保留的系统增量并重建头节点。
+- 如果一次尝试未失败但监听器仍然返回了 retry，驱动器同样会把它记录为 `assistant/attempt` 并发送 `committed end` 帧。
 
 ---
 
-## 4. `agent/turn-stopping`：让 Agent 具备“自我验收与长时续跑”的超能力
+## 4. `agent/turn-stopping`：串行终局检查点与长时续跑
 
-在 `runSingleTurn()` 中，每当模型不再调用任何工具、准备自然收工结束轮次之前，循环会触发一个 **`serial` 串行终局检查点**：
+当模型不再调用任何工具、准备结束当前轮次前，`runSingleTurn()` 会触发一个 `serial` 串行检查点：
 
 ```ts
-// 串行终局检查点：Goal 插件 / 自动质检插件等可以在此 await 检查并调用 agent.inject(...) 延长当前轮次！
+// 串行终局检查点：Goal 插件 / 自动质检插件等可以在此 await 检查并调用 agent.inject(...) 延长当前轮次
 await this.rootCtx.serial('agent/turn-stopping', this, { turn, step })
 // 若有任意插件往 nextStep 投递了续跑指令，立即领走并继续下一 Step
 if (this.inbox.nextStep.length > 0) {
   pendingMessages = this.inbox.claimForNextStep()
   continue
 }
-// 真的没有任何插件要求续跑，才自然退出轮次！
+// 真的没有任何插件要求续跑，才自然退出轮次
 break
 ```
 
-请想想基于这 **5 行钩子代码**，你能无侵入挂出多少神级插件：
-1. **Goal 长期目标插件**（`deepseek-harness` 真实内置 `packages/goal/`！）：每当 Agent 停下来时，检查持久目标是不是已经达成 `complete`；若还在 `active` 阶段且未超 `maxGoalRounds`，自动 `agent.inject('请继续推进目标直到所有验收测试通过')`，驱动 Agent 持续迭代数十分钟！
-2. **自动测试门禁插件**：只要检测到本轮修改过 `.ts` 文件，就在 `turn-stopping` 里偷偷跑一遍 `pnpm test`；如果有失败测试，立刻把报错文本 `inject` 回 Agent 让它自己接着修！
-3. **完成摘要插件**：在长任务结束前督促 Agent 生成一段结构化变更清单。
+基于这几行代码，可以无侵入挂接三类扩展：
+- **目标续跑插件（Goal）**：检查持久目标是否已完成；若未完成且未达轮数上限，就 `agent.inject(...)` 推进下一步。
+- **自动测试门禁**：检测到修改过 `.ts` 文件时，在 `turn-stopping` 里异步跑 `pnpm test`；有失败就把报错注入回下一轮修复。
+- **收尾摘要插件**：在长任务结束前提示模型输出变更清单。
 
-> [!WARNING]
-> **切记为 `turn-stopping` 续跑插件加上最大轮数保险丝！** 就像阶段 7 会专门讲的 `maxGoalRounds` 和本循环自带的 `maxStepsPerTurn`——否则质检插件和模型互相踢皮球，会一直续跑直到触顶熔断！
+这里必须强调一个工程权衡：自动续跑能明显提高复杂任务的完成率，但一旦质检插件和模型在边界条件下互相踢皮球，就会悄悄烧掉大量预算。因此必须同时配合两道保险丝——插件自己的最大续跑轮数，以及循环自带的 `maxStepsPerTurn`。
 
----
-
-## 5. 反面踩坑对比：为什么 `agent/turn-stopping` 必须是 `serial` 而不是 `emit`？
+### 为什么必须是 `serial` 而不是同步 `emit`？
 
 ```ts
-// ❌ 致命错误：用同步 emit 触发 turn-stopping
+// 错误写法：同步 emit 不会等待插件里的 await runTests()，
+// 下一行检查 nextStep 时还是空的，轮次会提前结束
 this.rootCtx.emit('agent/turn-stopping', this, { turn, step })
 if (this.inbox.nextStep.length > 0) ...
-// 如果某个质检插件需要先 `await runTests()` 才能决定要不要 inject()，
-// 同步 emit 根本不等它跑完！下一行检查 nextStep 时还是空的，轮次直接提前关闭了！
 
-// ✅ 正确做法：使用 await serial(...) 按序等待所有终局检查插件执行完毕！
+// 正确写法：使用 await serial(...) 按序等待所有终局检查插件执行完毕
 ```
 
 ---
 
-## 6. 对照 `deepseek-harness` 官方源码
+## 5. 结算与取消的持久化边界
 
-打开 `reference/deepseek-harness/docs/agent-lifecycle.zh.md` 与 `packages/core/agent-loop/README.zh.md`：
-- 官方 `dsh-compaction-basic` 正是在 `agent/request-finish` 监听规范的上下文溢出：先剪枝长工具结果、再摘要替换，**只有当 `surfaceGeneration` 真的前进了**才返回 `{ kind: 'retry' }`（否则乖乖以原始错误结束，绝不死循环重试！）；
-- 官方的 `turn-stopping` 同样是 **`serial` 终端检查点**（无 `next()`，所有挂钩插件按序检查并决定是否续跑）；
-- 取消时 `dsh` 还会把 `AbortSignal.reason` 拷贝为纯净可序列化的 `AgentCancelCause`，防止 Node.js `fetch` 附带的 `stack` 属性污染 JSON 日志！
+收尾时牢记三条与持久化直接相关的边界约束：
+- `assistant/message` 会嵌入产生其组装内容的精确紧凑带时间 stream，空内容虽落盘但不进入派生历史；失败、重试、取消或 stream-error 尝试到达 settlement 且无 surface message 时，记录为 `assistant/attempt`。进程若在 settlement 前硬中断，不会留下持久化的 attempt stream。
+- `agent/turn-stopping` 是 `serial` 事件（没有 `next()`），只在自然停止且 `next-step` 收件箱为空时触发。
+- 取消时要把 `AbortSignal.reason` 收敛成干净可序列化的取消原因，避免 Node.js `fetch` 附带的 `stack` 等非确定字段污染 JSON 日志。
 
 ---
 
-## 7. 动手实验与思考题
+## 6. 动手实验与思考题
 
-运行本讲实验脚本，观察 `agent/request-finish` 在开放步骤内原地重试的完整轨迹：
+运行本讲实验脚本，观察 `agent/request-finish` 在开放步骤内原地重试的事件序列：
 
 ```bash
 pnpm stage5:ex4
 ```
 
 **思考题：**
-1. 如果在 `agent/request-finish` 里一个插件永远无条件返回 `{ kind: 'retry' }`，我们的 `MiniAgent` 里靠哪一行条件防止了无限死循环？
-2. 为什么我们在 `MiniAgent.cancel()` 中即使传了 `{ keepInbox: true }`，依然要调用 `this.activeAbort?.abort(reason)`？
-3. 在一个正在运行 `Goal` 续跑插件的 Agent 上，如果用户突然按下了停止按钮触发 `cancel()`，`turn-stopping` 还应该继续触发吗？（提示：看代码里 `isAborted` 分支已经直接 `break` 跳出了循环！）
+1. 如果某个插件在 `agent/request-finish` 里永远无条件返回 `{ kind: 'retry' }`，`MiniAgent` 里靠哪一行条件防止死循环？
+2. 为什么即使传了 `{ keepInbox: true }`，`cancel()` 依然需要调用 `this.activeAbort?.abort(reason)`？
+3. 在挂有 `Goal` 续跑插件的 Agent 上，如果用户按下停止触发 `cancel()`，`turn-stopping` 还应该继续触发吗？
 
 ---
 
-## 8. 源码附录说明
+## 7. 源码附录说明
 
-下方自动同步块完整嵌入了 `stages/stage-05-agent-loop/examples/04-cancel-and-request-finish-retry.ts` 源文件，零省略可直接跟着敲运行！
+下方自动同步块完整嵌入了 `stages/stage-05-agent-loop/examples/04-cancel-and-request-finish-retry.ts` 源文件。
 
-## 9. 2026 前沿拓展实验室
+## 8. 2026 前沿拓展实验室
 
-1. **Test-Time Verification（验证驱动自主修复闭环）**：2026 年最能提升 Coding Agent 成功率的工程技巧，不是把模型换大 10 倍，而是给 Agent 装上 **“改动后自动跑类型检查 + 单元测试 → 失败即注入报错续跑”** 的 `turn-stopping` 验证插件！哪怕用轻量模型，经过 2～3 轮反馈闭环的通过率也能逼近旗舰模型！
-2. **动手挑战**：为 `MiniAgent` 写一个独立的 `createAutoRetryTestPlugin()`，监听 `agent/turn-stopping`：最多自动注入 1 次“请核验你刚才修改的代码是否满足所有边界条件”。
-3. **下一讲实战**：阶段 5 的压轴大作业 **[5.5 从零构建『Mini-Claude-Code』全功能 CLI 编程助手](/stages/stage-05/05-capstone-mini-claude-code)**！
+1. **验证驱动自主修复闭环（Test-Time Verification）**：在编码任务里，给 Agent 挂载“改动后自动跑类型检查 + 单元测试 → 失败即注入报错续跑”的 `turn-stopping` 验证插件，往往比单纯换更大模型带来更稳定的通过率提升。
+2. **动手挑战**：编写一个独立的 `createAutoRetryTestPlugin()`，监听 `agent/turn-stopping`：最多自动注入 1 次“请核验刚才修改的代码是否满足所有边界条件”。
+3. **下一讲实战**：阶段 5 大作业 **[5.5 从零构建『Mini-Claude-Code』全功能 CLI 编程助手](/stages/stage-05/05-capstone-mini-claude-code)**。
 
 ---
 

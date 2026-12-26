@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="638" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">JS 单线程事件循环与崩溃安全写入（Crash-Safe Atomic Write）</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">左边讲清 async/await 与资源释放为什么不会丢任务；右边讲清断电重启后会话文件为什么不会损坏</text>
+
+  <!-- LEFT PANEL: Event Loop -->
+  <rect x="32" y="114" width="520" height="500" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="50" y="132" width="120" height="24" rx="5" fill="#0F6E66"/>
+  <text x="110" y="148" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">左图 · 运行时</text>
+  <text x="182" y="149" fill="#1F2421" font-size="15.5" font-weight="700">JS 事件循环与微任务队列</text>
+
+  <!-- Call Stack -->
+  <rect x="52" y="176" width="218" height="174" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="161" y="198" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700">调用栈 Call Stack (单线程)</text>
+  <rect x="68" y="212" width="186" height="32" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="161" y="232" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">runStep(turnId)</text>
+  <rect x="68" y="252" width="186" height="32" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="161" y="272" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">await fetchLLM(signal)</text>
+  <rect x="68" y="292" width="186" height="44" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="161" y="311" text-anchor="middle" fill="#5A625E" font-size="10.5">遇到 await 立即让出栈</text>
+  <text x="161" y="326" text-anchor="middle" fill="#5A625E" font-size="10.5">绝不阻塞其它请求/定时器</text>
+
+  <!-- Host / OS I/O -->
+  <rect x="308" y="176" width="224" height="106" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="420" y="198" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">libuv / OS 异步 I/O 池</text>
+  <text x="324" y="222" fill="#5A625E" font-size="11.5">• 网络 socket / HTTP SSE 流</text>
+  <text x="324" y="242" fill="#5A625E" font-size="11.5">• 文件读写 / fsync 线程池</text>
+  <text x="324" y="262" fill="#5A625E" font-size="11.5">• setTimeout / 子进程管道</text>
+
+  <!-- Arrow Call Stack -> libuv -->
+  <line x1="270" y1="224" x2="304" y2="224" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <!-- Microtask Queue (High Priority) -->
+  <rect x="52" y="376" width="480" height="72" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="66" y="388" width="140" height="20" rx="4" fill="#0F6E66"/>
+  <text x="136" y="402" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">高优 · 微任务队列</text>
+  <text x="220" y="403" fill="#1F2421" font-size="12" font-weight="700">Microtask Queue（清空后才进下一宏任务）</text>
+  <rect x="66" y="416" width="144" height="24" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="138" y="432" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">Promise.then()</text>
+  <rect x="220" y="416" width="144" height="24" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="292" y="432" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">await 续体恢复</text>
+  <rect x="374" y="416" width="144" height="24" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="446" y="432" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">queueMicrotask</text>
+
+  <!-- Macrotask Queue -->
+  <rect x="52" y="462" width="480" height="62" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="68" y="484" fill="#B45309" font-size="12" font-weight="700">宏任务队列 Macrotask Queue</text>
+  <text x="68" y="508" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">setTimeout  ·  I/O ready callback  ·  setImmediate</text>
+
+  <!-- Arrow libuv -> queues -->
+  <line x1="420" y1="282" x2="420" y2="372" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <text x="428" y="330" fill="#0F6E66" font-size="10.5" font-weight="600">I/O 完成入队</text>
+
+  <!-- Arrow Microtask -> Call Stack -->
+  <path d="M 161 376 L 161 354" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <!-- Disposer Box -->
+  <rect x="52" y="538" width="480" height="60" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="68" y="560" fill="#B45309" font-size="12.5" font-weight="700">Disposer 资源释放契约：try / finally + dispose()</text>
+  <text x="68" y="582" fill="#1F2421" font-size="11">无论 Promise 是 resolve 还是 reject，必须解除 Abort 监听、归还锁与句柄</text>
+
+  <!-- RIGHT PANEL: Crash-Safe Atomic Write -->
+  <rect x="568" y="114" width="520" height="500" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="586" y="132" width="120" height="24" rx="5" fill="#B45309"/>
+  <text x="646" y="148" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">右图 · 持久化</text>
+  <text x="718" y="149" fill="#1F2421" font-size="15.5" font-weight="700">原子写入 vs 断电撕裂写入</text>
+
+  <!-- Top sub-panel: Bad Torn Write -->
+  <rect x="588" y="176" width="480" height="148" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="606" y="200" fill="#B45309" font-size="13.5" font-weight="700">✗ 反面教材：直接覆盖写 session.json</text>
+  <rect x="606" y="216" width="132" height="44" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="672" y="236" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">truncate 清空</text>
+  <text x="672" y="252" text-anchor="middle" fill="#5A625E" font-size="10">旧内容瞬间消失</text>
+  <line x1="738" y1="238" x2="764" y2="238" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="768" y="216" width="132" height="44" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="834" y="236" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">写入一半断电!</text>
+  <text x="834" y="252" text-anchor="middle" fill="#5A625E" font-size="10">kill -9 / 崩溃</text>
+  <line x1="900" y1="238" x2="926" y2="238" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="930" y="216" width="122" height="44" rx="6" fill="#1F2421"/>
+  <text x="991" y="235" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">撕裂文件</text>
+  <text x="991" y="251" text-anchor="middle" fill="#D6CFC2" font-size="9.5" font-family="ui-monospace, Menlo, monospace">{"id":1,"msg</text>
+
+  <text x="606" y="288" fill="#5A625E" font-size="11.5">重启后 JSON.parse 直接抛出 SyntaxError，用户整段会话永久丢失。</text>
+  <text x="606" y="307" fill="#B45309" font-size="11" font-weight="600">操作系统写缓存 (Page Cache) 也不保证落盘顺序！</text>
+
+  <!-- Bottom sub-panel: Safe Atomic Write -->
+  <rect x="588" y="344" width="480" height="254" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="606" y="370" fill="#0F6E66" font-size="13.5" font-weight="700">✓ 正确做法：temp file → fsync → atomic rename</text>
+
+  <!-- Step 1 -->
+  <rect x="606" y="388" width="444" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="620" y="407" fill="#0F6E66" font-size="11.5" font-weight="700">① 写入同目录临时文件</text>
+  <text x="620" y="423" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">session.json.tmp.&lt;pid&gt;.&lt;uuid&gt;  (旧 session.json 完好无损)</text>
+
+  <line x1="828" y1="432" x2="828" y2="448" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <!-- Step 2 -->
+  <rect x="606" y="450" width="444" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="620" y="469" fill="#0F6E66" font-size="11.5" font-weight="700">② 强制刷盘 fsync(fd)</text>
+  <text x="620" y="485" fill="#1F2421" font-size="10.5">确保数据块与元数据已从内存 Page Cache 真正落入 SSD/HDD</text>
+
+  <line x1="828" y1="494" x2="828" y2="510" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <!-- Step 3 -->
+  <rect x="606" y="512" width="444" height="44" rx="6" fill="#0F6E66"/>
+  <text x="620" y="531" fill="#FFFFFF" font-size="11.5" font-weight="700">③ 原子替换 rename(tmp, target)  +  dir fsync</text>
+  <text x="620" y="547" fill="#E6F2F0" font-size="10.5">POSIX 保证同文件系统内 rename 要么仍是旧版本、要么已是完整新版本</text>
+
+  <text x="606" y="582" fill="#5A625E" font-size="11">效果：任意时刻断电重启，读到的永远是 100% 合法的 JSON，绝无半截脏文件。</text>
+</svg>

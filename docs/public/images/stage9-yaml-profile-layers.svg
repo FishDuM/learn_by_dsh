@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 460" width="1040" height="460" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2D3732"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1038" height="458" rx="14" fill="#FAF8F4" stroke="#E2DDD3" stroke-width="1.5"/>
+
+  <text x="520" y="36" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700">阶段 9：YAML Profile 分层组合、unwrapExports 与 ProfileReconciler 热更新</text>
+  <text x="520" y="57" text-anchor="middle" fill="#5F6863" font-size="12">声明式插件装配 · 低到高覆盖链 · --dump-config 可观测性 · HMR 与待重启模块分流</text>
+
+  <!-- Left Panel: Layered Composition -->
+  <rect x="28" y="76" width="336" height="356" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="46" y="102" fill="#2D3732" font-size="14" font-weight="700">1. 分层配置合并链（低 → 高）</text>
+
+  <rect x="46" y="120" width="300" height="58" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="60" y="143" fill="#2D3732" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">1. dsh.bundle</text>
+  <text x="60" y="163" fill="#5F6863" font-size="11">内建能力包基线（工具、网关、基础服务）</text>
+
+  <line x1="196" y1="178" x2="196" y2="196" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="46" y="198" width="300" height="58" rx="8" fill="#F0F7F6" stroke="#B8DCD8" stroke-width="1.2"/>
+  <text x="60" y="221" fill="#0F6E66" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">2. dsh.profile</text>
+  <text x="60" y="241" fill="#5F6863" font-size="11">场景拓扑选择（web / cli / desktop / sdk）</text>
+
+  <line x1="196" y1="256" x2="196" y2="274" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="46" y="276" width="300" height="58" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="60" y="299" fill="#0F6E66" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">3. cordis.yml</text>
+  <text x="60" y="319" fill="#5F6863" font-size="11">项目级声明：插件清单、参数与注入依赖</text>
+
+  <line x1="196" y1="334" x2="196" y2="352" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="46" y="354" width="300" height="58" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.4"/>
+  <text x="60" y="377" fill="#B45309" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">4. cordis.patch.yml</text>
+  <text x="60" y="397" fill="#5F6863" font-size="11">本地覆盖层（禁用 / 替换 / 注入临时配置）</text>
+
+  <!-- Arrow Left -> Center -->
+  <line x1="364" y1="256" x2="394" y2="256" stroke="#2D3732" stroke-width="2" marker-end="url(#arr-dark)"/>
+
+  <!-- Center Panel: Resolver & Inspection -->
+  <rect x="398" y="76" width="290" height="356" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="416" y="102" fill="#2D3732" font-size="14" font-weight="700">2. 解析与模块解包</text>
+
+  <rect x="416" y="122" width="254" height="76" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="543" y="147" text-anchor="middle" fill="#2D3732" font-size="12.5" font-weight="700">Effective Config Graph</text>
+  <text x="543" y="167" text-anchor="middle" fill="#5F6863" font-size="11">按层深度合并 + 保留来源注解</text>
+  <text x="543" y="185" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">origin: bundle|profile|yml|patch</text>
+
+  <line x1="543" y1="198" x2="543" y2="222" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="416" y="224" width="254" height="76" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="543" y="250" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">unwrapExports(mod)</text>
+  <text x="543" y="270" text-anchor="middle" fill="#1F2421" font-size="11">统一解开 default / CJS / ESM</text>
+  <text x="543" y="287" text-anchor="middle" fill="#5F6863" font-size="10.5">避免双层嵌套导致 apply 丢失</text>
+
+  <line x1="543" y1="300" x2="543" y2="324" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="416" y="326" width="254" height="86" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.4"/>
+  <text x="543" y="352" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">--dump-config</text>
+  <text x="543" y="372" text-anchor="middle" fill="#1F2421" font-size="11">零副作用打印最终展开配置</text>
+  <text x="543" y="391" text-anchor="middle" fill="#5F6863" font-size="10.5">定位“哪个 patch 改了哪一项”的唯一入口</text>
+
+  <!-- Arrow Center -> Right -->
+  <line x1="688" y1="256" x2="718" y2="256" stroke="#2D3732" stroke-width="2" marker-end="url(#arr-dark)"/>
+
+  <!-- Right Panel: ProfileReconciler -->
+  <rect x="722" y="76" width="290" height="356" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="740" y="102" fill="#2D3732" font-size="14" font-weight="700">3. ProfileReconciler</text>
+
+  <rect x="740" y="122" width="254" height="62" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="867" y="147" text-anchor="middle" fill="#2D3732" font-size="12.5" font-weight="700">配置变更 Diff 判定</text>
+  <text x="867" y="167" text-anchor="middle" fill="#5F6863" font-size="11">新增 / 移除 / 参数变更 / 拓扑依赖</text>
+
+  <!-- Split down to HMR vs Restart Pending -->
+  <path d="M 810 184 L 810 212" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <path d="M 924 184 L 924 212" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="740" y="214" width="254" height="90" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="756" y="238" fill="#0F6E66" font-size="12" font-weight="700">✓ 可安全热更新（HMR）</text>
+  <text x="756" y="258" fill="#1F2421" font-size="11">• 纯函数 / 无跨进程句柄插件</text>
+  <text x="756" y="276" fill="#1F2421" font-size="11">• dispose() 逆序回收副作用</text>
+  <text x="756" y="294" fill="#5F6863" font-size="10.5">• 立即重挂载并生效新配置</text>
+
+  <rect x="740" y="318" width="254" height="94" rx="8" fill="#FDF6EE" stroke="#B45309" stroke-width="1.4"/>
+  <text x="756" y="342" fill="#B45309" font-size="12" font-weight="700">! 待重启模块（restartPending）</text>
+  <text x="756" y="362" fill="#1F2421" font-size="11">• 持有 OS 句柄 / 端口 / 核心总线</text>
+  <text x="756" y="380" fill="#1F2421" font-size="11">• 拒绝强行卸载以免破坏状态</text>
+  <text x="756" y="398" fill="#5F6863" font-size="10.5">• 记入 pending 集合并显式提示重启</text>
+</svg>

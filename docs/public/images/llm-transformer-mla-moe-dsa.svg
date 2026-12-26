@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" width="1120" height="700" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="698" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">大模型架构演化：Transformer → MHA 瓶颈 → MLA → DeepSeekMoE → V3.2 DSA</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">沿着「省显存（KV Cache）→ 省算力（稀疏激活）→ 降长文延迟（稀疏注意力）」三条主线看懂 DeepSeek 架构</text>
+
+  <!-- Row 1: Standard Transformer vs MHA Bottleneck -->
+  <rect x="32" y="114" width="498" height="154" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="130" width="128" height="22" rx="4" fill="#1F2421"/>
+  <text x="112" y="145" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">1. 标准 Transformer</text>
+  <text x="188" y="146" fill="#1F2421" font-size="14" font-weight="700">Decoder-Only 主干块 (×61 层)</text>
+
+  <rect x="48" y="168" width="96" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="96" y="194" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="600">RMSNorm</text>
+  <line x1="144" y1="190" x2="164" y2="190" stroke="#1F2421" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+
+  <rect x="166" y="168" width="106" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="219" y="188" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">Attention</text>
+  <text x="219" y="203" text-anchor="middle" fill="#5A625E" font-size="9.5">跨 token 交互</text>
+  <line x1="272" y1="190" x2="292" y2="190" stroke="#1F2421" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+
+  <rect x="294" y="168" width="96" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="342" y="194" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="600">RMSNorm</text>
+  <line x1="390" y1="190" x2="410" y2="190" stroke="#1F2421" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+
+  <rect x="412" y="168" width="102" height="44" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="463" y="188" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">FFN / MoE</text>
+  <text x="463" y="203" text-anchor="middle" fill="#5A625E" font-size="9.5">知识存储计算</text>
+
+  <text x="48" y="236" fill="#5A625E" font-size="11">每个 Block 都有残差连接 (x + f(x))；两大瓶颈分别落在 Attention 与 FFN。</text>
+  <text x="48" y="254" fill="#0F6E66" font-size="11" font-weight="600">核心演进：Attention 升级为 MLA / DSA；FFN 升级为 DeepSeekMoE。</text>
+
+  <line x1="530" y1="191" x2="556" y2="191" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- MHA KV Cache Bottleneck -->
+  <rect x="560" y="114" width="528" height="154" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="578" y="130" width="144" height="22" rx="4" fill="#B45309"/>
+  <text x="650" y="145" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. MHA KV Cache 瓶颈</text>
+  <text x="734" y="146" fill="#1F2421" font-size="14" font-weight="700">每生成 1 个 token 都存满全部头</text>
+
+  <rect x="578" y="168" width="224" height="58" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="690" y="189" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">缓存体积随序列长度线性爆炸</text>
+  <text x="690" y="209" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">2 × n_layers × n_heads × d_h × L</text>
+
+  <rect x="820" y="168" width="250" height="58" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="945" y="189" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">Decode 阶段受制于显存带宽</text>
+  <text x="945" y="209" text-anchor="middle" fill="#5A625E" font-size="10.5">并发 batch 提不上去，长上下文极贵</text>
+
+  <text x="578" y="250" fill="#5A625E" font-size="11">MHA 全缓存 → MQA/GQA 共享头（略损表达力）→ DeepSeek 提出低秩压缩 MLA！</text>
+
+  <!-- Row 2: MLA -->
+  <rect x="32" y="288" width="1056" height="122" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.7"/>
+  <rect x="48" y="302" width="176" height="22" rx="4" fill="#0F6E66"/>
+  <text x="136" y="317" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">3. DeepSeek MLA 低秩压缩</text>
+  <text x="238" y="318" fill="#1F2421" font-size="14.5" font-weight="700">Multi-Head Latent Attention：只缓存压缩潜向量 c_KV</text>
+
+  <rect x="48" y="336" width="150" height="56" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="123" y="358" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">输入隐状态 h_t</text>
+  <text x="123" y="378" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">d = 7168</text>
+  <line x1="198" y1="364" x2="230" y2="364" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="234" y="336" width="160" height="56" rx="6" fill="#0F6E66"/>
+  <text x="314" y="358" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">下投影 W_DKV</text>
+  <text x="314" y="378" text-anchor="middle" fill="#E6F2F0" font-size="10.5" font-family="ui-monospace, Menlo, monospace">仅存 c_KV (512 维)</text>
+  <line x1="394" y1="364" x2="426" y2="364" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="430" y="336" width="210" height="56" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="535" y="358" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">解耦 RoPE (k_R, q_R)</text>
+  <text x="535" y="378" text-anchor="middle" fill="#5A625E" font-size="10.5">单独存 64 维共享位置键</text>
+  <line x1="640" y1="364" x2="672" y2="364" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="676" y="336" width="210" height="56" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="781" y="358" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">矩阵吸收 W_UK / W_UV</text>
+  <text x="781" y="378" text-anchor="middle" fill="#5A625E" font-size="10.5">不展开全量 KV，直接算注意力</text>
+
+  <rect x="904" y="336" width="168" height="56" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.3"/>
+  <text x="988" y="358" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">KV 显存 ↓ ~93%</text>
+  <text x="988" y="378" text-anchor="middle" fill="#5A625E" font-size="10.5">效果仍优于标准 MHA</text>
+
+  <!-- Row 3: DeepSeekMoE & V3.2 DSA -->
+  <rect x="32" y="430" width="548" height="246" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="48" y="446" width="148" height="22" rx="4" fill="#B45309"/>
+  <text x="122" y="461" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">4. DeepSeekMoE 架构</text>
+  <text x="208" y="462" fill="#1F2421" font-size="14" font-weight="700">671B 总参数 · 每次仅激活 37B</text>
+
+  <!-- Shared Experts -->
+  <rect x="48" y="484" width="166" height="90" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.3"/>
+  <text x="131" y="508" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">共享专家 (Shared)</text>
+  <text x="131" y="530" text-anchor="middle" fill="#1F2421" font-size="11">每个 token 必经</text>
+  <text x="131" y="549" text-anchor="middle" fill="#5A625E" font-size="10.5">承载通用语言与语法</text>
+  <text x="131" y="564" text-anchor="middle" fill="#5A625E" font-size="10">避免知识重复冗余</text>
+
+  <!-- Fine-grained Routed Experts -->
+  <rect x="230" y="484" width="332" height="90" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="396" y="506" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">细粒度路由专家 (Routed · 256 选 8)</text>
+  <rect x="246" y="518" width="46" height="42" rx="4" fill="#0F6E66"/>
+  <text x="269" y="543" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">E1</text>
+  <rect x="299" y="518" width="46" height="42" rx="4" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="322" y="543" text-anchor="middle" fill="#5A625E" font-size="10">E2</text>
+  <rect x="352" y="518" width="46" height="42" rx="4" fill="#0F6E66"/>
+  <text x="375" y="543" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">E3</text>
+  <rect x="405" y="518" width="46" height="42" rx="4" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="428" y="543" text-anchor="middle" fill="#5A625E" font-size="10">…</text>
+  <rect x="458" y="518" width="46" height="42" rx="4" fill="#0F6E66"/>
+  <text x="481" y="543" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">E256</text>
+  <text x="530" y="543" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700">Top-8</text>
+
+  <!-- Aux-loss-free balancing -->
+  <rect x="48" y="590" width="514" height="68" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="66" y="614" fill="#0F6E66" font-size="12.5" font-weight="700">无辅助损失负载均衡 (Auxiliary-Loss-Free Load Balancing)</text>
+  <text x="66" y="635" fill="#1F2421" font-size="11">每个专家维护动态偏置项 b_i：过载则微调减小 b_i，空闲则增大 b_i。</text>
+  <text x="66" y="650" fill="#5A625E" font-size="10.5">避免传统 Aux Loss 干扰主任务梯度，实现「既负载均衡、又不掉点」。</text>
+
+  <!-- V3.2 DSA -->
+  <rect x="598" y="430" width="490" height="246" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="614" y="446" width="168" height="22" rx="4" fill="#0F6E66"/>
+  <text x="698" y="461" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">5. DeepSeek-V3.2 DSA</text>
+  <text x="794" y="462" fill="#1F2421" font-size="14" font-weight="700">动态稀疏注意力 (Sparse)</text>
+
+  <rect x="614" y="484" width="458" height="58" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="630" y="507" fill="#1F2421" font-size="12" font-weight="700">Lightning Indexer（轻量级打分索引器）</text>
+  <text x="630" y="527" fill="#5A625E" font-size="11">使用低维 FP8 向量快速给历史 128K token 打相关性分数，开销极低</text>
+
+  <line x1="843" y1="542" x2="843" y2="558" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="614" y="560" width="458" height="50" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="630" y="582" fill="#0F6E66" font-size="12" font-weight="700">Fine-grained Top-k Token Selection</text>
+  <text x="630" y="600" fill="#1F2421" font-size="11">仅对分数最高的 Top-k（如 2048）关键 token 执行完整 MLA 注意力计算</text>
+
+  <rect x="614" y="622" width="458" height="36" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="843" y="644" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">复杂度 O(L²) → O(L·k) · 128K 长上下文预填与解码大幅降本提速</text>
+</svg>

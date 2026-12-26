@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="658" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">大模型后训练全流程：Base → SFT 掩码 → LoRA / QLoRA → DPO 偏好对齐 → 拒绝采样</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">把只会「续写网页」的基座模型，一步步雕琢为懂指令、守格式、偏好高质量答案的助手模型</text>
+
+  <!-- Top Flow: 4-Stage Pipeline Bar -->
+  <rect x="32" y="114" width="184" height="90" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="124" y="142" text-anchor="middle" fill="#1F2421" font-size="14" font-weight="700">Pre-trained Base</text>
+  <text x="124" y="164" text-anchor="middle" fill="#5A625E" font-size="11">海量语料续写基座</text>
+  <text x="124" y="184" text-anchor="middle" fill="#5A625E" font-size="10.5">有知识 · 不懂对话边界</text>
+
+  <line x1="216" y1="159" x2="246" y2="159" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <rect x="250" y="114" width="234" height="90" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="266" y="128" width="90" height="20" rx="4" fill="#0F6E66"/>
+  <text x="311" y="142" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">步骤 1 · SFT</text>
+  <text x="266" y="168" fill="#1F2421" font-size="13.5" font-weight="700">监督微调 (Assistant 掩码)</text>
+  <text x="266" y="188" fill="#5A625E" font-size="10.5">仅对 Assistant 回复计算 Loss</text>
+
+  <line x1="484" y1="159" x2="514" y2="159" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="518" y="114" width="268" height="90" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="534" y="128" width="102" height="20" rx="4" fill="#B45309"/>
+  <text x="585" y="142" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">步骤 2 · DPO</text>
+  <text x="534" y="168" fill="#1F2421" font-size="13.5" font-weight="700">直接偏好优化 (成对对比)</text>
+  <text x="534" y="188" fill="#5A625E" font-size="10.5">拉高 y_w 概率 · 压低 y_l 概率</text>
+
+  <line x1="786" y1="159" x2="816" y2="159" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <rect x="820" y="114" width="268" height="90" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="836" y="128" width="118" height="20" rx="4" fill="#0F6E66"/>
+  <text x="895" y="142" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">步骤 3 · 拒绝采样</text>
+  <text x="836" y="168" fill="#1F2421" font-size="13.5" font-weight="700">Rejection Sampling (RFT)</text>
+  <text x="836" y="188" fill="#5A625E" font-size="10.5">采样 N 条 → 校验挑优 → 回灌 SFT</text>
+
+  <!-- Middle Left: Assistant-Masked SFT -->
+  <rect x="32" y="226" width="516" height="196" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="52" y="254" fill="#0F6E66" font-size="15" font-weight="700">1. Assistant-Masked SFT（只学回答，不背问题）</text>
+
+  <rect x="52" y="272" width="150" height="44" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="127" y="291" text-anchor="middle" fill="#5A625E" font-size="11" font-weight="700">&lt;system&gt; / &lt;user&gt;</text>
+  <text x="127" y="307" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">label = -100 (掩码)</text>
+
+  <rect x="210" y="272" width="184" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="302" y="291" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">&lt;assistant&gt; 思维链 + 回答</text>
+  <text x="302" y="307" text-anchor="middle" fill="#0F6E66" font-size="10" font-family="ui-monospace, Menlo, monospace">✓ 计算交叉熵 Loss</text>
+
+  <rect x="402" y="272" width="126" height="44" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="465" y="291" text-anchor="middle" fill="#5A625E" font-size="11" font-weight="700">tool_response</text>
+  <text x="465" y="307" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">label = -100 (掩码)</text>
+
+  <rect x="52" y="330" width="476" height="72" rx="8" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="68" y="353" fill="#1F2421" font-size="12" font-weight="700">为什么多轮工具调用必须掩码 tool_response？</text>
+  <text x="68" y="373" fill="#5A625E" font-size="11">工具返回的文件内容/报错来自外部环境，若不掩码，模型会浪费容量</text>
+  <text x="68" y="391" fill="#5A625E" font-size="11">去「背诵外部输入」，而不是学习「何时调用哪个工具」。</text>
+
+  <!-- Middle Right: LoRA / QLoRA -->
+  <rect x="572" y="226" width="516" height="196" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+  <text x="592" y="254" fill="#B45309" font-size="15" font-weight="700">2. 参数高效微调：LoRA 与 QLoRA (NF4)</text>
+
+  <rect x="592" y="274" width="122" height="114" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.5"/>
+  <text x="653" y="316" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">冻结基座 W0</text>
+  <text x="653" y="338" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">d × d</text>
+  <text x="653" y="358" text-anchor="middle" fill="#5A625E" font-size="10">无梯度更新</text>
+  <text x="653" y="374" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700">QLoRA: 4-bit NF4</text>
+
+  <text x="734" y="336" text-anchor="middle" fill="#1F2421" font-size="22" font-weight="700">+</text>
+
+  <rect x="754" y="286" width="90" height="44" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="799" y="306" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">矩阵 B</text>
+  <text x="799" y="322" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">d × r (初始化 0)</text>
+
+  <text x="862" y="314" text-anchor="middle" fill="#1F2421" font-size="16" font-weight="700">×</text>
+
+  <rect x="880" y="286" width="90" height="44" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="925" y="306" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">矩阵 A</text>
+  <text x="925" y="322" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">r × d (高斯初始化)</text>
+
+  <rect x="754" y="344" width="216" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="862" y="363" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">W = W0 + (α/r) · B · A</text>
+  <text x="862" y="380" text-anchor="middle" fill="#5A625E" font-size="10">推理期可合并回 W0 → 零额外延迟</text>
+
+  <rect x="984" y="274" width="84" height="114" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="1026" y="312" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">可训参数</text>
+  <text x="1026" y="336" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">&lt; 1%</text>
+  <text x="1026" y="358" text-anchor="middle" fill="#5A625E" font-size="9.5">显存 ↓ 75%+</text>
+
+  <!-- Bottom: DPO Pairwise Preference & Rejection Sampling -->
+  <rect x="32" y="446" width="676" height="188" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="52" y="474" fill="#1F2421" font-size="15" font-weight="700">3. DPO (Direct Preference Optimization)：无需单独奖励模型</text>
+
+  <rect x="52" y="492" width="142" height="68" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="123" y="518" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">同一 Prompt x</text>
+  <text x="123" y="538" text-anchor="middle" fill="#0F6E66" font-size="10.5">y_w (优选胜出)</text>
+  <text x="123" y="553" text-anchor="middle" fill="#B45309" font-size="10.5">y_l (拒绝劣质)</text>
+
+  <line x1="194" y1="514" x2="226" y2="514" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="194" y1="538" x2="226" y2="538" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="230" y="492" width="210" height="32" rx="6" fill="#0F6E66"/>
+  <text x="335" y="512" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">策略模型 π_θ (可训练)</text>
+  <rect x="230" y="528" width="210" height="32" rx="6" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.2"/>
+  <text x="335" y="548" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">参考模型 π_ref (冻结锚点)</text>
+
+  <line x1="440" y1="526" x2="470" y2="526" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <rect x="474" y="492" width="214" height="68" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="581" y="516" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">隐式奖励差 β · Δlog π</text>
+  <text x="581" y="536" text-anchor="middle" fill="#1F2421" font-size="10.5">最大化 y_w 相对优势</text>
+  <text x="581" y="551" text-anchor="middle" fill="#5A625E" font-size="10">同时约束不偏离 π_ref</text>
+
+  <text x="52" y="586" fill="#5A625E" font-size="11.5">工程优势：只需离线偏好数据 (x, y_w, y_l)，直接用分类损失优化，比 PPO 省去 Critic 与 RM。</text>
+  <text x="52" y="608" fill="#B45309" font-size="11" font-weight="600">注意：若 y_w 与 y_l 风格差异过大，可能出现 likelihood displacement（两者概率同时下降）。</text>
+
+  <!-- Bottom Right: Rejection Sampling -->
+  <rect x="730" y="446" width="358" height="188" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="748" y="474" fill="#0F6E66" font-size="15" font-weight="700">4. 拒绝采样 (RFT / STaR)</text>
+  <rect x="748" y="492" width="322" height="36" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="909" y="514" text-anchor="middle" fill="#1F2421" font-size="11.5">① 高温度对每题生成 K 条候选轨迹</text>
+  <rect x="748" y="536" width="322" height="36" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="909" y="558" text-anchor="middle" fill="#1F2421" font-size="11.5">② 规则验证器 / 单元测试 / RM 筛选</text>
+  <rect x="748" y="580" width="322" height="36" rx="6" fill="#0F6E66"/>
+  <text x="909" y="602" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">③ 仅保留正确且优雅轨迹 → 下一轮 SFT</text>
+</svg>

@@ -1,41 +1,110 @@
-# 1.2 Context IoC、声明式 `inject` 与「能力 Seam 三角模型」
+# 1.2 Context IoC、声明式 `inject` 与 Postmortem 0001 复盘
 
-> **本讲目标**：亲手剖析 `MiniContext` 的服务容器与 Proxy 语法糖，彻底搞懂 **`inject` 乱序拓扑激活状态机** 与 **循环依赖死锁诊断算法**，并掌握 DeepSeek Harness 中最核心的解耦武器——**能力 Seam 三角模型（Service Definition + Service Provider + Consumer）**。
->
-> **配套实验**：`pnpm stage1:ex1` & `pnpm stage1:ex4`
+在讲 `MiniContext` 的实现细节之前，先看一个发生在真实生产环境 `dsh` 中的事故复盘。
+
+ACP 服务器（`dsh --profile acp`、`@deepseek-ai/dsh-acp`）落地时拥有 **178 个全部通过的单元测试和 100% 的行覆盖率**，还有一个无需 API key 的 stdout 纯净性 e2e 测试。然而真实 Zed 编辑器连上来的那一瞬间，它立刻崩溃了：
+
+- 第一个 `session/new` 请求返回：`Internal error: cannot get property "agents" without inject`；
+- 修完之后，下一个 `session/load` 请求返回：`cannot get property "sessionPersistence" without inject`。
+
+两个完全独立的根因，藏在同一句报错背后，而且 178 个单测一个都没抓到。把这次事故读透，你对 Cordis 的 `inject`、Loader 和 Proxy 查找边界的理解会比背十遍 API 文档更扎实。
+
+![官方 dsh Postmortem 0001：Loader unwrapExports 丢导出与 traceable shadow 祖先遍历](/images/stage1-cordis-shadow-and-unwrap.svg)
 
 ---
 
-## 1. 告别手动排启动顺序的噩梦
+## 1. 复盘 Postmortem 0001：为什么 178 个单测没拦住两个致命 Bug
 
-在传统项目里，入口文件 `main.ts` 往往像一场走钢丝表演：
+### Bug #1：`export default apply` 让 `Loader.unwrapExports()` 丢掉了兄弟导出
+
+`packages/acp/acp/src/index.ts` 本来是一个标准的命名空间插件，和仓库里其他插件一样把 `name`、`inject`、`Config`、`apply` 作为命名导出。但它多写了一行：
 
 ```ts
-// ❌ 传统硬编码启动编排：顺序只要调错一行，立刻报 undefined 崩溃！
-// 开发者被迫充当“人工拓扑排序器”
-const logger = new Logger()
-const store = new SessionStore(logger)       // 必须等 logger 就绪
-const llm = new LlmRuntime(logger)           // 必须等 logger 就绪
-const tools = new ToolRegistry(logger, store) // 必须等 logger 与 store 就绪
-const commands = new CommandBus(logger, tools) // 必须等 logger 与 tools 就绪
-// 如果某天 logger 反过来也想读取 config，你还要再手动重构整个初始化序列！
+export const name = 'acp'
+export const inject = ['agents', 'sessions', 'sessionPersistence']
+export function apply(ctx: Context, config: AcpConfig): void { /* ... */ }
+// ...
+export default apply // 问题就在这一行
 ```
 
-当插件数量从 5 个涨到 50 个、甚至允许第三方开发者通过配置文件动态增删插件时，**没有任何人类能靠肉眼维护一条完美的启动顺序列表。**
+当插件通过 `cordis.yml` 真正加载时，Cordis Loader 会调用 `Loader.unwrapExports()`（位于 `vendor/loader/src/index.ts`）对模块做规范化：
 
-**声明式依赖注入（Declarative `inject`）**彻底反转了控制权：
-- 每个插件只声明两件事：**“启动前我需要哪些服务 (`inject`)”** 和 **“我激活后往主板上插了什么逻辑 (`apply`)”**。
-- 至于谁先 `ctx.plugin()`、谁后 `ctx.plugin()`，**完全无关紧要**——微内核会在所有依赖齐备的那一刻，自动唤醒等待中的插件！
+```ts
+unwrapExports(exports: any) {
+  if (isNullable(exports)) return exports
+  exports = exports.default ?? exports // 优先取 .default
+  if (!exports.__esModule) return exports
+  return exports.default ?? exports
+}
+```
+
+只要存在 `export default apply`，`exports.default ?? exports` 就直接解包成了**裸函数 `apply`**。裸函数身上没有 `name`，没有 `inject`，也没有 `Config`——它们都在被丢弃的模块命名空间对象上。结果 Loader 用空的 `inject` 构建了插件的 Fiber，等 `apply()` 第一行读取 `ctx.agents` 时，Fiber 树一路向上走到 `runtime === null` 的根 Fiber 仍找不到 `agents`，在加载阶段就直接抛错。（这一套声明式 YAML 配置树、`unwrapExports` 规范化与文件级热重载机制，将在 **[阶段 9.1](/stages/stage-09/01-declarative-yaml-profile-and-hmr)** 完整落地。）
+
+**修复方法**：删掉 `export default apply`。在 Cordis Loader 下，命名空间导出形式与默认导出形式是互斥的。
+
+### Bug #2：经由 traceable shadow 代理读取可选兄弟服务失败
+
+删掉 `export default apply` 后，`session/new` 通了，但 `session/load` 依然报 `cannot get property "sessionPersistence" without inject`。这次确实触发了 Cordis 的 traceable proxy / shadow 机制。
+
+`session/load` 调用 `agents.resume(...)`，后者委托给 `AgentLoop.resume()`，内部直接读取了 `this.ctx.sessionPersistence`。但 `AgentLoop` 的 `static inject` **故意没有声明 `sessionPersistence`**——否则在不需要持久化的演示环境里，`AgentLoop` 会永远挂起等待一个不会加载的后端。这个服务由一个兄弟 Fiber 提供，属于机会性可选读取。
+
+问题出在 `vendor/cordis/src/reflect.ts` 的属性访问路径上。当调用方从另一个 Fiber 通过 traceable 代理调用服务方法时，`createShadowMethod`（`vendor/cordis/src/utils.ts`）会把 `this` 绑定到一个 shadow 对象上，而 `reflect.ts` 的 getter 只做**祖先方向**的 Fiber 遍历：
+
+```ts
+// reflect.ts get handler（简化示意）
+let fiber = (ctx[symbols.shadow] as Context ?? ctx).fiber
+while (true) {
+  const impl = fiber.store?.[prop]
+  if (impl) return getTraceable(ctx, impl.value)
+  if (prop in fiber.inject) { /* inactive-context error */ }
+  if (!fiber.runtime) throw error // 到达根 Fiber，抛错
+  if (fiber.parent[symbols.isolate][prop] !== key) throw error
+  fiber = fiber.parent.fiber // 只向祖先方向走，不遍历兄弟节点
+}
+```
+
+因为 `sessionPersistence` 位于一个**兄弟 Fiber** 上，既不在 `AgentLoop` 自己的 `store` 里，也不在它通往 root 的任何祖先上，所以遍历到根 Fiber 就直接抛错。
+
+**修复方法**：对于未声明在 `static inject` 中的可选服务，改用 `this.ctx.get('sessionPersistence')`。`ctx.get()` 走的是基于 isolate symbol 的全局 store 查找（默认开启严格模式，未激活后端返回 `undefined`，不会在 teardown 期间误返回旧对象），不依赖祖先遍历拓扑。
+
+### 为什么 178 个单元测试全部漏掉了？
+
+原因出奇地一致：所有单元测试都绕过了真实的加载和调用拓扑。
+
+- 内存测试 harness 手动拼装插件对象：`ctx.plugin({ name, inject, apply })`。它直接传入了 `inject`，根本不会经过 `Loader.unwrapExports()`（即使传命名空间对象给 `ctx.plugin()` 也不会触发 Loader 的 unwrap）。
+- 同一个 harness 把所有东西平铺挂载在根上下文上。从顶层测试代码直接调用 `ctx.agents.resume(...)` 时，`ctx.fiber.runtime` 为 `null`，`reflect.ts` 会提前走一条绕过路径：
+
+```ts
+if (!ctx.fiber.runtime) return ctx.reflect.get(prop, false) // 直接查全局 store，不走 fiber 遍历
+```
+
+- 唯一发送真实 stdio 请求的无 key e2e 只测了 `initialize`，根本没触达 `session/new` 和 `session/load`。
+- 唯一测了 `session/new`/`session/load` 的测试需要 API key，CI 自动跳过；本地「通过」只是因为模块解析回退到了陈旧的已构建 `lib/` 目录。
+
+记住这条教训：**行覆盖率只能证明代码被执行过，不能证明代码按交付时的真实入口路径工作过。**
+
+---
+
+## 2. 回到我们的教学微内核：`MiniContext` 的 IoC 设计
+
+在理解了生产级 Cordis 的真实边界后，我们来看教学版 `MiniCordis`（`stages/stage-01-plugin-kernel/capstone/mini-cordis.ts`）是如何用最精简的代码建立声明式 `inject` 模型的。
+
+在传统手写启动文件里，开发者不得不充当人工拓扑排序器：
+
+```ts
+// 传统硬编码编排：只要调错一行顺序，立刻在启动时崩溃
+const logger = new Logger()
+const store = new SessionStore(logger)
+const llm = new LlmRuntime(logger)
+const tools = new ToolRegistry(logger, store)
+const commands = new CommandBus(logger, tools)
+```
+
+插件一多，靠人眼维护启动顺序很快就会失控。声明式 `inject` 把控制权交还给微内核：每个插件只声明「我需要哪些服务 (`inject`)」和「激活后做什么 (`apply`)」，无论按什么顺序调用 `ctx.plugin()`，微内核都会在依赖齐备时自动唤醒。
 
 ![阶段 1：MiniCordis 作用域树、拓扑激活队列与 LIFO 逆序销毁](/images/stage1-scope-lifecycle.svg)
 
----
-
-## 2. 逐行剖析 `MiniContext` 的服务容器与 Proxy 设计
-
-打开 `stages/stage-01-plugin-kernel/capstone/mini-cordis.ts`：
-
-### 2.1 根共享注册表 + Proxy 优雅访问
+### 2.1 根共享注册表与 Proxy 访问糖
 
 ```ts
 export class MiniContext {
@@ -53,45 +122,38 @@ export class MiniContext {
   private readonly pendingPlugins: PendingPlugin[] = []
 ```
 
-为什么所有子作用域都把 `services`、`listeners`、`pendingPlugins` 存放在 **`this.root`** 上，而不是各自 `new Map()`？
-因为插件 A 可能在 `root/plugin:logger` 子作用域里调用 `ctx.provide('logger', svc)`，而插件 B 可能在 `root/plugin:commands` 子作用域里调用 `ctx.getService('logger')`！**服务目录和事件总线必须是整棵作用域树共享的“全局总线”，而资源所有权（disposer / effect）则严格归属于各自的作用域节点！**
+所有子作用域都共享 `this.root` 上的 `services`、`listeners` 和 `pendingPlugins`，因为提供方插件（如 `root/plugin:logger`）和消费方插件（如 `root/plugin:commands`）通常不在同一个子作用域里。**服务目录和事件总线是整棵树共享的，而资源所有权（disposer / effect）严格归属各自的作用域节点。**
 
-再看构造器里的 Proxy 技巧：
+构造器里的 Proxy 则提供了与官方 Cordis 相似的属性访问糖：
 
 ```ts
 const proxy = new Proxy(this, {
   get(target, prop, receiver) {
-    // 1. 仅拦截字符串属性名，且避开类自身已有的字段/方法（防止遮蔽内置 API）
+    // 仅拦截字符串属性名，且避开类自身已有的字段/方法
     if (typeof prop === 'string' && !(prop in target)) {
-      // 2. 若根服务表中已存在同名服务，直接返回该服务实例
       if (target.hasService(prop)) {
         return target.getService(prop)
       }
     }
-    // 3. 其余属性访问原样委托给 Reflect.get，并透传 receiver 保持正确的 this 绑定
     return Reflect.get(target, prop, receiver)
   },
 })
 ```
 
-它让你既可以显式写 `ctx.getService<LoggerService>('logger')`（推荐，类型最安全），也可以像官方 Cordis 一样顺滑地写 `ctx.logger.info(...)`！
+它让你既可以显式调用类型安全的 `ctx.getService<LoggerService>('logger')`（推荐），也可以直接写 `ctx.logger.info(...)`。现阶段我们先专注掌握共享服务目录与声明式 `inject` 的核心机制；多作用域 `isolate` realm 与 traceable shadow 代理隔离将在 **[阶段 9.1](/stages/stage-09/01-declarative-yaml-profile-and-hmr)** 与声明式 Loader 一并接通。
 
-### 2.2 `provide()` 的可逆性：拔卡即断电
+### 2.2 `provide()` 与防陈旧 disposer 守卫
 
 ```ts
 provide<T>(key: string, service: T): Disposer {
-  // 1. 拒绝在已销毁的作用域上注册新服务
   this.assertAlive(`provide("${key}")`)
-  // 2. 重名保护：防止两个提供方静默互相覆盖
   if (this.root.services.has(key)) {
     throw new Error(`服务 "${key}" 已被注册，不能重复提供`)
   }
-  // 3. 写入全局服务表，广播就绪事件并立刻尝试唤醒等待中的插件
   this.root.services.set(key, service)
   this.root.emit('internal/service-ready', key, service)
   this.root.tryActivatePendingPlugins()
 
-  // 4. 注册为当前作用域的可逆副作用：卸载时自动移除服务
   return this.effect(() => {
     // 防陈旧 disposer：仅当槽位中仍是当年注册的同一个实例引用时才删除
     if (this.root.services.get(key) === service) {
@@ -102,42 +164,32 @@ provide<T>(key: string, service: T): Disposer {
 }
 ```
 
-请留意返回前注册的那段 `this.effect(...)` 里的一处**防御式判断**：
-```ts
-// 引用相等守卫：避免旧插件迟到的 disposer 误删已经接管该槽位的新服务
-if (this.root.services.get(key) === service) {
-  this.root.services.delete(key)
-}
-```
-为什么要对比引用相等（`=== service`）？
-设想这样一个并发热切换场景：新插件 B 已经替换上线并接管了 `key`，此时旧插件 A 才迟到完成清理执行 disposer。如果没有引用比对，**旧的 disposer 就会错杀新上线的服务！**（在 `deepseek-harness` 源码 `packages/core/agent-loop/README.zh.md` 里明确把这称为防陈旧 disposer 原则！）
+引用相等检查 `this.root.services.get(key) === service` 非常关键。如果未来某个热切换场景里新提供方 B 已经接管了 `key`，而旧提供方 A 迟到执行清理逻辑，没有这层守卫就会把新服务误删。在后续构建的 `agent-loop` 插件中，这同样是一条必须守住的不变量。
 
 ---
 
-## 3. `inject` 拓扑激活状态机与循环依赖诊断
+## 3. `inject` 不动点激活与循环依赖诊断
 
-### 3.1 链式激活（A → B → C）
+### 3.1 链式激活（A -> B -> C）
 
 ```ts
 private tryActivatePendingPlugins(): void {
-  // 1. 不动点循环：只要本轮有插件被激活，就再扫一轮，支持链式依赖 A -> B -> C
+  // 不动点循环：只要本轮有插件被激活，就再扫一轮，支持链式依赖 A -> B -> C
   let progressed = true
   while (progressed) {
     progressed = false
-    // 2. 遍历快照数组，防止 apply() 内部新增/删除插件导致迭代跳项
+    // 遍历快照数组，防止 apply() 内部新增/删除插件导致迭代跳项
     for (const entry of [...this.pendingPlugins]) {
       if (entry.activated || entry.disposed || entry.targetCtx.disposed) continue
       const deps = entry.plugin.inject ?? []
       const allReady = deps.every(dep => this.services.has(dep))
       if (!allReady) continue
 
-      // 3. 必须在调用 apply() 前标记 activated = true，防止重入 provide() 导致重复激活
+      // 必须在调用 apply() 前标记 activated = true，防止重入 provide() 导致重复激活
       entry.activated = true
       progressed = true
-      // 4. 在挂载目标作用域下创建专属子作用域，用于隔离该插件的全部副作用
       const pluginScope = entry.targetCtx.scope(`plugin:${entry.plugin.name}`)
       entry.childScope = pluginScope
-      // 5. 若 apply() 直接返回清理函数，自动登记到该插件作用域的 effect 栈
       const maybeDisposer = entry.plugin.apply(pluginScope)
       if (typeof maybeDisposer === 'function') {
         pluginScope.effect(maybeDisposer)
@@ -147,26 +199,24 @@ private tryActivatePendingPlugins(): void {
 }
 ```
 
-留意外层的 `while (progressed)` 和 `entry.activated = true` 写在 `apply()` **之前**！
-- **为什么用 `while (progressed)`？** 因为插件 A 激活后可能立刻 `provide('svcA')`，这又满足了插件 B 的 `inject: ['svcA']`；再循环一轮就能立即唤醒插件 B，进而唤醒依赖 `'svcB'` 的插件 C！
-- **为什么 `for` 遍历要拷贝 `[...this.pendingPlugins]`？** 因为 `apply()` 内部可能又调用 `pluginCtx.plugin(...)` 往数组里 push 新插件！不拷贝快照很容易产生迭代跳项或死循环。
+这里有两个容易写错的细节：一是 `entry.activated = true` 必须写在 `apply()` 之前，否则 `apply()` 内部调用 `provide()` 会重入 `tryActivatePendingPlugins()` 造成重复激活；二是循环必须遍历快照 `[...this.pendingPlugins]`，避免 `apply()` 动态注册新插件时污染当前迭代。
 
-### 3.2 当插件“卡死不启动”怎么办？—— 依赖诊断与环检测！
+### 3.2 当插件静默卡住时怎么排障
 
-声明式依赖注入唯一的调试痛点是：**如果某个插件拼错了依赖名（如写成 `inject: ['loger']`），或者插件 A 依赖 B、B 又依赖 A，它们就会悄悄躺在 `pendingPlugins` 里永远不激活！**
+声明式 `inject` 的代价是：如果你把依赖名拼成了 `'loger'`，或者不小心写出了 `A -> B -> A`，插件不会在挂载瞬间抛错，而是静默躺在 `pendingPlugins` 里。
 
-所以我们在升级版 `MiniCordis` 中特意加入了两个生产级诊断 API：
-1. **`inspectPendingPlugins()`**：直接打印出每个卡住的插件和它**具体缺失的服务名清单**；
-2. **`detectCircularDependencies()`**：基于 DFS 三色遍历检测 `A -> B -> A` 环死锁！
+因此我们在 `MiniCordis` 里内置了两个诊断 API：
+
+- **`inspectPendingPlugins()`**：直接列出每个尚未激活的插件以及它缺少的具体服务名；
+- **`detectCircularDependencies()`**：基于 DFS 三色遍历找出循环依赖环路。
 
 ```ts
 const dfs = (entry: PendingPlugin, stack: string[], visiting: Set<string>): void => {
   const name = entry.plugin.name
-  // 1. 命中当前递归栈中的灰点，说明找到一条循环依赖回边
   if (visiting.has(name)) {
     const start = stack.indexOf(name)
     const cycle = [...stack.slice(start), name]
-    // 去掉末尾闭合重复节点再排序，保证 a->b->a 和 b->a->b 生成同一去重键！
+    // 去掉末尾闭合重复节点再排序，保证 a->b->a 和 b->a->b 生成同一去重键
     const key = [...cycle.slice(0, -1)].sort().join('|')
     if (!seenKeys.has(key)) {
       seenKeys.add(key)
@@ -177,7 +227,6 @@ const dfs = (entry: PendingPlugin, stack: string[], visiting: Set<string>): void
     }
     return
   }
-  // 2. 压栈标记“访问中”，继续沿着未就绪的依赖边搜索其提供方插件
   visiting.add(name)
   stack.push(name)
   for (const dep of entry.plugin.inject ?? []) {
@@ -185,57 +234,41 @@ const dfs = (entry: PendingPlugin, stack: string[], visiting: Set<string>): void
     const provider = providerByService.get(dep)
     if (provider) dfs(provider, stack, visiting)
   }
-  // 3. 回溯出栈，避免干扰后续其他分支的环路探索
   stack.pop()
   visiting.delete(name)
 }
 ```
 
-> [!NOTE]
-> 看那行 `const key = [...cycle.slice(0, -1)].sort().join('|')`——这是我们写单元测试时亲手抓出来的真实去重细节！如果包含末尾重复节点，`['a', 'b', 'a']` 排序后是 `'a|a|b'`，而 `['b', 'a', 'b']` 排序后是 `'a|b|b'`，同一个环会被误报两次！
+`cycle.slice(0, -1)` 这个切片是我们在写单元测试时实际抓出的去重 Bug：如果保留末尾闭合节点，`['a', 'b', 'a']` 排序后是 `'a|a|b'`，而从 `b` 开始遍历得到的 `['b', 'a', 'b']` 排序后是 `'a|b|b'`，同一个环会被重复报告两次。
 
 ---
 
-## 4. `deepseek-harness` 的核心灵魂：「能力 Seam 三角模型」
+## 4. 能力 Seam 三角模型与热替换
 
 ![阶段 1：能力 Seam 三角模型与 Waterfall 洋葱中间件](/images/stage1-plugin-microkernel.svg)
 
-在 `reference/deepseek-harness/docs/architecture.zh.md#能力-seam` 中，官方把每一项可替换能力严格定义为一个三角契约：
+`dsh` 架构把每项可替换能力拆成三种角色：
 
-1. **Service Definition（服务定义）**：只声明 TypeScript 接口与 `ctx.<key>` 槽位名（例如 `ctx.llm`、`ctx.fs`、`ctx.sandbox`、`ctx.compaction`）；
-2. **Service Provider（服务提供方）**：实现该接口的插件（例如本地文件系统提供方 vs 远程 SSH 文件系统提供方；Mock 适配器 vs DeepSeek 适配器）；
-3. **Consumer（消费方）**：只依赖接口、不关心底层是谁的插件（通常是面向大模型的工具或 CLI 命令）。
+1. **Service Definition（服务定义）**：只定义接口契约和 `ctx.<key>` 槽位名（如 `ctx.llm`、`ctx.fs`、`ctx.sandbox`、`ctx.compaction`）；
+2. **Service Provider（服务提供方）**：实现该接口的插件（例如本地文件系统 vs 远程 SSH 文件系统）；
+3. **Consumer（消费方）**：只依赖接口、不关心底层实现的插件。
 
-**立刻运行 `pnpm stage1:ex4` 亲眼体验 Seam 热替换的魔力：**
+**关键取舍**：消费方每次调用能力时应该动态执行 `ctx.getService('kv')`，而不要在 `apply()` 启动瞬间把提供方对象引用缓存在闭包变量里。否则运行中热替换提供方后，消费方仍会继续打到旧对象上。
+
+立刻运行配套实验，观察消费方在不改动、不重启的情况下完成底层存储切换：
 
 ```bash
-pnpm stage1:ex1   # 体验先挂消费者、后挂提供者也能自动激活
-pnpm stage1:ex4   # 运行中把 kv-memory-a 无缝热替换为带审计前缀的 kv-audited-b！
+pnpm stage1:ex1   # 先挂消费者、后挂提供者，自动激活
+pnpm stage1:ex4   # 运行中将 kv-memory-a 热替换为 kv-audited-b
 ```
 
-你会看到：`profile-service`（消费方）全程**一行代码没改、一次没重启**，底层存储就已经从内存 Map 无缝切换到了带审计日志的新实现！
-
 ---
 
-## 5. 对照 `deepseek-harness` 官方源码
+## 5. 动手实验与思考题
 
-打开 `reference/deepseek-harness/docs/capability-seams.zh.md`，你会看到整张 `dsh` 的能力地图：
-- `ctx.sessions` / `ctx.sessionData`（记忆 Seam）
-- `ctx.llm`（模型推理 Seam）
-- `ctx.fs` / `ctx.subprocess` / `ctx.sandbox`（执行世界 Seam）
-- `ctx.spillStore`（大输出溢写 Seam）
-- `ctx.compaction`（上下文压缩 Seam）
-- `ctx.ptcRuntime`（程序化工具调用沙箱 Seam）
-- `ctx.skills`（技能渐进式加载 Seam）
-
-**几乎每一个你在 2026 年听过的 AI Agent 概念，在 `dsh` 里都只是同一个三角模型的不同实例。** 学会了这个心智模型，再读任何大型 Agent 框架源码都会有一种“一眼看穿骨架”的通透感！
-
----
-
-## 6. 动手实验与思考题
-
-1. 在 `stages/stage-01-plugin-kernel/examples/04-capability-seam-hotswap.ts` 中，如果我们**先挂载 `kv-audited-b`、再调用 `disposeA()`**，会发生什么？（提示：查看 `provide()` 里的重名保护抛错！）那么在真实的零停机热切换里，正确的顺序应该是什么？
-2. 为什么在 `MiniCordis` 中我们允许 `provides` 字段是可选的，而不是强制要求？如果不声明 `provides`，循环依赖检测会有什么局限？
+1. 在 `stages/stage-01-plugin-kernel/examples/04-capability-seam-hotswap.ts` 中，如果把 `disposeA()` 挪到挂载 `kv-audited-b` **之后**，会发生什么？为什么？
+2. 回到 Postmortem 0001：为什么在 `dsh` 里读一个没有写进 `static inject` 的可选服务时，必须写 `ctx.get('sessionPersistence')` 而不是 `ctx.sessionPersistence`？
+3. 如果让你给 `dsh` 的某个插件写 CI 测试，为了避免 Postmortem 0001 那种「单测全绿、上线即崩」的情况，你会至少补上哪一类测试？
 
 ---
 
@@ -399,7 +432,8 @@ ctx.dispose()
 
 ---
 
-## 7. 2026 前沿拓展实验室
+## 6. 拓展：多 Agent 服务隔离（`isolate` Realm）
 
-1. **多租户 / 多 Agent 隔离的思考**：我们现在的 `services` Map 放在全局 `root` 上，意味着整个进程内同一个服务名只有一个活跃实例。如果未来你想让“主 Agent 用本地文件系统 `ctx.fs`，同时子 Agent 用远程 SSH 文件系统 `ctx.fs`”，该怎么改造 `services` 存储？（提示：像 Stage 4 的 `ToolRegistry` 一样按作用域链向上查找，也就是官方 Cordis 的 `isolate` Realm 机制！）
-2. **下一讲预告**：**[1.3 五种事件分发模式与 Waterfall 洋葱中间件深度实战](/stages/stage-01/03-five-event-dispatch-modes)**——掌握让重试、安全、日志、权限全部解耦的魔法武器！
+在教学版 `MiniCordis` 中，`services` Map 放在全局 `root` 上，整个进程里同一个服务名同时只能有一个活跃实现。如果你想让主 Agent 使用本地文件系统 `ctx.fs`，同时让某个子 Agent 使用沙箱或远程文件系统 `ctx.fs`，就需要按作用域链给服务槽位分配独立的隔离键（这就是官方 Cordis 里 `symbols.isolate` 的角色）。
+
+同时，正如 Postmortem 0001 揭示的，隔离机制越强，查表路径就越容易出现直觉盲区。下一讲 **[1.3 五种事件分发模式与 Waterfall 洋葱中间件](/stages/stage-01/03-five-event-dispatch-modes)**，我们将把目光转向插件之间协作的另一条主干：事件系统。

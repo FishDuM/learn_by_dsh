@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 440" width="1060" height="440" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2D3732"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1058" height="438" rx="14" fill="#FAF8F4" stroke="#E2DDD3" stroke-width="1.5"/>
+
+  <text x="530" y="36" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700">阶段 9：DeepSeek Wire 扩展与两阶段水位事务（2PC: prepare → 2xx → accept）</text>
+  <text x="530" y="57" text-anchor="middle" fill="#5F6863" font-size="12">x-deepseek-harness-* 协议头 · dsh_plugin_packages · dsh_session_log(maxBytes) · replayState 适配器隔离</text>
+
+  <!-- Top Left: Wire Request Payload & Headers -->
+  <rect x="28" y="78" width="496" height="172" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="46" y="104" fill="#2D3732" font-size="14" font-weight="700">1. DeepSeek 专属 Wire 扩展字段与请求头</text>
+
+  <rect x="46" y="120" width="460" height="36" rx="6" fill="#F0F7F6" stroke="#B8DCD8" stroke-width="1.2"/>
+  <text x="60" y="142" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">x-deepseek-harness-*</text>
+  <text x="275" y="142" fill="#5F6863" font-size="11">会话标识、版本能力与追踪上下文</text>
+
+  <rect x="46" y="164" width="460" height="34" rx="6" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.1"/>
+  <text x="60" y="185" fill="#2D3732" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">dsh_plugin_packages</text>
+  <text x="275" y="185" fill="#5F6863" font-size="11">当前加载的扩展包清单（增量上报）</text>
+
+  <rect x="46" y="206" width="460" height="34" rx="6" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.1"/>
+  <text x="60" y="227" fill="#B45309" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">dsh_session_log</text>
+  <text x="275" y="227" fill="#5F6863" font-size="11">按 maxBytes 预算切片的增量事件日志</text>
+
+  <!-- Top Right: replayState Adapter Isolation -->
+  <rect x="544" y="78" width="488" height="172" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="562" y="104" fill="#B45309" font-size="14" font-weight="700">2. replayState 适配器隔离原则</text>
+
+  <rect x="562" y="122" width="212" height="106" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="668" y="148" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700">核心 Agent / Session</text>
+  <text x="668" y="170" text-anchor="middle" fill="#1F2421" font-size="11">只关心标准事件流与 seq</text>
+  <text x="668" y="190" text-anchor="middle" fill="#5F6863" font-size="10.5">不感知供应商私有字段</text>
+  <text x="668" y="210" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700">✓ 零耦合核心内核</text>
+
+  <line x1="774" y1="175" x2="800" y2="175" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="804" y="122" width="210" height="106" rx="8" fill="#FDF6EE" stroke="#B45309" stroke-width="1.3"/>
+  <text x="909" y="148" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">DeepSeek Wire Adapter</text>
+  <text x="909" y="170" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">replayState</text>
+  <text x="909" y="190" text-anchor="middle" fill="#5F6863" font-size="10.5">私有水印与重放游标</text>
+  <text x="909" y="210" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="700">仅驻留适配器边界内</text>
+
+  <!-- Bottom: 2PC Watermark Transaction -->
+  <rect x="28" y="268" width="1004" height="148" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="46" y="294" fill="#0F6E66" font-size="14" font-weight="700">3. 两阶段水位提交事务（绝不在收到 HTTP 2xx 之前推进已确认水位）</text>
+
+  <!-- Step 1: prepare -->
+  <rect x="46" y="314" width="250" height="80" rx="8" fill="#F5F1E8" stroke="#2D3732" stroke-width="1.3"/>
+  <text x="171" y="339" text-anchor="middle" fill="#2D3732" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">Phase 1 · prepare()</text>
+  <text x="171" y="359" text-anchor="middle" fill="#1F2421" font-size="11">截取 (ackedSeq, targetSeq]</text>
+  <text x="171" y="378" text-anchor="middle" fill="#5F6863" font-size="10.5">不修改 ackedSeq，支持失败重试</text>
+
+  <line x1="296" y1="354" x2="342" y2="354" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Step 2: HTTP 2xx -->
+  <rect x="346" y="314" width="248" height="80" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="470" y="339" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700">HTTP 传输校验</text>
+  <text x="470" y="359" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">status 200..299 (2xx)</text>
+  <text x="470" y="378" text-anchor="middle" fill="#B45309" font-size="10.5">4xx/5xx/超时 → 丢弃本次票据</text>
+
+  <line x1="594" y1="354" x2="640" y2="354" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Step 3: accept() -->
+  <rect x="644" y="314" width="236" height="80" rx="8" fill="#0F6E66"/>
+  <text x="762" y="339" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">Phase 2 · accept()</text>
+  <text x="762" y="359" text-anchor="middle" fill="#F0F7F6" font-size="11">单调推进 ackedSeq = targetSeq</text>
+  <text x="762" y="378" text-anchor="middle" fill="#E2DDD3" font-size="10.5">下次请求仅发送新增切片</text>
+
+  <!-- Rollback badge -->
+  <rect x="896" y="314" width="116" height="80" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.2"/>
+  <text x="954" y="340" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">失败保护</text>
+  <text x="954" y="360" text-anchor="middle" fill="#5F6863" font-size="10.5">未调 accept()</text>
+  <text x="954" y="377" text-anchor="middle" fill="#5F6863" font-size="10.5">水位纹丝不动</text>
+</svg>

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 450" width="1060" height="450" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2D3732"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1058" height="448" rx="14" fill="#FAF8F4" stroke="#E2DDD3" stroke-width="1.5"/>
+
+  <text x="530" y="36" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700">阶段 9：SessionHandle 单写租约、Write-Behind 压缩与分代迁移（v0 → v1 → v2）</text>
+  <text x="530" y="57" text-anchor="middle" fill="#5F6863" font-size="12">单进程写者排他 · 批量落盘窗口 · 截断尾行恢复 · 相邻文件原子发布不改动源文件</text>
+
+  <!-- Top Row: Write Path -->
+  <rect x="28" y="76" width="1004" height="156" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="48" y="102" fill="#0F6E66" font-size="14" font-weight="700">1. 单写者租约与 Write-Behind 批量落盘链路</text>
+
+  <!-- Box 1 -->
+  <rect x="48" y="122" width="196" height="86" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="146" y="148" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">SessionHandle</text>
+  <text x="146" y="168" text-anchor="middle" fill="#1F2421" font-size="11">单写租约（Single-Writer）</text>
+  <text x="146" y="186" text-anchor="middle" fill="#5F6863" font-size="10.5">锁文件 / 租约代次防双写</text>
+
+  <line x1="244" y1="165" x2="278" y2="165" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Box 2 -->
+  <rect x="282" y="122" width="214" height="86" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.3"/>
+  <text x="389" y="148" text-anchor="middle" fill="#2D3732" font-size="12.5" font-weight="700">Write-Behind 批窗口</text>
+  <text x="389" y="168" text-anchor="middle" fill="#1F2421" font-size="11">内存队列攒批 · 定时/定量 flush</text>
+  <text x="389" y="186" text-anchor="middle" fill="#5F6863" font-size="10.5">fsync 边界 + 关闭前排空</text>
+
+  <line x1="496" y1="165" x2="530" y2="165" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Box 3 -->
+  <rect x="534" y="122" width="234" height="86" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="651" y="146" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">session.v2.jsonl.gz</text>
+  <text x="651" y="166" text-anchor="middle" fill="#1F2421" font-size="11">流式 gzip 追加 / 分块压缩</text>
+  <text x="651" y="185" text-anchor="middle" fill="#5F6863" font-size="10.5">低磁盘占用 · 兼容全量顺序回放</text>
+
+  <line x1="768" y1="165" x2="802" y2="165" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Box 4: Torn-tail recovery -->
+  <rect x="806" y="122" width="206" height="86" rx="8" fill="#FDF6EE" stroke="#B45309" stroke-width="1.4"/>
+  <text x="909" y="147" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">Torn-Tail 崩溃恢复</text>
+  <text x="909" y="167" text-anchor="middle" fill="#1F2421" font-size="11">启动时扫描末尾半行 / 坏帧</text>
+  <text x="909" y="186" text-anchor="middle" fill="#5F6863" font-size="10.5">截断至最后合法 seq 后继续</text>
+
+  <!-- Bottom Row: Generations & Migration -->
+  <rect x="28" y="250" width="1004" height="174" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="48" y="276" fill="#B45309" font-size="14" font-weight="700">2. 相邻分代迁移（v0 → v1 → v2）：源文件只读保留，新世代旁路发布</text>
+
+  <!-- v0 -->
+  <rect x="48" y="298" width="230" height="84" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.3"/>
+  <rect x="64" y="310" width="44" height="19" rx="4" fill="#2D3732"/>
+  <text x="86" y="323" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">v0</text>
+  <text x="116" y="324" fill="#1F2421" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">session.jsonl.gz</text>
+  <text x="64" y="348" fill="#5F6863" font-size="11">原始历史世代 · 仅读取不改写</text>
+  <text x="64" y="367" fill="#0F6E66" font-size="10.5" font-weight="700">✓ 字节级完整保留（可随时回滚）</text>
+
+  <!-- Arrow v0 -> v1 -->
+  <line x1="278" y1="340" x2="334" y2="340" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <text x="306" y="331" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700">migrate</text>
+
+  <!-- v1 -->
+  <rect x="338" y="298" width="248" height="84" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.3"/>
+  <rect x="354" y="310" width="44" height="19" rx="4" fill="#B45309"/>
+  <text x="376" y="323" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">v1</text>
+  <text x="406" y="324" fill="#1F2421" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">session.v1.jsonl.gz</text>
+  <text x="354" y="348" fill="#5F6863" font-size="11">中间世代 · 旁路写入 tmp 后 rename</text>
+  <text x="354" y="367" fill="#5F6863" font-size="10.5">校验头信息 + 事件 seq 连续性</text>
+
+  <!-- Arrow v1 -> v2 -->
+  <line x1="586" y1="340" x2="642" y2="340" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <text x="614" y="331" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700">migrate</text>
+
+  <!-- v2 -->
+  <rect x="646" y="298" width="248" height="84" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="662" y="310" width="44" height="19" rx="4" fill="#0F6E66"/>
+  <text x="684" y="323" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">v2</text>
+  <text x="714" y="324" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">session.v2.jsonl.gz</text>
+  <text x="662" y="348" fill="#1F2421" font-size="11">当前活跃世代 · 旁路原子发布</text>
+  <text x="662" y="367" fill="#0F6E66" font-size="10.5" font-weight="700">✓ 新会话直写 · 旧文件零破坏</text>
+
+  <!-- Safety badge right -->
+  <rect x="910" y="298" width="102" height="84" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="961" y="324" text-anchor="middle" fill="#2D3732" font-size="11.5" font-weight="700">原子发布</text>
+  <text x="961" y="344" text-anchor="middle" fill="#5F6863" font-size="10.5" font-family="ui-monospace, Menlo, monospace">write .tmp</text>
+  <text x="961" y="360" text-anchor="middle" fill="#5F6863" font-size="10.5" font-family="ui-monospace, Menlo, monospace">fsync</text>
+  <text x="961" y="376" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">rename()</text>
+
+  <!-- Bottom note -->
+  <text x="48" y="408" fill="#5F6863" font-size="11">设计不变式：绝不原地覆写历史世代文件；任意迁移步骤中断时，重启后均可基于未受损的源世代重新派生目标文件。</text>
+</svg>

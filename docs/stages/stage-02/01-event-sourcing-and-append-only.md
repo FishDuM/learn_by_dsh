@@ -1,28 +1,32 @@
-# 2.1 告别 `messages.push()`：事件溯源与“模型可见即已记录”铁律
+# 2.1 告别 `messages.push()`：事件溯源与“模型可见即已记录”
 
-> **本讲目标**：彻底理解为什么所有生产级 AI Agent 最终都会抛弃“直接维护一个 `messages[]` 数组”的写法，转向 **Event Sourcing（事件溯源）**。读完本讲，你将掌握 `SessionEventMap` 可辨识联合设计、连续 `seq` 序号不变式、JSON 无损深冻结防篡改，以及 `deepseek-harness` 著名的铁律——**Model-visible is logged（模型可见即已记录）**。
+> **本讲目标**：弄清楚为什么生产级 Agent 迟早会放弃直接维护 `messages[]` 数组，转而使用 **Event Sourcing（事件溯源）**。读完本讲，你会掌握 `SessionEventMap` 的可辨识联合设计、连续 `seq` 不变式、JSON 无损深冻结，以及 `deepseek-harness` 的核心约束——**Model-visible is logged（模型可见即已记录）**。
 >
 > **配套实验**：`pnpm stage2:ex1`
+>
+> **前情衔接与新生直觉**：有了阶段 1 的插件排插，各路功能终于能各司其职；但它们要协作，还得共享同一份可靠的历史记录。你可以把这一阶段要建的会话日志想象成**银行的流水账本**——发生过的事绝不用橡皮擦抹掉重写，而是永远在末尾追加新的一行，需要知道“当前余额”时再从头算一遍。这样哪怕半途断电，也能靠完整流水恢复现场。对 JSONL 追加写不太熟的话，可以先看看 [新生起步 2：网络、HTTP、SSE 与加密常识](/guide/freshman-camp/02-network-http-sse-and-crypto)；想了解断电时怎么不写碎文件，可以看 [新生起步 4：事件循环、闭包与崩溃一致性](/guide/freshman-camp/04-event-loop-closures-and-crash-safety)。
 
 ---
 
-## 1. 为什么直接维护 `const messages = []` 必然走向失控？
+## 1. 从一次难查的 HTTP 400 说起
 
-在阶段 0 的 `dsh-chat-cli` 里，我们曾用一个简单的 `messages: ChatMessage[]` 数组保存对话。对于一个纯聊天终端来说，这足够清爽；但当你开始把它升级成真正的 **Agent**，不出两周就会撞上 4 堵死墙：
+假设你的 Coding Agent 跑到第 12 轮，突然被模型接口打了回票：`HTTP 400 invalid message sequence`。你翻遍控制台只看到两行报错：几分钟前触发过两次 429 重试，随后又取消了一次工具调用。可你手里只有 `const messages: ChatMessage[] = []`——根本说不清是重试逻辑往里塞了脏数据，还是某个插件顺手改了 `messages[3].content`。
 
-1. **过程事实无处安放**：一次模型请求在成功前经历了 2 次 429 重试、中间触发了一次超时取消、最后发起了一个工具调用却因参数 JSON 损坏被拦截。这些事实**绝对不能**放进给模型看的 `messages[]` 里（会污染上下文甚至导致 HTTP 400），但**必须**留在历史记录里供排查、计费和回放！
-2. **压缩即不可逆销毁**：上下文快满了，你执行 `messages.splice(1, 20, summaryMsg)` 把旧消息删掉换成了摘要。大模型确实轻松了，可用户在界面上往上翻聊天记录时，早先的 20 条对话凭空蒸发了！
-3. **内存引用意外篡改**：某个插件拿到了 `messages[3]`，随手 `msg.content += "\n[debug]"`——不仅污染了后续每一轮推理，还当场击穿了你的 **Prefix Cache**！更糟的是，你在日志里根本查不出是谁改的！
-4. **崩溃与分叉无解**：进程跑到一半崩溃，数组里没有边界标记；想从第 4 步切出一个平行分支试另一种重构方案，深拷贝整个数组无法表达“哪些是继承来的旧历史，哪些是新分支的工作”。
+在阶段 0 的 `dsh-chat-cli` 里，直接维护 `messages[]` 足够清爽；但升级成多轮、可插拔、要落盘的 Agent 后，很快会撞上四道墙：
+
+1. **过程事实无处安放**：请求在成功前经历了 2 次 429 重试、一次流式取消、一次参数 JSON 损坏的工具调用拦截。这些事实**不能**混进发给模型的 `messages[]`（会污染上下文甚至触发 HTTP 400），但排查、计费和回放**必须**保留它们。
+2. **压缩等于销毁**：上下文快满时执行 `messages.splice(1, 20, summaryMsg)`，模型确实轻松了，可用户在界面上往上翻，早先 20 轮排查记录凭空消失。
+3. **内存引用被悄悄篡改**：某个监听器拿到 `messages[3]` 后直接 `msg.content += '\n[debug]'`。后续每一轮推理都被污染，Prefix Cache 当场失效，事后还查不出是谁改的。
+4. **崩溃与分叉无解**：进程半途被杀，数组里没有轮次开闭标记；想从第 4 步切出一条分支试另一种重构方案，深拷贝整个数组无法区分“哪些是继承来的旧历史，哪些是新分支的工作”。
 
 ---
 
-## 2. 第一性原理：什么是 Event Sourcing（事件溯源）？
+## 2. 事件溯源模型：只追加日志是唯一真源
 
-传统的 CRUD 状态思维只保存**“当前世界长什么样”**（比如覆盖更新 `messages[]`）；而 **Event Sourcing（事件溯源）** 的思维彻底反了过来：
+CRUD 状态思维只存“当前长什么样”（覆盖更新 `messages[]`）；事件溯源把方向反了过来：
 
-> **唯一真源（Source of Truth）是一份“只追加、永不修改、永不删除”的不可变事件日志（Append-only Log）。**
-> 任何时刻你想知道“现在模型应该看到哪些消息”，只需要把日志从头到尾喂给一个**纯函数 `deriveMessages(log)`**，重新投影计算出来！
+> **唯一真源（Source of Truth）是一份只追加、不原地修改、不删除的不可变事件日志。**
+> 想知道此刻模型应该看到哪些消息，就把日志从头喂给纯函数 `deriveMessages(log)` 重新计算。
 
 ```text
 不可变事件日志（只增不删，唯一真源）：
@@ -43,19 +47,22 @@
   [assistant] 事件溯源就是...
 ```
 
-请体会这个架构带来的 4 个“免费超能力”：
-- **100% 可回放与审计**：任意一个历史轮次的模型请求，都可以仅凭日志精确重建（确定性调试神器）；
-- **记录与展示彻底解耦**：失败重试、工具调用参数原文、审批结果、压缩事务锁全都能作为一等事件记录在案，丝毫不污染 LLM 上下文；
-- **天然支持时光倒流与 Fork**：想回到第 3 步？只要取 `log.slice(0, seq + 1)` 就能无损还原那一刻的世界！
-- **天然契合磁盘持久化**：每次 `append()` 只需往文件末尾追加一行 JSONL，写入速度是 O(1)，绝不用每次重写整个历史文件！
+这套结构带来四个务实的工程收益：
+
+- **可回放与审计**：任意历史轮次的模型请求都能仅凭日志重建，排查线上问题不再靠复现运气。
+- **记录与上下文解耦**：失败重试、工具调用参数原文、审批结果、压缩事务锁都可以作为一等事件落盘，不影响 LLM 上下文。
+- **天然支持时光倒流与 Fork**：回到第 3 步只需截取前缀 `log.slice(0, seq + 1)`，不需要给可变状态写一堆回滚补丁。
+- **契合顺序追加存储**：每次 `append()` 只需往文件末尾追加一行 JSONL，单次写入开销是 `O(1)`，不用反复重写整个历史文件。
+
+**代价也要提前摆在桌面上**：只追加日志比裁剪后的 `messages[]` 更占磁盘与内存，每次读取视图都要付出投影计算成本。但在 LLM 调用以百毫秒到秒级计时的交互场景下，这点开销远比“线上出了问题还原不出当时发了什么请求”便宜得多。
 
 ![阶段 2：仅追加日志与双视图派生模型](/images/stage2-event-sourced-session.svg)
 
 ---
 
-## 3. 用 TypeScript 打造类型安全的事件词汇表
+## 3. 类型安全的事件词汇表：`SessionEventMap`
 
-打开 `stages/stage-02-session-log/capstone/session-engine.ts`，看看我们如何设计 `SessionEventMap`：
+打开 `stages/stage-02-session-log/capstone/session-engine.ts`，教学版 `SessionEventMap` 浓缩了核心事件结构：
 
 ```ts
 // 事件名称 -> 载荷类型的强类型映射表（编译期锁定字段结构，避免 data: unknown）
@@ -111,19 +118,20 @@ export interface SessionEventMap {
 }
 ```
 
-### 为什么 `SessionEvent<T>` 用了泛型关联，而不是 `data: unknown`？
+### 为什么用泛型关联 `SessionEvent<T>`，而不是 `data: unknown`？
 
-因为当你调用 `session.append('tool/call', { ... })` 时，TypeScript 会立刻锁定载荷类型，漏写 `callId` 或把 `arguments` 误写成对象都会在**编译期直接红线报错**！同时，每条事件携带两个公共元数据：
-- **`seq: number`**：严格从 `0` 开始连续递增（`seq === log.length`），绝不允许跳号或重复；
-- **`time: number`**：Epoch 毫秒时间戳，便于耗时计算与时间线回放。
+调用 `session.append('tool/call', { ... })` 时，TypeScript 会直接锁定载荷字段：漏写 `callId` 或把 `arguments` 传成对象，编译期就能拦下来。同时每条事件携带两个公共字段：
+
+- **`seq: number`**：严格从 `0` 开始连续递增（`seq === log.length`），不允许跳号或重复。
+- **`time: number`**：Epoch 毫秒时间戳，用于耗时统计与时间线排序。
 
 ---
 
 ## 4. 不可变性的双保险：无损 JSON 校验 + 深冻结
 
-在很多团队的 Agent 代码里，一个极难排查的隐蔽 Bug 是：某段逻辑往事件对象里塞进了 `Error` 实例、`Map`、`BigInt`、函数或循环引用。内存里运行看似一切正常，可等到进程重启从磁盘回放时，一半字段静默丢失了！
+Agent 团队里常见一类隐蔽 Bug：某段逻辑往事件对象里塞了 `Error` 实例、`Map`、`BigInt`、函数或循环引用。内存态跑起来似乎一切正常，等进程重启从 JSONL 回放时，一半字段静默蒸发了。
 
-我们在 `Session.append()` 中强制通过 `cloneAndFreezeJson()` 把住入口大门：
+我们在 `Session.append()` 入口强制经过 `cloneAndFreezeJson()`：
 
 ```ts
 /** 校验数据为无损 JSON 并递归深冻结，断绝外部引用污染并防止运行期篡改 */
@@ -152,53 +160,64 @@ function deepFreeze<T>(obj: T): T {
 }
 ```
 
-这个小小的守门函数同时完成了 **3 件大事**：
-1. **断绝外部引用污染**：即使调用方在 `append()` 之后继续修改原对象，日志里的历史事件也纹丝不动；
-2. **保证 100% JSON 可持久化**：内存里的对象结构与落盘到 JSONL 再读回来的对象结构**比特级等价**；
-3. **运行时深冻结**：在严格模式下，任何插件试图直接篡改 `event.data.xxx = ...` 都会当场抛 `TypeError`，第一时间暴露 Bug！
+这个函数守住三条底线：
+
+1. **断绝外部引用污染**：调用方在 `append()` 之后继续修改原对象，日志里的历史事件不受影响。
+2. **保证可持久化等价性**：内存对象与落盘再读回的对象在结构上一致。
+3. **运行期暴露篡改**：严格模式下任何插件试图写 `event.data.xxx = ...`，都会当场抛 `TypeError`。
+
+**权衡与边界**：`JSON.stringify` 会静默丢弃对象属性里的 `undefined` 或函数，而不是抛错；另外 `cloneAndFreezeJson` 对几 MB 的工具输出会有一次完整的序列化与递归冻结开销。在更严格的生产路径里，通常会补上专门的 `isJsonValue` 运行时递归校验，直接拦截非法类型而不依赖先 `stringify` 再 `parse`。
 
 ---
 
-## 5. 反面踩坑对比：为什么不能把“调用日志”混写成消息？
+## 5. `assistant/message` 与 `assistant/attempt`：别把重试混进模型历史
+
+先看最容易踩的写法：
 
 ```ts
-// ❌ 错误做法：为了记录“请求失败重试了一次”，往 messages 里塞一条系统提示
+// 反模式：为了记录“请求失败重试了一次”，往 messages 里塞一条系统提示
 messages.push({ role: 'system', content: '上一轮调用 API 429 失败，正在重试' })
-// 后果：浪费 Token、污染模型注意力，还击穿了 Prefix Cache！
+// 后果：浪费 Token、分散模型注意力，还破坏了 Prefix Cache。
 
-// ✅ 正确做法（dsh 事件溯源）：追加一条纯日志事件 assistant/attempt（无 surfaceOp）
+// 正确做法：追加一条纯日志事件 assistant/attempt（无 surfaceOp）
 session.append('assistant/attempt', {
   turn: 1,
   step: 1,
   status: 'retried',
   error: 'HTTP 429 Too Many Requests',
 })
-// 审计与 UI 都能完整看到重试历史，而 deriveMessages() 会完全跳过它，模型视野干干净净！
+// 审计与 UI 能看到完整重试轨迹，deriveMessages() 会直接跳过它。
 ```
+
+`dsh` 在这两类事件的分工上走得更细：
+
+- **`assistant/message`**：对应一次真正进入模型表层的回复。它除了携带 `message`、`usage?`（与回复同生共死，不另设单独 usage 事件）之外，还**内嵌了 `stream: AssistantStreamRecord[]`**——精确带时间戳的紧凑原始流记录，**不合并 delta 边界**。如果用户在中途取消了生成，已流式送达的文本/推理前缀会以 `interrupted: true` 固化为 `assistant/message`，尚未派发的工具调用则不会出现；这样消费方无需靠 turn 边界去反推是否中断。
+- **`assistant/attempt`**：对应一次**没有提交表层消息**的模型尝试——失败、重试、取消或流错误，只要到达了 settlement（终结状态），就把紧凑原始流 `stream: AssistantStreamRecord[]` 完整内嵌进这条纯日志事件里。持久化因此能做到“每次尝试一条耐久结算记录”，既保留现场，又不给模型伪造一条并不存在的历史消息。
 
 ---
 
-## 6. 对照 `deepseek-harness` 官方源码
+## 6. 进阶事件语义与类型安全边界
 
-打开 `reference/deepseek-harness/docs/subsystems/session.zh.md` 与 `packages/core/session/src/types.ts`：
-- 官方 `SessionEventMap` 甚至支持通过 **TypeScript Declaration Merging（声明合并）** 由外部插件扩展专属事件（例如压缩插件合并 `compaction/*`，钩子插件合并 `hook/invoked` / `hook/result`），核心包完全不需要提前认识它们！
-- 官方还通过品牌类型 `SessionSeq`、`SessionLogOffset` 严格区分“事件下标”和“前缀长度”，避免差一错误（off-by-one bug）。
-- 每个 `assistant/message` 都内嵌了紧凑带时间戳的原始流记录 `AssistantStreamRecord[]`，连流式输出节奏都能 100% 精确回放！
+随着后续阶段接入工具增量、流式回放与持久化层，这套事件模型还会自然长出三处更细的设计：
+
+1. **`developer/message` 与 `headerSeq`**：当某个增量工具集合在会话中途发生变化（增删工具）时，官方会记录一条 `developer/message { turn, step, message, headerSeq?: SessionSeq }`。只要包含工具**新增**，`headerSeq` 就必须指向此前定义这些工具的 `request/header` 事件序列号——确保离线重建请求时不会出现“工具出现了却找不到 schema”的断层。
+2. **仅日志的 `request/header` 与 `request/context`**：`request/header` 在派发请求前记录完整请求头快照（支持 `startsSeries: true` 标记新请求序列）；`request/context` 只在路由、容量或系统提示更新模式变化时追加，不参与请求重构与 header 相等性判断。
+3. **声明合并与品牌类型**：`SessionEventMap` 允许插件通过 TypeScript declaration merging 扩展事件（如 `compaction/*`、`hook/invoked` / `hook/result`）；同时用品牌类型 `SessionSeq` 与 `SessionLogOffset` 区分“事件下标”和“前缀长度”，从类型层面防住 off-by-one。
 
 ---
 
 ## 7. 动手实验与思考题
 
-运行本讲实验脚本，亲眼观察 `log-only` 事件与 `append` 事件如何共同组成日志、又如何经由 `deriveMessages()` 投影出纯净的模型历史：
+运行本讲实验，对比 `log-only` 事件与 `append` 事件如何共同组成日志，又如何经由 `deriveMessages()` 投影出纯净的模型历史：
 
 ```bash
 pnpm stage2:ex1
 ```
 
 **思考题：**
-1. 如果我们试图把一个包含 `fn: () => {}` 的对象传给 `session.append()`，会发生什么？为什么 `JSON.stringify` 会把 `undefined` 或函数静默吞掉而不是报错，我们在什么场景下需要更严格的校验？
-2. 为什么 `tool/call` 是纯日志事件（不直接进模型消息），而 `assistant/message` 里已经包含了 `tool-call` 块？这样做有什么好处？
-3. 在 `Session.append()` 中，如果我们先通知 `this.listeners` 再 `this.log.push(event)` 会产生什么可怕后果？
+1. 如果往 `session.append()` 传入 `{ fn: () => {} }`，教学版的 `cloneAndFreezeJson()` 会如何处理？为什么生产级 `dsh` 需要专门的 `isJsonValue()` 递归校验？
+2. 为什么 `tool/call` 是纯日志事件（不直接进模型消息），而 `assistant/message` 里已经包含了 `tool-call` 块？这样做对审计和重建分别有什么好处？
+3. 在 `Session.append()` 中，如果先把事件推送给 `this.listeners`，再执行 `this.log.push(event)`，会出现什么竞态或状态不一致？
 
 ---
 
@@ -278,8 +297,8 @@ for (const msg of session.deriveMessages()) {
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 拓展实验与下一步
 
-1. **为什么现代 Agent 评测（Evals）离不开事件溯源？** 2026 年做高质量 Agent 开发，不再靠“肉眼聊两句觉得挺聪明”，而是靠 **Trace Replay（轨迹回放）**：把真实线上报错的 `session.v1.jsonl` 拖回本地，在完全相同的历史前缀下重跑新提示词或新模型，精准量化回归指标！
-2. **动手挑战**：试着给 `Session.append()` 增加一个可选校验：如果 `event.data` 里包含 `Date`、函数或 `Symbol` 时直接抛错拒绝（提示：参考递归 `isLosslessJson(value)` 检查，这正是 `dsh` 真实采用的运行时校验策略！）。
-3. **下一讲预告**：**[2.2 一条日志，两张视图：`SurfaceOp` 无损遮蔽与 `deriveMessages()` 纯函数投影](/stages/stage-02/02-surface-vs-transcript)**！
+1. **Trace Replay（轨迹回放）与 Agent 评测**：线上排查问题不再靠口述复现。把报错会话的 `session.v1.jsonl` 拉回本地，在完全相同的历史前缀下重跑新提示词或新模型，才能对回归改动做定量比较。
+2. **动手挑战**：试着给 `Session.append()` 加一个前置校验：当 `event.data` 里出现 `Date`、函数或 `Symbol` 时直接抛错拒绝（参考递归 `isJsonValue(value)`），而不是交给 `JSON.stringify` 悄悄丢字段。
+3. **下一讲**：[2.2 一条日志，两张视图：`SurfaceOp` 无损遮蔽与 `deriveMessages()` 纯函数投影](/stages/stage-02/02-surface-vs-transcript)。

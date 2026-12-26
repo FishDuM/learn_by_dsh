@@ -1,43 +1,39 @@
 # 5.2 异步收件箱状态机：`followup`、`steer` 与 `inject` 三种投递语义
 
-> **本讲目标**：彻底告别“Agent 跑着跑着就锁死界面、用户想插句话改方向只能干瞪眼或暴力强杀”的糟糕体验！读完本讲，你将掌握 `deepseek-harness` 精妙的 **双队列异步收件箱（`nextTurn` + `nextStep`）**、`followup` / `steer` / `inject` 三种正交语义、单驱动协程收敛机制（`wake()` + `drainLoop()`），以及 `whenIdle()` 的真实契约边界。
+> **本讲目标**：把 Agent 从阻塞式 `run(input)` 升级成单消费者 Actor。读完本讲，你会掌握双队列异步收件箱（`nextTurn` + `nextStep`）、`followup` / `steer` / `inject` 的队列与唤醒规则、单驱动协程收敛（`wake()` + `drainLoop()` + `whenIdle()`），以及 `deepseek-harness` 中 `agent/inbox/spliced` 与 `agent/inbox/claimed` 的精确时序。
 >
 > **配套实验**：`pnpm stage5:ex2`
 
 ---
 
-## 1. 为什么 `agent.run(input)` 同步请求函数注定不够用？
+## 1. 一个真实的并发与丢失消息故障
 
-几乎所有入门教程都把 Agent 接口写成这样：
+如果你把 Agent 接口写成 `const reply = await agent.run(prompt)`，在单人演示里一切正常。一进真实应用，很快就会撞上两类典型事故：
 
-```ts
-// ❌ 阻塞式玩具接口：一次只收一条输入，运行期间彻底失聪！
-const answer = await agent.run("帮我重构 auth 模块")
-```
+1. **并发写坏会话日志**：用户刚发了“总结 README”，两秒后又补发一句“顺便翻成英文”。如果前端把两次请求直接并发推进 `run()`，两个协程会同时往同一个 `Session` 里写 `step/start` 和 `assistant/message`，工具配对顺序立刻乱套。
+2. **遗漏唤醒（Lost Wakeup）**：更难查的是收尾竞态——Turn 1 正在 `finally` 里把 `driverPromise` 置空、准备切回 `idle` 的那一微秒，外部刚好投递了一条新消息。如果 `wake()` 只检查 `if (this.driverPromise) return`，这条消息就会安静地躺在队列里，直到下次有人再发消息才被顺带拖出来。
 
-一旦真实用起来，你立刻会遇到 4 个尴尬场景：
-1. **用户急着纠偏**：Agent 正在跑第 2 步扫描全仓库，你突然想起“哎呀，别扫 `legacy/` 目录！”。在阻塞接口下，你只能按 `Ctrl+C` 把前面 30 秒的工作全砸了重来！
-2. **后台插件想喂信息**：文件监听插件发现用户刚刚在 VS Code 里手动改了 `math.ts`，想悄悄告诉 Agent 一声“文件已更新”——但如果此时 Agent 正在空闲发呆，**你绝不希望它半夜自己醒过来烧 Token 乱回一句“收到！”**
-3. **连续发多条任务**：用户连发了两条问题：“先查 A” 和 “再查 B”。如果直接并发启动两个 `run()` 协程，它们会同时读写同一个 `Session`，把工具配对顺序搅成一锅粥！
-4. **子代理异步回报**：后台子代理干完调研任务，需要把报告安全投递进父代理收件箱，等父代理当前这步工具跑完后立刻看到！
+此外还有两个产品层面的基本需求：
+- 用户在工具执行中途想补一句“别扫 `legacy/` 目录”，不应该被迫 `Ctrl+C` 砸掉前面 30 秒的工作；
+- 文件监听插件在空闲时想通报“用户刚改了 `math.ts`”，不应该把空闲的 Agent 吵醒去白烧一轮 Token。
 
-**`deepseek-harness` 的答案非常优雅：把 Agent 设计成一个单消费者 Actor（单驱动器 + 双队列收件箱）！**
+要同时解决这四件事，最稳妥的模型是单消费者 Actor：**任意时刻只有一个驱动协程读取收件箱并写 `Session`，外部所有入口只负责往队列投递消息。**
 
 ![阶段 5：Inbox 双队列异步状态机与 KV-Cache 友好 Context 布局](/images/stage5-inbox-and-kvcache.svg)
 
 ---
 
-## 2. 拆解三种投递语义：`followup` vs `steer` vs `inject`
+## 2. 三种投递语义：`followup`、`steer` 与 `inject`
 
-请用一张表把这三个方法的 **队列归属** 与 **唤醒策略** 彻底刻进脑海：
+这三个方法在队列归属和唤醒策略上是正交的：
 
-| 方法 | 进入哪个队列 | 是否唤醒空闲 Agent (`wakeup`) | `source` 标记 | 典型业务场景 |
+| 方法 | 目标队列 | 是否唤醒空闲 Agent (`wakeup`) | `source` 标记 | 典型业务场景 |
 | :--- | :--- | :---: | :--- | :--- |
-| **`followup(text)`** | **`nextTurn`**（下一轮队尾） | ✅ **是** | `'user'` | 普通人类提问：每轮 Turn 开始时**严格只领 1 条**，保证多轮对话有序推进 |
-| **`steer(text)`** | **`nextStep`**（下一步队尾） | ✅ **是** | `'steer'` | **中途引导纠偏**：运行中不打断当前工具，在**紧邻的下一个 Step 边界**立刻插队生效！空闲时则直接开启新轮次 |
-| **`inject(text)`** | **`nextStep`**（下一步队尾） | ❌ **否（静默）** | `'context'` / `'subagent-result'` | 后台静默上下文（文件变更通知、定时提醒、子代理回报）：等待下次自然唤醒时**顺便整批带入**，绝不白烧 Token！ |
+| `followup(text)` | `nextTurn`（下一轮队尾） | 是 | `'user'` | 普通人类提问：每轮 Turn 开始时只领 1 条，保持多轮边界清晰 |
+| `steer(text)` | `nextStep`（下一步队尾） | 是 | `'steer'` | 中途引导纠偏：运行中不打断当前工具，在紧邻的下一个 Step 边界插队生效 |
+| `inject(text)` | `nextStep`（下一步队尾） | 否（静默） | `'context'` / `'subagent-result'` | 后台静默上下文（文件变更、子代理回报、质检反馈）：等下次自然唤醒时整批带入 |
 
-**请仔细观察 `AgentInbox` 的代码——只有 30 行，却极其精密！**
+`AgentInbox` 的核心实现不到 30 行：
 
 ```ts
 /** 双队列异步收件箱：区分“下一轮排队消息”与“下一步插队消息” */
@@ -58,7 +54,7 @@ class AgentInbox {
     if (this.nextStep.length > 0) {
       batch.push(...this.nextStep.splice(0))
     }
-    // 2. 再从 nextTurn 队首仅领取 1 条普通排队消息，保证多轮任务边界清晰！
+    // 2. 再从 nextTurn 队首仅领取 1 条普通排队消息，保证多轮任务边界清晰
     if (this.nextTurn.length > 0) {
       batch.push(this.nextTurn.shift()!)
     }
@@ -79,20 +75,17 @@ class AgentInbox {
 }
 ```
 
-### 为什么 `claimForTurnStart()` 从 `nextTurn` **只领 1 条**，却把 `nextStep` **整批领走**？
+### 为什么 `nextTurn` 只领 1 条，`nextStep` 却整批领走？
 
-设想用户连续快速发了两条 `followup`：
-- 消息 1：`"先帮我总结 README"`
-- 消息 2：`"然后帮我翻译成英文"`
+假设用户连续发了两条 `followup`：“先总结 README” 和 “再翻译成英文”。如果一次性把两条都塞进第 1 轮，模型经常漏掉第二项或把两件事混在一起回答；每次 `shift()` 一条，两条任务就各自拥有独立的 `turn/start ... turn/end` 边界。
 
-如果把两条 `nextTurn` 一次性全塞进第 1 轮，模型容易漏掉或把两件事混在一起；每轮严格 `shift()` **1 条** `nextTurn`，就能让两条任务像排队的乘客一样各自拥有独立的 `turn/start ... turn/end` 边界！
-而 `nextStep` 里放的是“文件变了”“目录更新了”“用户刚刚插话补充说只查 `stages/`”这类即时上下文，**整批一起在最近一步送给模型**，才能让模型拥有最完整的当前世界视图！
+相反，`nextStep` 里装的是“文件变了”“目录切了”“用户补充说只查 `stages/`”这类即时上下文。把它们整批取走送进最近一步，才能让模型拿到完整的当前状态，代价只是多几条轻量 `user/message`。
 
 ---
 
-## 3. 单驱动协程与唤醒收敛：`wake()` + `drainLoop()` + `whenIdle()`
+## 3. 单驱动协程收敛：`wake()`、`drainLoop()` 与 `whenIdle()`
 
-在异步编程里，最可怕的并发 Bug 就是“两个 `drainLoop()` 同时跑起来了”！看看 `MiniAgent` 如何用仅仅 15 行代码做到 100% 并发安全：
+防止并发驱动和遗漏唤醒的关键，在于 `driverPromise` 的收尾检查与 `whenIdle()` 的循环等待：
 
 ```ts
 /** 幂等唤醒单驱动协程：任意时刻最多只有一个 drainLoop() 在运行 */
@@ -102,7 +95,7 @@ wake(): void {
   this.driverPromise = this.drainLoop().finally(() => {
     this.driverPromise = null
     this.setStatus('idle')
-    // 关键边界防护：若收尾瞬间又有新消息进来，自动再唤醒一次，杜绝“遗漏唤醒”！
+    // 若收尾瞬间又有新消息进来，自动再唤醒一次，避免遗漏唤醒
     if (!this._disposed && this.inbox.hasPending()) {
       this.wake()
     }
@@ -117,58 +110,51 @@ async whenIdle(): Promise<void> {
 }
 ```
 
-### 留意 `whenIdle()` 为什么用了 `while (this.driverPromise)` 而不是 `if`！
-
-设想这个时间线：
-1. 调用方正在 `await agent.whenIdle()` 等待 Turn 1 结束；
-2. 就在 Turn 1 的 `finally` 刚把 `driverPromise` 清空、重新唤醒 Turn 2 的那一微秒，Turn 1 的 Promise 刚好 resolve 了；
-3. 如果只用 `if`，`whenIdle()` 会**过早返回**——此时 Agent 其实已经切入 Turn 2 `running` 状态了！
-4. 用 **`while (this.driverPromise)`**：醒来后重新检查是否还有接班的新驱动器在跑，确保 `whenIdle()` 返回的那一刻，Agent **真正处于完全静止的 `idle` 状态！**
+留意 `whenIdle()` 里的 `while (this.driverPromise)`。如果改成 `if`，当 Turn 1 结束、Turn 2 在 `finally` 中刚好接班的那个微秒，`await` 返回后调用方就会误以为 Agent 已经静止，但实际上 `agent.status` 已经再次变成 `running` 了。用 `while` 重检，才能保证 `whenIdle()` 返回时队列和驱动器都确实停了下来。
 
 ---
 
-## 4. 反面踩坑对比：为什么 `followup()` 不直接返回一个 `Promise<string>`？
+## 4. 为什么 `followup()` 不直接返回 `Promise<string>`？
 
-```ts
-// ❌ 很多初学者问：“为什么不让 const reply = await agent.followup('你好') 直接返回答案？”
-```
+不少开发者刚接触时会想让 `const reply = await agent.followup('你好')` 直接返回最终文本。`deepseek-harness` 刻意没有这么设计，原因很务实：
 
-这是 `deepseek-harness` 刻意做出的**重要架构取舍**（见 `docs/subsystems/core.zh.md#the-agent-handle`）：
-1. 一次 `followup` 可能在排到它之前就被用户 `cancel()` 清空了；
-2. 它运行过程中可能被另一条 `steer()` 动态改变了方向，甚至触发 `agent/turn-stopping` 额外续跑 3 步；
-3. 如果把 `followup()` 绑死在单个返回字符串上，CLI、Web UI、SDK 三种载体就会被迫各自维护一套不一致的取消与流式监听。
+1. 一条排队的 `followup` 可能在轮到它之前就被 `cancel()` 清空了；
+2. 执行中途可能被 `steer()` 改向，甚至因为 `agent/turn-stopping` 多续跑好几步，单次请求的“最终答案”边界会不断变化；
+3. 如果把 `followup()` 绑死在返回 Promise 上，CLI、Web UI、SDK 三种载体就会被迫各自维护一套不一致的取消和流式订阅语义。
 
-因此，`followup()` 的职责极其纯粹——**投递消息并唤醒驱动器**；所有的实时输出与持久事实，统一通过 `agent/assistant-stream`、`agent/status` 与 `session/event` 观察！
+因此，投递入口只负责入队和唤醒；实时增量通过 `agent/assistant-stream` 观察，持久结果统一从 `session/event` 读取。
 
 ---
 
-## 5. 对照 `deepseek-harness` 官方源码
+## 5. 收件箱事件协议与拒绝语义
 
-打开 `reference/deepseek-harness/packages/core/agent/src/types.ts` 与 `packages/core/agent-loop/src/inbox.ts`：
-- 官方统一的底层入口就是 `agent.send(message, target: 'next-turn' | 'next-step', wakeup: boolean)`，而 `followup`、`steer`、`inject` 只是它的三个语义别名！
-- 官方甚至把每次收件箱变化都持久化成 `agent/inbox/spliced` 事件并配合标准投影——这意味着**哪怕进程重启，你排队还没来得及跑的 `followup` 消息也不会丢失！**
-- 如果某轮在 `step/start` 之前就因故障中断且保留了队列，官方 `inbox` 还会把刚刚领取的那批消息**原样放回队首**等待下次唤醒。
+为了方便前端队列视图和持久化投影实时同步，完整 `dsh` 收件箱模型还会把队列变更事件化：
+
+1. **投递阶段的两个事件**：调用 `followup(content)` 入队时，Agent 会依次发布 `agent/inbox/spliced` 与 `agent/inbox/inserted { message }`，让前端队列视图和持久化投影可以实时同步待办列表。
+2. **认领阶段的纯删除与逐条认领**：驱动器被唤醒、`agent/status` 切到 `running` 并写入 `turn/start` 之后，会原子地认领待处理的 `next-step` 输入外加最多 1 条排队 prompt。此时先发布一次纯删除的 `agent/inbox/spliced`，再对每条被领走的消息发布 `agent/inbox/claimed { message, turn }`。
+3. **步骤被拒绝后的队列语义**：如果提议的步骤被 `agent/pre-step` 拒绝、首批次变空，或 `pre-step` 失败，**已经被认领的这批消息保持从收件箱移除状态，当前已打开的轮次不消耗任何步骤并直接结束**。这避免了同一条触发策略拒绝的坏消息在驱动循环里反复自旋。
+4. **独立于生命周期的投影**：`inbox` 投影记录队列和为尚未开启的步骤领取的消息，即使 Agent 还在处理或刚切换状态，外部 UI 也能通过 `getProjections()` 一致地读取队列视图。
 
 ---
 
 ## 6. 动手实验与思考题
 
-运行本讲实验脚本，亲眼观察 `inject` 后状态仍是 `idle`、`followup` 后切为 `running`、以及工具运行中途发来的 `steer` 如何在 Step 2 精准抵达模型视野！
+运行本讲实验脚本，观察 `inject` 后状态仍为 `idle`、`followup` 后切为 `running`，以及工具运行期间发来的 `steer` 如何在 Step 2 进入模型视野：
 
 ```bash
 pnpm stage5:ex2
 ```
 
 **思考题：**
-1. 如果一个 Agent 正处于 `idle` 状态，你先调用 2 次 `agent.inject(...)`，然后调用 1 次 `agent.followup('开始吧')`，在 Step 1 模型会同时看到几条 `user` 消息？顺序是什么？
-2. 如果你不想等 `slow_step` 工具跑完，而是想**立刻**让 `steer` 生效，应该怎么做？（提示：配合 `cancel('resteer', { keepInbox: true })`——保留收件箱只打断当前步骤！）
-3. 为什么 `inject` 的 `source` 标记要与 `'user'` 区分开？这对人类前端 UI 渲染和调试回放有什么好处？
+1. 如果一个 Agent 正处于 `idle` 状态，你先调用 2 次 `agent.inject(...)`，再调用 1 次 `agent.followup('开始吧')`，在 Step 1 模型会同时看到几条 `user` 消息？顺序是什么？
+2. 如果你不想等 `slow_step` 工具跑完，而是想立刻让 `steer` 生效，应该配合哪个参数调用 `cancel()`？
+3. 如果 `agent/pre-step` 拒绝了本轮刚认领的这批消息，为什么选择让它们“保持移除、零步骤关闭轮次”而不是自动塞回 `nextTurn` 队首重试？
 
 ---
 
 ## 7. 源码附录说明
 
-下方自动同步块嵌入了完整的 `stages/stage-05-agent-loop/examples/02-inbox-followup-steer-inject.ts` 实验脚本，零省略可直接跟着敲运行。
+下方自动同步块嵌入了完整的 `stages/stage-05-agent-loop/examples/02-inbox-followup-steer-inject.ts` 实验脚本。
 
 <!-- BEGIN FULL-SOURCE:stage5-ex2 -->
 

@@ -1,6 +1,6 @@
 # 3.5 阶段 3 大作业实战：从零构建『Mini LLM Gateway 本地多模型 AI 网关与观测台』
 
-> **项目定位**：这是你的**第四个完整独立工程项目**——一座**零第三方 SDK 依赖、完全兼容 OpenAI SSE 协议、自带退避重试、三态熔断器、主备自动 Failover、预算硬护栏与暗黑主题实时 Web 观测台**的本地多模型 AI 网关！
+> **项目定位**：这是本课程的第四个独立工程项目——一座零第三方 SDK 依赖、兼容 OpenAI SSE 协议、自带退避重试、三态熔断器、主备自动 Failover、预算硬护栏和实时 Web 观测台的本地多模型 AI 网关。
 >
 > **参考实现目录**：`stages/stage-03-llm-streaming/capstone/`
 > **一键体验**：`pnpm stage3:capstone`（全链路演示） | `pnpm stage3:server`（启动常驻网关与观测台）
@@ -9,60 +9,88 @@
 
 ## 1. 产品需求规格与系统架构
 
-我们把阶段 1 的 `MiniCordis` 微内核与阶段 3 的全部弹性组件组装成一座真正可被 `curl`、OpenAI SDK、`dsh-chat-cli` 或任何 Agent 框架直接接入的本地网关：
+只要仓库里同时跑着三个以上的 Agent、命令行工具或脚本，把模型 API Key 散落在十几个 `.env` 里直连上游就会变得很难维护。收口到本地统一网关后，鉴权、主备切换、预算熔断和延迟观测都只在一处生效。
+
+本大作业把阶段 1 的 `MiniCordis` 微内核与阶段 3 的全部组件组装成一座可直接被 `curl`、OpenAI SDK、`dsh-chat-cli` 或任何 Agent 框架接入的服务：
 
 | 模块 | 文件 | 职责 | 对应章节 |
 | :--- | :--- | :--- | :---: |
-| **流式运行时** | `llm-runtime.ts` | `StreamChunk` 协议、`assembleStream` 状态机、`LlmRuntime`（`ctx.llm`）、`createLlmRetryPlugin`、`MockLlmAdapter`、`OpenAICompatibleAdapter` | 3.1 / 3.2 |
-| **熔断与切备** | `circuit-breaker.ts` | `ProviderCircuitBreaker` 三态机（`CLOSED`/`OPEN`/`HALF_OPEN`）+ `createFailoverCircuitBreakerPlugin` 主备路由切换 | 3.3 |
-| **计量与预算** | `quota-meter.ts` | `QuotaMeterService` 统计 TTFT/总耗时/Token/美元费用 + `createQuotaMeterPlugin` 超预算短路护栏 | 3.4 |
-| **HTTP 网关与 UI** | `gateway-server.ts` | `POST /v1/chat/completions`（OpenAI SSE）、`GET /api/metrics`（JSON 指标）、`GET /`（实时 Web 观测台） | 3.5 |
-| **端到端演示** | `demo.ts` | 验证重试 → 熔断 OPEN → 秒切备路由 → 真实本地 HTTP SSE 请求闭环 | 3.5 |
-| **验收测试** | `llm-runtime.test.ts` | 6 组 Vitest 测试（含三态机断言、预算超限拦截与真实 HTTP SSE 端到端拼包验证！） | 质量门禁 |
+| 流式运行时 | `llm-runtime.ts` | `StreamChunk` 协议、`assembleStream` 状态机、`LlmRuntime`（`ctx.llm`）、`createLlmRetryPlugin`、`MockLlmAdapter`、`OpenAICompatibleAdapter` | 3.1 / 3.2 |
+| 熔断与切备 | `circuit-breaker.ts` | `ProviderCircuitBreaker` 三态机（`CLOSED`/`OPEN`/`HALF_OPEN`）+ `createFailoverCircuitBreakerPlugin` 主备路由切换 | 3.3 |
+| 计量与预算 | `quota-meter.ts` | `QuotaMeterService` 统计 TTFT/总耗时/Token/美元费用 + `createQuotaMeterPlugin` 超预算短路护栏 | 3.4 |
+| HTTP 网关与 UI | `gateway-server.ts` | `POST /v1/chat/completions`（OpenAI SSE）、`GET /api/metrics`（JSON 指标）、`GET /`（实时 Web 观测台） | 3.5 |
+| 端到端演示 | `demo.ts` | 验证重试 → 熔断 OPEN → 秒切备路由 → 真实本地 HTTP SSE 请求闭环 | 3.5 |
+| 验收测试 | `llm-runtime.test.ts` | 6 组 Vitest 测试（含三态机断言、预算超限拦截与真实 HTTP SSE 端到端拼包验证） | 质量门禁 |
 
 ![阶段 3：Mini LLM Gateway —— 熔断器、Failover 故障转移与实时观测台](/images/stage3-gateway-failover.svg)
 
-### 为什么任何团队早晚都要有一座自己的 LLM Gateway？
+### 本阶段网关定位与后续阶段衔接
 
-因为一旦项目里同时存在 3 个以上的 Agent、命令行工具或微服务，把 API Key 散落在 10 个 `.env` 里直连厂商将是一场灾难。收口到本地/统一网关后，你免费获得：
-1. **统一鉴权与密钥收口**：客户端只需连 `http://127.0.0.1:4320/v1`，真实 Key 只留在网关一处；
-2. **全局高可用与成本底线**：主供应商挂了秒切备路由，预算超限统一熔断，不再怕单个脚本死循环烧爆信用卡；
-3. **集中实时可观测性**：打开浏览器 `GET /`，所有模型的延迟、错误码、熔断器红绿灯与累计账单尽收眼底！
+本大作业完整跑通了多路由调度、流式组装、异常收敛和预算护栏这几条核心链路，后续阶段会在此基础上继续向外延展：
+
+1. **消息与内容块扩展**：当前网关聚焦 `text`、`reasoning` 和 `tool-call`；`image`、`file` 附件投影以及 `tool-addition` / `tool-removal` 增量声明将在后续章节按需接入（附件管线详见 [阶段 10.3](/stages/stage-10/03-lsp-diagnostics-and-attachments)）。同时 `MessageSource.kind`（谁产生）与语义 `ContextForm`（`instructions` / `catalog` / `snapshot` 等）会继续保持两条正交轴。
+2. **回放状态隔离与 DeepSeek 协议扩展**：`AssistantProviderMetadata.replayState` 的单实例归属隔离，以及 `x-deepseek-harness-*` 标头、`dsh_plugin_packages`、`dsh_session_log` 两阶段水位线事务，将在 [阶段 9.4](/stages/stage-09/04-deepseek-wire-extensions-and-replay) 完整实现。
 
 ---
 
-## 2. 分 6 步从零实现复盘
+## 2. 渐进式手敲三里程碑（V1 → V2 → V3）
+
+如果你打算从空白目录亲手敲完本阶段项目，建议按三个里程碑由浅入深推进，每完成一关就跑一次红绿测试：
+
+| 里程碑 | 目标与关键文件 | 核心通过标准 |
+| :--- | :--- | :--- |
+| **V1 最小核心** | 实现 `StreamChunk` 联合、`assembleStream()` 与基础 `LlmRuntime`（`llm-runtime.ts`） | 能把交错的 `reasoning` / `text` / `tool-call` delta 正确拼装成有序 `ContentBlock[]`，并支持 `MockLlmAdapter` 离线回放 |
+| **V2 核心不变量** | 补全异常收敛（绝不裸抛）、中断前缀保全（丢弃残缺 `tool-call`）、首帧前退避重试与三态熔断器（`circuit-breaker.ts`） | 缺少适配器收敛为 `NO_ADAPTER`；流中断时保留文本前缀且不残留残缺工具调用；`CLOSED → OPEN → HALF_OPEN → CLOSED` 状态转换可通过注入 `now` 在 1ms 内验证 |
+| **V3 完整实现** | 接入 `QuotaMeterService`（`prepend: true` 超预算短路）与 `gateway-server.ts`（OpenAI SSE + `/api/metrics` + Web 观测台） | `curl` 流式请求以 `data: [DONE]` 收尾；超预算请求被标记 `retryable: false` 拦截；观测台能实时显示 TTFT、Token 与熔断状态灯 |
+
+**`starter/` 红绿测试实操命令**：
+
+```bash
+# 运行本阶段 starter 脚手架红绿测试，按 V1 -> V2 -> V3 逐个把红灯变绿
+pnpm test:starter stages/stage-03-llm-streaming/starter
+
+# 全部手写完成后，再与 capstone 参考实现对照跑全量验收测试
+pnpm test stages/stage-03-llm-streaming
+```
+
+---
+
+## 3. 分 6 步从零实现复盘
 
 ### Step 1：筑好协议与运行时底座（`llm-runtime.ts`）
 
-确认所有异常都收敛进 `finish.reason = { kind: 'error' | 'aborted', failure }`，且 `LlmRuntime.stream()` 同步通过 `ctx.waterfall('llm/stream', ...)` 返回惰性 `AsyncIterable<StreamChunk>`。
+先确保所有异常都收敛进 `finish.reason = { kind: 'error' | 'aborted', failure }`，并且 `LlmRuntime.stream()` 同步通过 `ctx.waterfall('llm/stream', ...)` 返回惰性 `AsyncIterable<StreamChunk>`。不要把 `stream()` 写成 `async` 函数，否则会破坏中间件的惰性包裹。
 
 ### Step 2：实现三态熔断与路由切备中间件（`circuit-breaker.ts`）
 
-设计要点：
-- 允许外部通过 `canAttempt(now)` 注入时间戳，让单测 1ms 精确覆盖全部状态转换；
+关键设计点：
+
+- 允许外部通过 `canAttempt(now)` 注入时间戳，让单元测试在 1 毫秒内确定性覆盖全部状态转换；
 - `FailoverCircuitBreakerService` 维护主备路由表 `routes`；
-- 只有 `emittedVisible === false` 时出错才安全切到下一个候选路由，防止前端看到拼接错乱的半截文本。
+- 只有 `emittedVisible === false` 时出错才安全切到下一个候选路由，防止下游看到两段拼接错乱的文本。
 
 ### Step 3：实现计量与预算硬护栏（`quota-meter.ts`）
 
 使用 `{ prepend: true }` 把它放在整条 waterfall 的最外层：
+
 - 请求进来先看 `isBudgetExceeded()`，超限立刻返回 `retryable: false` 的终止错误，阻止内层继续重试或切换；
-- 正常请求流过时记录第 1 个可见 delta 的 `ttftMs`、捕获 `usage` 算费并写入固定容量环形缓冲区 `recent`。
+- 正常请求流过时记录第一个可见 delta 的 `ttftMs`、捕获 `usage` 算费并写入固定容量的环形缓冲区 `recent`。
 
 ### Step 4：用原生 `node:http` 打造 OpenAI 兼容网关与观测台（`gateway-server.ts`）
 
-三个端点极其干净：
+三个端点职责清晰：
+
 1. **`POST /v1/chat/completions`**：读取 JSON body，将消息转换成内部 `Message[]`，调用 `llm.stream()` 并逐块按标准 `data: {"choices":[{"delta":{...}}]}\n\n` SSE 格式写出，末尾写 `data: [DONE]\n\n`；
 2. **`GET /api/metrics`**：返回 `{ quota, breakers }` 实时快照 JSON；
-3. **`GET /`**：由纯函数 `renderGatewayDashboardHtml()` 渲染暗黑观测台页面，带绿/红/黄三色熔断状态灯与最近请求明细表（记得做好 HTML 转义 `esc()` 防 XSS！）。
+3. **`GET /`**：由纯函数 `renderGatewayDashboardHtml()` 渲染暗黑观测台页面，带绿/红/黄三色熔断状态灯与最近请求明细表（记得用 `esc()` 做 HTML 转义防止 XSS）。
 
 ### Step 5：用 `demo.ts` 跑通完整故障演练
 
 `demo.ts` 注册了一个永远报 503 的故障 `primary` 适配器，连续发起 3 次请求：
-- 前 2 次触发 `primary` 失败 → 自动 Failover 到 `backup` 成功 → 熔断器正式跳闸 **`OPEN`**；
-- 第 3 次请求直接打印 `⛔ [Breaker] 跳过 primary (OPEN)`，零等待直连 `backup`！
-- 随后在临时随机端口（`listen(0)`）真正启动 HTTP 网关，发起真实的 `fetch` SSE 请求验证协议兼容，最后优雅 `await app.dispose()` 关闭！
+
+- 前 2 次触发 `primary` 失败 → 自动 Failover 到 `backup` 成功 → 熔断器跳闸进入 `OPEN`；
+- 第 3 次请求直接跳过 `primary (OPEN)`，零等待直连 `backup`；
+- 随后在临时随机端口（`listen(0)`）启动 HTTP 网关，发起真实的 `fetch` SSE 请求验证协议兼容，最后调用 `await app.dispose()` 清理资源。
 
 ### Step 6：运行验收演示、常驻网关与 `curl` 实测
 
@@ -77,7 +105,7 @@ pnpm test stages/stage-03-llm-streaming
 pnpm stage3:server
 ```
 
-在另一个终端里，直接用 `curl` 向你的本地网关发一次 OpenAI 兼容流式请求！
+在另一个终端里，直接用 `curl` 向本地网关发一次 OpenAI 兼容流式请求：
 
 ```bash
 curl -N http://127.0.0.1:4320/v1/chat/completions \
@@ -85,35 +113,41 @@ curl -N http://127.0.0.1:4320/v1/chat/completions \
   -d '{"model":"deepseek-chat","stream":true,"messages":[{"role":"user","content":"测试我的本地网关"}]}'
 ```
 
-然后打开浏览器访问 `http://127.0.0.1:4320/`，刷新页面就能看到刚才那笔 `curl` 请求的 `TTFT`、`In/Out Token`、估算费用和熔断器状态灯！
+打开浏览器访问 `http://127.0.0.1:4320/`，刷新页面即可看到刚才那笔 `curl` 请求的 `TTFT`、`In/Out Token`、估算费用和熔断器状态灯。
 
 ---
 
-## 3. 验收自检清单
+## 4. 验收自检清单
 
-- [ ] `pnpm stage3:ex1` ～ `pnpm stage3:ex4` 全部跑通并理解设计细节
-- [ ] `pnpm stage3:capstone` 清晰打印重试、Failover、`OPEN` 跳过主路由以及真实 SSE 响应帧
+- [ ] `pnpm stage3:ex1` ～ `pnpm stage3:ex4` 全部跑通并理解各模块边界
+- [ ] `pnpm stage3:capstone` 打印重试、Failover、`OPEN` 跳过主路由以及真实 SSE 响应帧
 - [ ] `pnpm test stages/stage-03-llm-streaming` 显示 `6 passed (6)`
 - [ ] 启动 `pnpm stage3:server` 后，`curl` 能收到完整 SSE 流且最终以 `data: [DONE]` 收尾
 - [ ] 浏览器打开 `http://127.0.0.1:4320/` 可看到刚刚请求的指标明细与熔断器状态灯
 
 ---
 
-## 4. 常见排雷指南
+## 5. 常见排雷指南
 
 | 现象 | 原因 | 解决方法 |
 | :--- | :--- | :--- |
 | `pnpm stage3:server` 端口冲突 | `4320` 端口已被占用 | 使用 `PORT=4321 pnpm stage3:server` 切换端口 |
-| 测试中直接断言完整词 `backup` 失败 | SSE 是逐小块流式吐出的，`"backup"` 可能被切成 `"back"` + `"up"` | 消费端必须先拼接全部 `delta.content` 再做完整语义断言（正如单测里示范的那样！） |
+| 测试中直接断言完整词 `backup` 失败 | SSE 是逐小块流式吐出的，`"backup"` 可能被切成 `"back"` + `"up"` | 消费端必须先拼接全部 `delta.content` 再做完整语义断言 |
 | 配置真实 DeepSeek 后没走 DeepSeek | `defaultProvider` 未切到 `deepseek` 或未传 `DEEPSEEK_API_KEY` | 启动时传 `DEEPSEEK_API_KEY=sk-xxx pnpm stage3:server` |
 
 ---
 
-## 5. 进阶拓展挑战（把网关升级到企业级！）
+## 6. 进阶拓展挑战
 
-1. **拓展 A：把阶段 0 的 `dsh-chat-cli` 直接指向你的本地网关！** 执行 `DEEPSEEK_BASE_URL=http://127.0.0.1:4320/v1 DEEPSEEK_API_KEY=local pnpm stage0:cli`，感受“自己写的客户端”连上“自己写的网关”的双重成就感！
-2. **拓展 B：增加基于 `POST` 请求体的响应缓存插件**：对于完全相同的 `(model, temperature: 0, messages)` 请求直接命中内存 LRU 缓存秒回 SSE（测试压测神器！）。
-3. **拓展 C：透传 `tools` 与 `tool_calls` SSE 帧**：目前 `gateway-server.ts` 已经支持 `text-delta` 与 `reasoning-delta`，试着把 `tool-call-delta` 也按 OpenAI SSE 格式完整透传，让网关也能无缝代理完整 Agent 循环！
+1. **拓展 A：把阶段 0 的 `dsh-chat-cli` 直接指向本地网关**：执行 `DEEPSEEK_BASE_URL=http://127.0.0.1:4320/v1 DEEPSEEK_API_KEY=local pnpm stage0:cli`，验证客户端和网关的协议兼容性。
+2. **拓展 B：增加基于 `POST` 请求体的响应缓存插件**：对于完全相同的 `(model, temperature: 0, messages)` 请求直接命中内存 LRU 缓存秒回 SSE，适合本地压测和回归调试。
+3. **拓展 C：透传 `tools` 与 `tool_calls` SSE 帧**：目前 `gateway-server.ts` 已支持 `text-delta` 与 `reasoning-delta`，试着把 `tool-call-delta` 也按 OpenAI SSE 格式完整透传，让网关也能代理完整 Agent 循环。
+
+---
+
+## 7. 下一步启航
+
+至此，你的 `Mini LLM Gateway` 已经替上层屏蔽了多厂商流式协议差异、瞬时故障重试、熔断降级与取消清理——大模型终于可以稳定、体面地“说话”了。但只会说话还不够，一个真正的编程 Agent 还要能安全地读写文件、搜索代码、执行命令，同时绝不越界搞坏宿主机。下一站进入 **[阶段 4.1 工具 Schema 与输入校验](/stages/stage-04/01-tool-schema-and-validation)**，给这颗大脑装上一双带安全护栏的“手”。
 
 ---
 

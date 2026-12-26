@@ -1,38 +1,38 @@
 # 5.3 Turn 与 Step 双层状态机：完整拆解 ReAct 自主驱动循环
 
-> **本讲目标**：把前面 5 个阶段造好的所有核心积木——微内核、事件溯源、流式协议、工具流水线、提示词组装与收件箱——**第一次严丝合缝地拼进一个完整的 ReAct 自主驱动循环！** 读完本讲，你将能像看手掌纹路一样看懂一次完整 `Turn` 内部每个 `Step` 的精确事件时序与扩展钩子。
+> **本讲目标**：把前面 5 个阶段造好的模块——微内核、事件溯源、流式协议、工具流水线、提示词组装与收件箱——组装成一个完整的 ReAct 驱动循环。读完本讲，你会看懂一次 `Turn` 内部每个 `Step` 的精确事件时序、准入提交边界，以及 `ToolStep`、`prepareCall()`、`request/header` 等核心契约。
 >
 > **配套实验**：`pnpm stage5:ex3`
 
 ---
 
-## 1. 先分清两个最核心的术语：`Turn`（轮次） vs `Step`（步骤）
+## 1. 一个真实的半提交故障：请求还没发出去，用户消息却落盘了
 
-在阅读 `deepseek-harness` 或任何严肃的 Agent 架构文档时，这两个词高频出现，千万不要混为一谈：
+假设用户在你按 Enter 的 100 毫秒后就点击了“停止”。此时驱动器刚好走完 `agent/pre-step`，正在等待模型适配器的 `prepareCall()` 完成鉴权或路由解析。
 
-- **一个 `Step`（步骤）** = **1 次大模型请求** + **它所请求的那 1 批工具执行**（如果没有调工具，就只是 1 次模型回复）。
-- **一个 `Turn`（轮次）** = 响应一次唤醒输入所包含的 **0 个或多个连续 `Step`**！
-  - 为什么可以是 **0 个 `Step`**？因为如果 `agent/pre-step` 拦截钩子直接返回 `{ action: 'reject' }`（比如维护中或配额不足），循环会直接关闭一个不含任何 `step/start` 的空轮次！
-  - 为什么可以是 **4 个 `Step`**？比如用户说“修复 `math.ts` 的 Bug”：
-    - Step 1：调 `ws_list` 看目录；
-    - Step 2：调 `ws_read` 读源码；
-    - Step 3：调 `ws_edit` 修复 Bug；
-    - Step 4：不调工具了，输出最终修复总结 → **自然关闭 `turn/end`！**
+如果循环一过 `pre-step` 就急着把 `system/message` 和 `user/message` 写进 `Session`，紧接着 `prepareCall()` 被 `AbortSignal` 取消了，你的会话日志里就会凭空多出一对**根本没发出过请求的孤立系统消息和用户消息**。下一轮继续对话时，模型会看到一条“幽灵提问”，回放记录也会和实际调用次数对不上。
+
+把准入提交（admission）和异步准备阶段清晰切开，正是双层 `Turn` / `Step` 状态机设计的出发点。先分清这两个基本概念：
+
+- **一个 `Step`（步骤）** = 1 次模型请求（含其在开放步骤内的重试）+ 它请求的那 1 批工具执行。
+- **一个 `Turn`（轮次）** = 响应一次唤醒输入所包含的 0 个或多个连续 `Step`：
+  - 可以是 0 个 `Step`：当 `agent/pre-step` 返回 `{ action: 'reject' }` 或首批次为空时，轮次直接关闭，不消耗任何步骤。
+  - 可以是多个 `Step`：例如修复一个文件 Bug，Step 1 列目录、Step 2 读源码、Step 3 改代码、Step 4 不再调工具直接总结并关闭 `turn/end`。
 
 ![阶段 5：ReAct 智能体循环（Turn & Step 生命周期）](/images/stage5-agent-loop.svg)
 
 ---
 
-## 2. 逐站走完一次完整 `Turn` 的 10 个精确节点
+## 2. 完整时序拆解：从核心 `seq` 轨迹到同步准入边界
 
-打开 `stages/stage-05-agent-loop/capstone/agent-loop.ts` 中的 `runSingleTurn()`，对着真实的 `seq` 轨迹一步步看：
+先看 `stages/stage-05-agent-loop/capstone/agent-loop.ts` 中一次 `Turn` 的紧凑事件顺序：
 
 ```text
 seq=0  [turn/start]        开启轮次，原子领取初始输入（nextStep 整批 + 1 条 nextTurn）
   │
   ├─ 组装提示词 & 工具 Schema 快照（ctx.systemPrompt.assemble()）
   ├─ 触发 agent/pre-step waterfall
-  │    └─ 若 reject 或首步为空 -> 直接跳到 turn/end（零步骤关闭！）
+  │    └─ 若 reject 或首步为空 -> 直接跳到 turn/end（零步骤关闭）
   │
 seq=1  [step/start]        正式开启本步骤
 seq=2  [system/message]    仅首次、变更或压缩后写入
@@ -41,36 +41,60 @@ seq=3  [user/message]      写入本步认领的用户 / steer / inject 消息
   │
   ├─ 从 Session 纯函数派生不可变历史：session.deriveMessages()
   ├─ 调用 ctx.llm.stream() 流式请求，同步广播瞬态帧 agent/assistant-stream
-  ├─ 触发 agent/request-finish waterfall（支持 keep | retry 原地重试！）
+  ├─ 触发 agent/request-finish waterfall（支持 keep | retry 原地重试）
   │
-seq=4  [assistant/message] 结算模型回复（中途取消则带 interrupted: true）
+seq=4  [assistant/message] 结算模型回复（取消时保留可见前缀并带 interrupted: true）
   │
   ├─ 若含 tool-call：
 seq=5  [tool/call]         经由 ctx.tools.executeBatch() 执行整批（并行池+屏障+守卫）
 seq=6  [tool/result]       按模型原序提交工具结果（以及批次末尾的 additionalContexts）
-seq=7  [step/end]          关闭 Step 1，领取期间到达的 nextStep -> 回到循环头部开启 Step 2！
+seq=7  [step/end]          关闭 Step 1，领取期间到达的 nextStep -> 进入 Step 2
   │
   ├─ 若不含 tool-call：
 seq=10 [step/end]          关闭最终步骤
   ├─ 若 nextStep 非空 -> 继续下一步
-  ├─ 触发 serial 终局检查点：agent/turn-stopping（Goal 插件可在此 inject 续跑！）
-  └─ 若仍无待办 -> 跳出循环！
+  ├─ 触发 serial 终局检查点：agent/turn-stopping（Goal 插件可在此 inject 续跑）
+  └─ 若仍无待办 -> 跳出循环
   │
 seq=11 [turn/end]          记录结束原因（completed / cancelled / error），回归 idle
 ```
 
-### 仔细体会这个设计的 3 个“反直觉神来之笔”
+再看下面这张完整时序图，留意在 `step/start` 与 `llm/stream` 之间设立的那道**同步准入边界**：
 
-1. **为什么 `agent/pre-step` 必须放在 `step/start` 与写入 `user/message` 之前？**
-   - 这样压缩插件（`compaction`）可以在**本轮新消息入场前**腾出上下文空间，安全拦截插件也可以直接拒绝非法输入而不把脏消息留进模型历史里！
-2. **为什么每一步都要设置 `maxStepsPerTurn` 硬上限（默认 `12`）？**
-   - 万一模型因为提示词歧义陷入“读文件 → 报错 → 改参数 → 再读 → 再报错”的死循环，`maxStepsPerTurn` 就像保险丝一样果断跳闸以 `reason: 'error'` 结束轮次，防止把你的 API 余额烧光！
-3. **为什么 `agent/assistant-stream` 是进程本地瞬态事件，而不是写进 `Session` 日志的持久事件？**
-   - 一次生成可能吐出 2,000 个小 chunk；实时 UI 需要的是毫秒级瞬态推流帧（`start` / `chunk*` / `end`），而持久化回放只需要在结束时写入 **1 条结算事件**（`assistant/message` 或 `assistant/attempt`）！动静分离，既快又省存储！
+![阶段 5：Turn 与 Step 完整时序图（含 ToolStep 捕获、prepareCall 取消边界与结算分流）](/images/stage5-turn-step-sequence.svg)
+
+### 三个容易踩坑的设计取舍
+
+1. **为什么 `agent/pre-step` 必须在 `step/start` 与写入 `user/message` 之前？**
+   这样压缩插件可以在本轮新消息入场前腾出上下文空间，安全拦截插件也可以直接拒绝输入而不把脏消息留进模型历史。
+2. **为什么每一步都要设置 `maxStepsPerTurn` 上限（默认 `12`）？**
+   当模型陷入“读文件 → 报错 → 改参数 → 再读”的循环时，硬上限会以 `reason: 'error'` 熔断，避免持续消耗 Token。代价是极少数超长重构任务需要显式调大该参数或配合续跑机制。
+3. **为什么 `agent/assistant-stream` 是进程本地瞬态事件？**
+   一次生成可能吐出上千个小 chunk。实时 UI 需要毫秒级推流帧（`start` / `chunk*` / `end`），而持久化回放只需要结算时的一条事件（`assistant/message` 或 `assistant/attempt`）。两者分离后，既不阻塞推流也不会把 JSONL 日志撑爆。
 
 ---
 
-## 3. 看看 `AgentLoopService.create()` 的独立作用域魔法
+## 3. 生产级生命周期的四个关键时序细节
+
+在上面的核心骨架之上，完整 `dsh` 循环还落实了四个关键环节：
+
+### 3.1 `system-prompt/assemble` 前捕获 `ToolStep`
+驱动器在调用 `system-prompt/assemble` 之前，先快照 Session 的模型选择与该 Agent 根作用域的工具条目作为本步的 `ToolStep`。如果本步发生重试，这份 `ToolStep` 和渲染后的组装结果会被原样保留，重试期间发生的来源变化留到下一次组装再处理。
+
+### 3.2 `agent/request` 与 `prepareCall(config, signal)` 的异步取消边界
+记录 `step/start` 后，已弃用的 `agent/request` waterfall 允许在不改变 provider/model/reasoning-effort 的前提下微调控制参数；紧接着调用 `ctx.llm.prepareCall(config, signal)` 绑定适配器能力。
+**只要在这两个异步阶段中的任何一个发生取消，循环既不会提交 `system/message`，也不会提交 `user/message`。** 只有拿到 prepared call 能力后，才会进入同步准入阶段，依次完成：
+- `system/message` 逐节点有序协调（压缩后则清空增量并重建头节点）
+- 写入本次接纳的 `user/message`
+- 按需写入 `request/header`（`startsRequestSeries` 为真时记原因 `series`，若封装同时变化则记原因 `change` 并带 `startsSeries: true`）与 `request/context`
+- 从日志派生并冻结不可变请求对象，通过 `llm/stream` waterfall 发起流式调用
+
+### 3.3 `assistant/message` 紧凑带时间流 vs `assistant/attempt`
+- **`assistant/message`**：记录每一次**未被 `agent/request-finish` 重试**的成功提供方调用（包括返回空内容或以 `max-tokens` 结束的调用），并嵌入产生其组装内容的精确紧凑带时间 stream。空内容不会进入派生历史。
+- **`assistant/attempt`**：记录已到达 settlement 但没有产生 surface message 的失败、重试、取消或 stream-error 尝试。
+- 无论哪一种，都是在 `agent/assistant-stream` 发布 committed `end` 帧之前先提交到日志；如果进程在 settlement 之前硬中断，不会留下持久化的 attempt stream。
+
+### 3.4 `AgentLoopService.create()` 的作用域与所有权
 
 ```ts
 // 1. 必须从 rootContext 派生独立作用域（而非插件所在的 this.ctx），避免多出一层插件前缀
@@ -88,38 +112,15 @@ try {
 }
 ```
 
-**注意这 8 行里的两个工业级细节：**
-1. **用 `this.ctx.rootContext.scope(id)` 创建独立作用域**（而不是 `this.ctx.scope(id)`！）。因为 `AgentLoopService` 自己活在 `root/plugin:agent-loop` 作用域下，如果误用 `this.ctx.scope(id)`，所有 Agent 的作用域链就会多出一层插件前缀，导致阶段 4 的 `ToolRegistry.resolveVisibleTools()` 权限隔离与作用域覆盖逻辑错位！
-2. **初始化失败自动回滚 `agentScope.dispose()`**！哪怕业务方传入的 `setup()` 回调抛了错，也不会留下任何半死不活的孤儿监听器或工具限制规则！
+这里同时遵守两条约束：
+- 用 `this.ctx.rootContext.scope(id)` 而不是 `this.ctx.scope(id)`，否则所有 Agent 的作用域链都会多出一层 `plugin:agent-loop` 前缀，导致工具权限与覆盖规则错位。
+- 用 `AgentHandle { agent, dispose() }` 限制销毁权限：只有创建者持有 `dispose()`，观测或 UI 插件通过 `agents.get(id)` 只拿到裸 `MiniAgent`，避免谁都能误关别人的 Agent。
 
 ---
 
-## 4. 反面踩坑对比：为什么不能直接把 `ctx.agents` 暴露出裸 `MiniAgent` 而不要 `AgentHandle`？
+## 4. 动手实验与思考题
 
-```ts
-// ❌ 模糊的所有权：谁都可以随便调 agent.dispose()，一个插件误关了另一个插件正在用的 Agent！
-
-// ✅ 明确的所有权（见 deepseek-harness packages/core/agent/src/index.ts）：
-// - agents.create(...) 返回 AgentHandle { agent, dispose() } —— 只有创建者有权销毁它！
-// - agents.get(id) 只返回裸 MiniAgent —— 其他观测/UI/钩子插件只能发消息、读状态，无权越界销毁！
-```
-
-这正是现代系统工程中非常经典的 **Capability-based Ownership（基于能力的所有权控制）**！
-
----
-
-## 5. 对照 `deepseek-harness` 官方源码
-
-打开 `reference/deepseek-harness/docs/agent-lifecycle.zh.md` 与 `packages/core/agent-loop/README.zh.md`：
-- 官方画出了极度完整的 Mermaid 时序图，从 `agent/inbox/spliced` 一路追踪到 `agent/status idle`；
-- 官方额外支持 `agent/request`（在提交输入前微调采样参数）和 `prepareCall()`（绑定适配器与解析默认值），在任何异步等待阶段被取消都不会提交待写入的系统消息和用户消息；
-- `dsh` 的 `AgentLoop` 同样不对外暴露具体类，所有扩展插件只依赖抽象契约 `core/agent`，因此连整个驱动循环本身都能被替换！
-
----
-
-## 6. 动手实验与思考题
-
-运行本讲实验脚本，逐行核对控制台打印出的 `seq=0` ～ `seq=11` 完整事件轨迹：
+运行本讲实验脚本，逐行核对控制台打印出的 `seq=0` 至 `seq=11` 事件轨迹：
 
 ```bash
 pnpm stage5:ex3
@@ -128,13 +129,13 @@ pnpm stage5:ex3
 **思考题：**
 1. 如果模型在 Step 1 调用了 `multiply(123, 456)`，那么 `deriveMessages()` 在 Step 2 发送给大模型时，比 Step 1 多出了哪两条消息？
 2. 为什么在 `MiniAgent.runSingleTurn()` 中，`this.session.append('turn/end', ...)` 被放进了 `finally` 块里？
-3. 在 `agent/assistant-stream` 中，如果最终模型回复因为 `finishReason.kind === 'error'` 失败了，为什么 `end` 帧里的 `committed` 要标成 `'attempt'` 而不是 `'message'`？
+3. 如果在 `prepareCall(config, signal)` 等待期间用户触发了取消，日志里会出现 `system/message` 或 `user/message` 吗？如果不会，那 `assistant/message` 与 `assistant/attempt` 分别记录什么场景？
 
 ---
 
-## 7. 源码附录说明
+## 5. 源码附录说明
 
-下方自动同步块嵌入了完整的 `stages/stage-05-agent-loop/examples/03-minimal-react-loop.ts` 实验脚本，零省略可直接跟着敲运行。
+下方自动同步块嵌入了完整的 `stages/stage-05-agent-loop/examples/03-minimal-react-loop.ts` 实验脚本。
 
 <!-- BEGIN FULL-SOURCE:stage5-ex3 -->
 

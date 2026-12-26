@@ -1,27 +1,27 @@
 # 0.2 揭开 API 的黑盒：原生 HTTP、SSE 字节流与优雅取消
 
-> **本讲目标**：拒绝一上来就 `npm install openai` 把所有通信细节藏在黑盒里。这一讲我们将直接剖析 LLM API 的真实 HTTP 请求/响应报文，亲手实现一个严格遵循 WHATWG 规范、抗 TCP 任意拆包、抗 UTF-8 中文跨包截断、支持心跳保活过滤与 `AbortSignal` 优雅取消的 **零依赖 SSE 解析器**。
+> **本讲目标**：不急着安装第三方 SDK，直接拆开 LLM API 的 HTTP 报文，亲手写出遵循 WHATWG 规范、抗 TCP 任意拆包、抗 3 字节中文跨包截断、支持心跳过滤与 `AbortSignal` 取消的零依赖 SSE 解析器。同时看懂 `dsh` 怎么把私有标头和扩展字段安全挂到同一条 HTTP 请求上。
 >
 > **配套实验**：`pnpm stage0:ex2`（源码位于 `stages/stage-00-llm-foundations/examples/02-raw-sse-parser.ts`）
 
 ---
 
-## 1. 为什么在写 Agent 之前，必须亲手拆一次 SSE？
+## 1. 为什么不直接 `npm install openai`？
 
-绝大多数入门教程第一行就是调用某个官方 SDK 的封装方法，你只需要写 `for await (const chunk of client.chat.completions.create(...))`。这看起来很省事，但很快你就会在真实项目里遭遇 4 个让你抓耳挠腮的幽灵 Bug：
+用 SDK 确实五分钟就能跑通 Hello World，但一旦进入真实 Agent 场景，下面四个问题迟早会找上门：
 
-1. **偶现中文乱码 ``**：明明服务端返回的是合法 UTF-8 JSON，为什么每跑几十次就偶尔有一两个汉字变成问号菱形？
-2. **间歇性 `SyntaxError: Unexpected end of JSON input`**：直接把网络收到的 chunk `.split('\n')` 后 `JSON.parse()`，本地 Wi-Fi 好用，一上生产代理立刻崩溃！
-3. **思考流与正文流交叉错乱**：推理模型同时吐出 `reasoning_content` 和 `content`，界面渲染把它们混成一团。
-4. **用户点“停止生成”后连接还在后台疯狂烧钱**：前端 UI 停了，但 HTTP 连接的 `ReadableStream` 锁没释放，底层还在继续拉流并扣费！
+1. **偶现中文乱码 U+FFFD**：服务端返回的明明是合法 UTF-8 JSON，为什么跑几十次总有一两个汉字变成问号菱形？
+2. **间歇性 `SyntaxError: Unexpected end of JSON input`**：本地 Wi-Fi 好好的，一经过企业代理或 CDN 就断在半截 JSON 上。
+3. **思考流和正文流串在一起**：推理模型交替吐出 `reasoning_content` 和 `content`，渲染时混成一团。
+4. **用户点了“停止”，后台连接还在扣费**：界面停了，但 `ReadableStream` 的读取器没取消、锁没释放，服务端还在继续往外吐。
 
-把这层窗户纸捅破后你会发现：**所谓 LLM 流式 API，底层不过就是一条普通的 HTTP POST 请求 + 标准的 Server-Sent Events（SSE）纯文本流。**
+把 SDK 这层包装掀开后你会发现，LLM 流式接口底层就是一条普通的 HTTP POST 请求，加上标准的 **Server-Sent Events（SSE）** 纯文本流。
 
 ---
 
 ## 2. 一眼看穿真实 HTTP 报文
 
-### 2.1 你发出去的请求（HTTP Request）
+### 2.1 请求报文
 
 ```http
 POST /v1/chat/completions HTTP/1.1
@@ -41,10 +41,9 @@ Authorization: Bearer sk-你的API密钥
 ```
 
 > [!TIP]
-> **非常容易漏掉的细节**：`stream_options: { include_usage: true }`！
-> 在 OpenAI 兼容协议中，开启 `stream: true` 后**默认不会在流末尾返回 Token 统计 (`usage`)**。不传这个选项，你的监控面板就会永远收不到精确的 `prompt_tokens`、`completion_tokens` 和 `prompt_cache_hit_tokens`！
+> 很多人会漏掉 `stream_options: { include_usage: true }`。在 OpenAI 兼容协议里，开启 `stream: true` 后默认不会在流末尾返回 `usage`。不带这个字段，你的监控面板就拿不到精确的 `prompt_tokens`、`completion_tokens` 和 `prompt_cache_hit_tokens`。
 
-### 2.2 服务端流回来的响应（HTTP Response）
+### 2.2 响应报文
 
 ```http
 HTTP/1.1 200 OK
@@ -66,80 +65,67 @@ data: [DONE]
 
 ```
 
-看清楚 SSE 协议的核心规则（只有 5 条，极其优雅）：
-1. 每一条字段占一行，格式为 `field: value`（如果冒号后紧跟一个空格，规范要求剥离这一个空格）；
-2. **空行（`\n\n`）是一条完整事件（Event）的边界**，不是单个 `\n`！
-3. 允许同一条事件里出现多行 `data:`，解析器必须用 `\n` 把它们拼起来；
-4. 以冒号 `:` 开头的行是**注释行**（服务端常用 `: keep-alive` 在长思考期间防止反向代理超时断连），必须静默忽略；
-5. 当模型生成完毕时，OpenAI 兼容协议会额外发送一条特殊终止帧 `data: [DONE]`。
+SSE 规范落到 LLM API 上，只需要记住五条规则：
+
+1. 每行格式为 `field: value`；若冒号后紧跟一个空格，解析器剥离这一个空格；
+2. **空行（`\n\n`）才是事件边界**，单个 `\n` 不是；
+3. 同一条事件允许出现多行 `data:`，需要用 `\n` 拼接；
+4. 以冒号 `:` 开头的行是注释（服务端常用 `: keep-alive` 在长思考期间保活，防止反代超时断连），应静默跳过；
+5. OpenAI 兼容协议用 `data: [DONE]` 标记整段流结束。
 
 ---
 
-## 3. 新手必踩的 4 大流式陷阱（反面教材 vs 正解）
+## 3. 一次真实的 SSE 拆包现场：逐步追踪边界分裂
 
-### 陷阱 1：把 TCP 网络包当成“完整的一行 JSON”
+TCP 是**面向字节流**的协议，它只保证字节有序到达，完全不管哪里是换行符、哪里是 JSON 结束、哪里是一个汉字的边界。我们把最容易踩雷的 3 种切法摊开来一步步走一遍。
 
-TCP 是**面向字节流**的协议，它**完全不知道**什么是换行符、什么是 JSON、什么是 SSE。即使服务端一次性 `write()` 了 100 字节，你的 `reader.read()` 也完全可能分 3 次收到：`37 字节`、`41 字节`、`22 字节`，甚至两帧粘在同一个包里！
+### 场景 A：3 字节中文汉字被劈成两半
 
-```ts
-// ❌ 致命错误写法：假设每个 TCP chunk 都恰好是完整 UTF-8 字符且恰好是完整 JSON 行
-for await (const raw of response.body) {
-  // 隐患 1：未启用流式解码，中文 3 字节被拆包时会永久变成  乱码
-  const lines = Buffer.from(raw).toString('utf8').split('\n')
-  for (const line of lines) {
-    if (line.startsWith('data: ')) {
-      // 隐患 2：遇到半包截断必炸 SyntaxError；且未处理多行 data、心跳注释与 [DONE]
-      const json = JSON.parse(line.slice(6)) // 半包时必炸 SyntaxError！
-    }
-  }
-}
+汉字 "你" 的 UTF-8 编码是 3 个字节：`E4 BD A0`。假设服务端发出了下面这帧：
+
+```text
+data: {"delta":{"content":"你"}}\n\n
 ```
 
-### 陷阱 2：UTF-8 多字节汉字被劈成两半导致 `` 乱码！
+而 TCP 恰巧把字节流劈在了第 28 和第 29 字节之间：
 
-在 UTF-8 编码里：
-- 英文字符 `a` 占 **1 个字节**；
-- 绝大多数常用中文汉字（例如 `你`、`好`）占 **3 个字节**（例如 `你` = `E4 BD A0`）；
-- Emoji（例如 `🚀`）占 **4 个字节**！
+| TCP 包 | 十六进制字节末尾/开头 | 错误解码 `decode(chunk)` | 正确解码 `decode(chunk, { stream: true })` |
+| :--- | :--- | :--- | :--- |
+| Chunk #1 | `... 22 E4 BD` | `... "` + U+FFFD（立刻把半个汉字替换成损坏符） | `... "`（内部缓存未凑齐的 `[E4, BD]`） |
+| Chunk #2 | `A0 22 7D 7D 0A 0A` | U+FFFD + `"}}\n\n`（孤立续字节再次损坏） | `你"}}\n\n`（拼齐 `[E4, BD, A0]` 后还原 "你"） |
 
-如果 TCP 恰好在 `E4 BD` 和 `A0` 中间切了一刀：
-- 用 `new TextDecoder().decode(chunk)`（默认 `stream: false`）解码，第一包末尾的 `E4 BD` 会立刻被当成损坏字节替换成 ``，第二包开头的 `A0` 又被替换成 ``——**数据永久损坏！**
-- 用 **`decoder.decode(chunk, { stream: true })`** 时，`TextDecoder` 内部会暂存末尾那 2 个没凑齐的字节 `E4 BD`，等下一包 `A0` 到来时完美拼回 `你`！
+一旦用了默认 `stream: false`，`E4 BD` 和 `A0` 会分别在两次调用中被不可逆地替换成 U+FFFD，哪怕后面把两个字符串拼在一起也救不回来。而 `TextDecoder` 在 `{ stream: true }` 模式下维护了内部状态机，会把悬空的尾字节留到下一包再还原。
 
-### 陷阱 3：忽略行尾差异（`\r\n` vs `\n`）
+### 场景 B：CRLF 行尾跨包 + 半行 JSON 粘包
 
-SSE 规范同时允许 `LF`（`\n`）、`CRLF`（`\r\n`）甚至老式 `CR`（`\r`）作为换行符。很多企业网关或代理会自动把响应转成 `\r\n`。如果你只找 `'\n\n'`，所有事件都会永远卡在缓冲区里不吐出来！
+企业网关经常把 `\n` 改写成 `\r\n`。更棘手的是，两帧可能粘在同一个 TCP 包里，而第二帧只到了半截：
 
-**正确做法**：每次追加解码文本后，立即归一化 `buffer = buffer.replace(/\r\n/g, '\n').replace(/\r/g, '\n')`，再用空行 `line === ''` 切分事件。
+- Chunk #1 到达：`data: {"delta":{"content":"a"}}\r\n\r\ndata: {"delta":{"con`
+- 归一化后逐行扫描：
+  - 第 1 行 `data: {"delta":{"content":"a"}}` → 压入 `dataLines`
+  - 第 2 行 `""`（空行） → 触发 `flushEvent()`，吐出完整 JSON 字符串
+  - 剩余 `data: {"delta":{"con` 没有换行符 → **留在 `buffer` 里**，绝不送去 `JSON.parse()`
+- Chunk #2 到达：`tent":"b"}}\r\n\r\n`
+- 与 `buffer` 拼接后成为完整行，遇到空行再吐出第二条 JSON。
 
-> [!NOTE]
-> 极端边界思考：如果上一包末尾刚好是 `\r`，下一包开头刚好是 `\n` 呢？如果对极严苛的网关环境做加固，可以只在确认下一个字符不是 `\n` 时处理末尾 `\r`。在教学实现中归一化后紧接着逐行 `indexOf('\n')` 已经能稳定覆盖 99.9% 场景。
+### 场景 C：连接关闭前少了最后一个空行
 
-### 陷阱 4：忘记在 `finally` 中释放 `ReadableStream` 锁与取消连接
-
-如果用户点击取消、或者外层 `for await` 循环提前 `break` / `return`，流解析器必须立刻通知底层停止读取并释放锁，避免 Socket 句柄泄漏。
+极少数代理或断流场景下，服务端发出最后一条 `data: {...}` 后直接关闭 TCP 连接，没补结尾的 `\n\n`。如果解析器只在空行时才 emit，最后这帧就被吞掉了。因此流读到 `done: true` 时，必须无参数调用一次 `decoder.decode()` 刷出解码器内部可能残留的字节，并检查 `buffer` 里是不是还躺着一条未刷出的 `data:` 行。
 
 ---
 
-## 4. 逐行剖析工业级 `parseSseStream` 实现
+## 4. 逐行看懂 `parseSseStream` 与 `AbortSignal`
 
-打开 `stages/stage-00-llm-foundations/capstone/sse-client.ts`，看看我们亲手写出的完整解析器：
+打开 `stages/stage-00-llm-foundations/capstone/sse-client.ts`，这几道防线一一对应上面的场景：
 
 ```ts
-/**
- * 严格遵循 WHATWG SSE 规范的异步流解析器：
- * 将原始二进制字节流逐帧还原为完整的 `data` 载荷字符串。
- */
 export async function* parseSseStream(
   stream: ReadableStream<Uint8Array>,
   signal?: AbortSignal,
 ): AsyncGenerator<string> {
-  // 获取流独占读取器，必须在 finally 中归还锁并取消底层流
   const reader = stream.getReader()
-  // 核心防线 1：开启 stream: true 状态机，安全暂存跨包未凑齐的 UTF-8 字节
   const decoder = new TextDecoder('utf-8')
   let buffer = ''
-  // 同一条事件允许包含多行 `data:`，先收集到数组再于空行处用 `\n` 拼接
   let dataLines: string[] = []
 
   const flushEvent = (): string | null => {
@@ -151,46 +137,39 @@ export async function* parseSseStream(
 
   try {
     while (true) {
-      // 每轮读取前检查外部取消信号，确保用户点击停止后立即退出
       if (signal?.aborted) return
       const { value, done } = await reader.read()
       if (done) break
 
-      // 流式解码并拼接到文本缓冲区
+      // 防线 1：流式解码，暂存跨包未凑齐的 UTF-8 字节
       buffer += decoder.decode(value, { stream: true })
-      // 核心防线 2：统一将 CRLF / CR 归一化为 LF，防止代理改写行尾后空行判定失效
+      // 防线 2：归一化 CRLF / CR 为 LF
       buffer = buffer.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
 
-      // 逐行消费已凑齐换行符的完整行；末尾半行留在 buffer 等待下一个 TCP 包
       let newlineIdx = buffer.indexOf('\n')
       while (newlineIdx !== -1) {
         const line = buffer.slice(0, newlineIdx)
         buffer = buffer.slice(newlineIdx + 1)
         newlineIdx = buffer.indexOf('\n')
 
-        // 空行标志着一条完整 SSE Event 的结束
         if (line === '') {
           const payload = flushEvent()
           if (payload !== null) {
-            // 遇到 `[DONE]` 哨兵立即结束，不再 emit 后续可能残留的脏数据
             if (payload.trim() === '[DONE]') return
             yield payload
           }
           continue
         }
 
-        // 冒号开头为保活注释行（例如 `: keep-alive`），静默跳过
         if (line.startsWith(':')) continue
-
         if (line.startsWith('data:')) {
-          // 规范规定：冒号后若紧跟一个空格则剥离该空格
           const content = line.startsWith('data: ') ? line.slice(6) : line.slice(5)
           dataLines.push(content)
         }
       }
     }
 
-    // 核心防线 3：流正常结束时，无参数调用 decode() 刷出末尾残留字节并兜底抢救无空行结尾的帧
+    // 防线 3：无参数 decode() 刷出尾字节，并兜底抢救缺少空行结尾的最后一帧
     buffer += decoder.decode()
     if (buffer.trim().startsWith('data:')) {
       const rest = buffer.trim()
@@ -202,7 +181,7 @@ export async function* parseSseStream(
       yield tail
     }
   } finally {
-    // 核心防线 4：无论正常完成、break、抛错还是 Abort，都确保释放 reader 与底层连接
+    // 防线 4：正常结束、break、抛错或取消时，都释放 reader 锁并取消底层流
     try {
       await reader.cancel()
     } catch {
@@ -213,71 +192,70 @@ export async function* parseSseStream(
 }
 ```
 
-### 为什么使用 `AsyncGenerator`（`async function*`）？
+选用 `AsyncGenerator`（`async function*`）是为了天然配合背压与提前中断：上层 `for await` 每要一帧才拉一次 `reader.read()`；一旦 `break` 或触发 `abort()`，JS 运行时会自动执行 `finally` 完成清理。
 
-因为它具有极佳的**背压（Backpressure）与可组合性**：
-- 只有当上层消费方执行 `for await (const payload of parseSseStream(...))` 要下一条时，解析器才会继续调 `reader.read()`；
-- 上层随时可以 `break` 或触发 `AbortController.abort()`，JavaScript 引擎会自动跳进 `finally` 块做完清理；
-- 它和 `deepseek-harness` 的 `LlmRuntime.stream(): AsyncIterable<StreamChunk>` 属于**完全同一种现代 TypeScript 异步流抽象**！
+### 取消延时不能只写 `setTimeout`
 
----
-
-## 5. `AbortSignal` 优雅取消：不只是前端“停下动画”
-
-在终端或 Web 产品里，当用户按下取消键时，需要同时取消两件事：
-1. **正在进行的 HTTP `fetch` 请求**（把 `signal` 直接传给 `fetch(url, { signal })`）；
-2. **本地模拟等待或异步重试的 `setTimeout`**（不要留一个孤儿定时器在 5 秒后才醒来报错！）。
-
-看看 `stages/stage-00-llm-foundations/capstone/sse-client.ts` 中 `sleepWithAbort` 的标准写法：
+本地模拟延迟或做指数退避重试时，如果只 `await new Promise(r => setTimeout(r, ms))`，用户点停止后进程还得白等好几秒。`sse-client.ts` 里的 `sleepWithAbort` 处理了另一个隐蔽问题——**监听器泄漏**：
 
 ```ts
-/**
- * 支持 AbortSignal 即时唤醒并彻底清理事件监听器的延时函数。
- */
 function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
-  // 非正时长或已处于取消状态时直接短路返回，避免注册无谓的定时器
   if (ms <= 0 || signal?.aborted) return Promise.resolve()
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
-      // 定时器正常到期后必须移除 abort 监听，防止长循环中闭包泄漏
+      // 定时器正常到期后必须移除监听，否则长循环会在同一个 AbortSignal 上堆积大量闭包
       signal?.removeEventListener('abort', onAbort)
       resolve()
     }, ms)
     const onAbort = () => {
-      // 若外部先取消，立刻销毁定时器避免残留孤儿回调
       clearTimeout(timer)
       resolve()
     }
-    // once: true 作为双保险，确保回调最多执行一次
     signal?.addEventListener('abort', onAbort, { once: true })
   })
 }
 ```
 
-留意那句 `signal?.removeEventListener('abort', onAbort)`：**如果不移除监听器**，在一个跑了 1000 次 `sleep` 的长运行 Agent 循环里，同一个 `AbortSignal` 上会堆积 1000 个闭包监听，导致隐蔽的内存泄漏！
+---
+
+## 5. 真实工程里怎么携带 Harness 元数据？—— `dsh` 的 HTTP 扩展设计
+
+在 `dsh` 的协议设计里，对 Harness 专用字段定了一条很克制的规矩：**所有专用 HTTP 标头和 JSON 扩展字段，全部放在 `messages`、系统提示词和工具 schema 之外**，既不增加模型输入 Token，也不影响 KV Cache 前缀。这套线协议扩展与两阶段水位提交（2PC）将在阶段 9.4 亲手实现。
+
+常用 HTTP 标头：
+
+| 标头 | 出现条件 | 用途 |
+| :--- | :--- | :--- |
+| `user-agent` | 每个提供方 HTTP 请求 | 应用身份（默认 `deepseek-harness`）加 `dsh-profile/<profile>` |
+| `x-deepseek-harness-user-id` | 每个已授权的模型请求 | Harness home 的稳定匿名 UUID（鉴权失败时不发） |
+| `x-deepseek-harness-session-id` | 携带会话 id 的模型请求 | 当前请求的精确 `sessionId` |
+| `x-deepseek-harness-compact` | `purpose` 为 `compaction` | 字面字符串 `1`，方便网关区分压缩流量 |
+| `x-deepseek-harness-session-type` | 发起会话 `origin: subagent` | 字面字符串 `subagent` |
+| `x-deepseek-harness-subagent-parent-session-id` | subagent 记录了直接创建者 id | 关联直接父会话 id |
+
+请求正文顶层扩展（与 `messages` 同级，使用 `dsh_` 前缀）：
+
+- `dsh_plugin_packages`：上报当前存活的 Loader-backed 插件包 `(name, version?)` 清单，按名称和版本排序去重；
+- `dsh_session_log`：向符合条件的端点（默认仅 `deepseek.com` 及其子域名，可通过 `DSH_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS` 追加精确主机名）上传会话日志的一段连续事件后缀，单次大小受 `maxBytes`（默认 8 MiB）限制。
+
+适配器在收到 **HTTP 2xx 之后、开始读取 SSE 响应体之前** 就运行已准备的 `accept()` 事务。对 `dsh_session_log` 而言，这会追加一条 `session-log-deepseek/delivery-accepted` 事件记录水位 `throughSeq`。传输失败或非 2xx 时水位不推进，后续请求会重发同一段后缀——宁可产生重复，也绝不制造序号缺口。
+
+![阶段 0：推理两阶段时间轴、KV Cache 前缀复用与 DSH 协议外置](/images/stage0-prefill-decode-timeline.svg)
 
 ---
 
-## 6. 对照 `deepseek-harness` 官方源码
+## 6. 动手实验与思考题
 
-打开 `reference/deepseek-harness/packages/llm/llm/README.zh.md` 与 `docs/subsystems/llm-streaming.zh.md`：
-- `dsh` 在更上层对不同厂商（DeepSeek / OpenAI 兼容 / Anthropic 等）的 SSE 协议做了统一收口，对外只暴露封闭可辨识联合 `StreamChunk`；
-- 当 `fetch` 在 `AbortSignal` 取消时往 `reason` 对象上挂 `stack` 属性导致无法序列化时，`dsh` 甚至专门拷贝一份纯净的 `AgentCancelCause` 再写入 Session 日志（见 `packages/core/agent-loop/README.zh.md#失败与取消`）——**这些细节都源于对原生 `fetch` + `AbortSignal` 底层行为的透彻掌握！**
-
----
-
-## 7. 动手实验与思考题
-
-运行本讲实验脚本，亲眼见证把中文 SSE 报文每 3 个字节砍一刀后的无损还原奇迹：
+运行实验脚本，看一段含中文的 CRLF SSE 报文被每 3 字节切一刀后如何无损还原：
 
 ```bash
 pnpm stage0:ex2
 ```
 
 **思考题：**
-1. 把 `stages/stage-00-llm-foundations/capstone/sse-client.ts` 中的 `decoder.decode(value, { stream: true })` 临时去掉 `{ stream: true }` 再跑一次 `pnpm stage0:ex2`，看看控制台会变成什么样子？（验证后记得改回来！）
-2. 如果服务端在流进行到一半时突然返回一段不含末尾 `\n\n` 的最后一条 `data: ...` 就关闭了连接，我们的 `parseSseStream` 靠哪几行代码救回了这条消息？
-3. 在 `DeepSeekHttpClient` 中，为什么我们在 `try/catch` 捕获 `fetch` 异常后不直接向上 `throw`，而是 `yield { type: 'error', ... }`？
+1. 把 `sse-client.ts` 中 `decoder.decode(value, { stream: true })` 的 `{ stream: true }` 临时去掉再跑 `pnpm stage0:ex2`，观察具体哪几个汉字变坏了。（验证后记得改回。）
+2. 如果流正常结束时最后一条 `data:` 后面没有 `\n\n`，`parseSseStream` 是靠哪几行代码救回它的？
+3. 在 `DeepSeekHttpClient` 中，捕获 `fetch` 异常后为什么选择 `yield { type: 'error', ... }` 而不是直接 `throw`？
 
 ---
 
@@ -781,11 +759,11 @@ function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 7. 前沿拓展与延伸阅读
 
-1. **SSE vs WebSocket vs HTTP/2 Streaming 在 Agent 中的取舍**：
-   - **LLM 推理接口**：几乎 100% 仍以 **HTTP POST + SSE** 为绝对主流（无状态、CDN/负载均衡友好、断线重试简单、天然单向推送）。
-   - **实时语音 / 双向全双工 Live API**：使用 **WebSocket 或 WebRTC**（需要毫秒级打断和双向音频帧）。
-   - **Web UI 前后端推流**：`deepseek-harness` 同样使用轻量清晰的 Session-Follow 流机制把服务端事件实时同步到浏览器。
-2. **动手挑战**：给 `parseSseStream` 增加一个 `event:` 字段解析能力（例如当服务端同时发 `event: ping` 和 `event: message` 时，输出 `{ event: string, data: string }`），并补一条单元测试。
-3. **下一讲预告**：**[0.3 KV Cache、Prefix Caching 与成本经济学](/stages/stage-00/03-kv-cache-and-context-economics)**——这可能是你在 2026 年做 AI Agent 最能直接省下 80% 账单的一课！
+1. **SSE vs WebSocket vs HTTP/2 Streaming**：
+   - LLM 推理接口仍以 **HTTP POST + SSE** 为主流（无状态、CDN/负载均衡友好、断线重试简单、天然单向推送）；
+   - 实时语音 / 双向全双工 Live API 使用 WebSocket 或 WebRTC；
+   - Web UI 前后端同步，`deepseek-harness` 同样采用轻量的 Session-Follow 流机制。
+2. **动手挑战**：给 `parseSseStream` 增加 `event:` 字段解析（例如区分 `event: ping` 和 `event: message`），返回 `{ event: string, data: string }` 并补一条单元测试。
+3. **下一讲**：[0.3 KV Cache、Prefix Caching 与上下文经济学](/stages/stage-00/03-kv-cache-and-context-economics)。

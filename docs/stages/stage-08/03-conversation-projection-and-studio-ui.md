@@ -1,102 +1,136 @@
-# 8.3 纯函数对话节点投影与暗黑 Web Studio 交互界面
+# 8.3 纯函数对话投影、防御式读路径与暗黑 Web Studio
 
-> **本讲目标**：看懂现代化 AI Agent 前端的“渲染引擎核心”！这一讲我们将从第一性原理拆解 **为什么前端 UI 绝不能直接拼装原始 `SessionEvent[]`，而要引入纯函数投影器 `ConversationProjector`（合并持久事件与实时草稿、把成对的 `tool/call` + `tool/result` 折叠为双态卡片）**，并亲手用零前端构建依赖的原生 HTML/JS 搭建响应迅速的 **`Mini-DSH Studio`** 暗黑界面！
+> **本讲目标**：用纯函数投影器 `ConversationProjector` 把底层审计事件折叠为界面卡片，并对照 `deepseek-harness` 的 `conversation-and-session.zh.md` 掌握三条防止前端状态腐烂的硬规则：单一投影读路径、冷读作为最后手段、以及 `SessionReference` 统一回收判据。
 >
 > **配套实验**：`pnpm stage8:ex3`
 
 ---
 
-## 1. 痛点引入：原始事件流 ≠ 人类能看懂的对话界面
+## 1. 两个前端状态腐烂的典型场景
 
-底层 `Session` 为了追求无损审计和严格回放，存储的是高度细粒度的原子事件：
-- `turn/start`、`step/start`、`system/message`、`user/message`
-- `tool/call`（发起）
-- `tool/result`（完成，可能隔着 5 条其他并发工具事件才回来！）
-- `assistant/message`（含 `reasoning` 思考块 + `text` 正文块）
-- `compaction/start`、`compaction/summary`、`compaction/end`
-- `goal/change`、`team/task`
+写 AI 对话界面时，最容易在中期遇到两类排查起来非常费劲的 bug：
 
-如果把这些裸事件直接铺在聊天界面上，用户会瞬间头晕眼花：一条工具调用被劈成两张卡片、中间夹杂着冰冷的系统控制帧、思考过程和正式回答糊成一团！
+1. **双源漂移**：一个 React 组件在 `useEffect` 里偷偷调 `fetchSessionPlan(sessionId)` 拉取计划状态，另一个组件通过 `useProjection('plan')` 接收推送更新。重连那一瞬间，界面上两个地方显示出互相矛盾的值，而且版本检查根本说明不了当前 Session 持有的到底是哪一份。
+2. **列表静默全量冷读**：侧边栏渲染会话列表时，代码写成“先查缓存，缓存未命中就直接打开完整 Session 日志”。上线后只要有几个上千步的长会话缓存过期，整个列表首屏就会被全量日志读取拖住。
 
-**`ConversationProjector`（`conversation-projector.ts`）存在的全部意义，就是把“审计真相”纯函数投影为“人类友好的视觉卡片树”！**
+更底层的还有视图模型污染问题：如果把原始 `SessionEvent[]` 直接铺到聊天区，一条并发工具调用会被拆成相隔五行的两张碎片卡片，思考过程、控制帧和正文混作一团。
+
+![阶段 8：前端防御式投影架构（单一读路径 · 兜底冷读 · 统一引用计数淘汰）](/images/stage8-projection-and-refcount.svg)
 
 ---
 
-## 2. 第一性原理：4 类 `ConversationNode` 与 `toolIndexByCallId` 折叠术
+## 2. 单一读路径：只经 `ctx.sessionProjections` 推送与读取
 
-我们把最终呈现在屏幕上的全部内容收敛为 4 种极其干净的判别联合卡片类型：
+第一条硬规则是：**Session 派生数据一律经 Projection 计算与读取，不允许在推送之外再开第二条拉取路径。**
 
-| 卡片类型 (`kind`) | 数据来源 | 关键 UI 交互状态 |
+- **State 计算**：所属服务注册 `ProjectionDefinition`，通过同步 `init` / `apply` 折叠生成 host State，并从 `stateVersion: 1` 开始演进版本。
+- **Projection 计算**：同一定义的 `wire.view` 把 State 映射成客户端可见的 Projection 值。
+- **前端消费**：组件只调用 `useProjection(key)` 读取已发布值，绝不在 `useEffect` 里自行拉取 Session 数据或折叠原始事件数组。
+
+下面这组对比直观展示了合规与违规的区别：
+
+```tsx
+// 合规：渲染位置只读取已发布的投影值
+function PlanChip({ useProjection }: PlanChipProps) {
+  const plan = useProjection('plan')
+  return plan === undefined ? null : <Chip label={plan.label} />
+}
+
+// 违规：在 Projection 之外又开了一条平行拉取路径
+function BadPlanChip({ sessionId }: { sessionId: string }) {
+  const [plan, setPlan] = useState<Plan>()
+  useEffect(() => {
+    void fetchSessionPlan(sessionId).then(setPlan)
+  }, [sessionId])
+  return plan === undefined ? null : <Chip label={plan.label} />
+}
+```
+
+在大型工程中，甚至可以用静态门禁 `verify-no-new-deprecated-api-uses` 拦截新增的废弃历史读取 API（如 `ReadonlySessionData.eventAt`、`snapshotEvents` 等），逼着新增派生计算必须走 `ProjectionDefinition`。
+
+---
+
+## 3. 冷读是最后手段：缓存缺失必须产出显式 `'unknown'` 状态
+
+第二条硬规则直接针对列表页和摘要卡片：**先查 `ctx.sessionProjections.getProjectionsFromCache(header, keys)`，未命中时把 `'unknown'` 作为显式结果返回给调用方，绝不在 `else` 分支里静默打开完整日志。**
+
+```ts
+type ListingView =
+  | { kind: 'cached'; snapshot: ProjectionSnapshot }
+  | { kind: 'unknown' }
+
+function readListing(header: SessionHeader, keys: readonly ProjectionKey[]): ListingView {
+  const cached = ctx.sessionProjections.getProjectionsFromCache(header, keys)
+  return cached === undefined ? { kind: 'unknown' } : { kind: 'cached', snapshot: cached }
+}
+```
+
+这里有一个很务实的取舍：**不要留“小会话可以全量冷读”的例外。** 原因很简单——一旦留下例外口子，缓存判断就会退化成常规慢路径，每个缓存未命中都在前台付一次全量读取代价。只有在调用方显式请求打开完整日志时，才允许走单独命名的冷读操作。
+
+---
+
+## 4. 统一引用计数：`refCount == 0 && inflight == 0`
+
+第三条硬规则管的是客户端内存里的 Session 生命周期：**不要用模块级 `sessionCache` 或全局 `currentSessionId` 隐式持有 Session，也不要按业务状态枚举“哪些会话允许回收”。**
+
+枚举业务状态（比如“非运行中、无待审批、未置顶、非子代理……”）是一份必然失修的清单——每新增一个业务功能，都会有人忘记更新它，结果不是内存泄漏，就是误回收仍在使用的会话。
+
+`dsh` 只认一条统一判据：
+
+```text
+可安全回收  ⟺  refCount == 0 && inflight == 0
+```
+
+- 视图通过 `sessions.retain(id, { source, facets })` 拿回显式的 `SessionReference`，在 teardown（`[Symbol.dispose]()`）时调用 `reference.release()`；
+- 只要仍有活跃订阅引用（`refCount > 0`）或仍有在途异步请求（`inflight > 0`），会话就必须驻留内存，防止在途响应回写悬空对象。
+
+---
+
+## 5. `ConversationProjector`：4 类卡片与 `toolIndexByCallId` 原地折叠
+
+回到本阶段的可运行代码 `stages/stage-08-studio-and-evals/capstone/conversation-projector.ts`。它是一个零 I/O、零可变全局状态的纯函数投影器，把底层审计事件收敛成 4 种判别联合卡片：
+
+| 卡片类型 (`kind`) | 数据来源 | 关键 UI 状态 |
 | :--- | :--- | :--- |
-| **`user`** | `user/message` | 右侧气泡，保留 `source` 区分人类输入 vs 上下文注入 |
-| **`assistant`** | `assistant/message` 或瞬态 `liveDraft` | `<details>` 可折叠思考链 (`reasoning`) + 正文流 + `interrupted` / `live` 徽章 |
-| **`tool`** | `tool/call` 与 `tool/result` **原地合并** | `pending` → `completed` / `error` 双态切换，附带 `output` 与 `errorCode` |
-| **`compaction`** | `compaction/summary` | 紧凑时间线分隔条，展示压缩前后 Token 对比（如 `850 → 210`） |
+| `user` | `user/message` | 右侧气泡，保留 `source` 区分人类输入与上下文注入 |
+| `assistant` | `assistant/message` 或瞬态 `liveDraft` | 原生 `<details>` 折叠思考链 (`reasoning`) + 正文 + `interrupted` / `live` 徽章 |
+| `tool` | `tool/call` 与 `tool/result` 原地合并 | `pending` → `completed` / `error` 双态切换，附带 `output` 与 `errorCode` |
+| `compaction` | `compaction/summary` | 时间线分隔条，展示压缩前后 Token 对比（如 `850 → 210`） |
 
-### 关键技巧：`toolIndexByCallId` 原地升级工具状态
+并发工具调用可能乱序返回结果——比如先发起 `read A`、`read B`，结果 `B` 先回来。投影器用 `toolIndexByCallId: Map<string, number>` 记录每个 `callId` 在 `nodes[]` 里的下标：
 
-还记得阶段 4 并发安全池吗？模型一次发出 `read A`、`read B`，可能 `B` 比 `A` 先完成！用 `toolIndexByCallId: Map<string, number>` 记录每条 `tool/call` 卡片在 `nodes[]` 里的下标：
-- 收到 `tool/call` → 推入 `{ kind: 'tool', status: 'pending' }` 并记录 `callId -> idx`；
-- 无论何时收到对应的 `tool/result` → 直接把 `nodes[idx]` 原地升级为 `{ ...existing, status: 'completed' | 'error', output }`！
+- 收到 `tool/call` 时先推入 `{ kind: 'tool', status: 'pending' }` 并登记 `callId -> idx`；
+- 无论何时收到对应的 `tool/result`，都直接把 `nodes[idx]` 原地升级为 `{ ...existing, status, output }`。
 
-**这就是为什么你在顶级 AI IDE 里能看到“正在转圈读取 `a.ts` → 瞬间变为绿色勾选并展开结果”的丝滑体验！**
+### 独立视图构建器：`ui-chat` 与 `ui-trajectory`
+
+同一批持久事件还可以同时喂给多个相互独立的视图构建器：面向人类阅读聊天的 `ui-chat`，以及面向开发者排查调用链的 `ui-trajectory`（详见[阶段 11.4：`ui-slots`、桌面 IPC 与 TypeScript SDK](/stages/stage-11/04-ui-slots-desktop-ipc-and-sdk)）。**两者各自注册自己的 Definition 与 builder，可以解释同一批 event family，但绝不互相导入或共享彼此的最终 display model。** 这样调试视图想新增一个原始耗时字段时，不会把聊天视图的渲染模型拖下水。
+
+同时，`ConversationSnapshot` 里还预留了 `goal?: GoalView`、`team: TeamProjection` 与 `pendingApprovals`。如果再接入前一讲提到的 `SessionReadState`（`completedTurn`、`readTurn`、`manualUnread`），侧边栏就能同时展示运行态、待审批徽章与未读提醒，而完全不污染模型历史。
 
 ---
 
-## 3. 零依赖、零 XSS 漏洞的暗黑 Web Studio 前端
+## 6. 零依赖暗黑 Web Studio 与 XSS 底线
 
-为了保证你拉下仓库不用装 React/Vite/Tailwind 也能一秒跑起来，`studio-server.ts` 内置了一整页清爽的原生暗黑主题 `STUDIO_HTML`。
+为了让读者拉下仓库不用装前端构建工具也能立刻跑起来，`studio-server.ts` 内置了零依赖的原生暗黑页面 `STUDIO_HTML`。
 
 > [!IMPORTANT]
-> **必须牢牢守住的前端安全底线：永远用 `textContent` 渲染模型与工具输出！**
-> 大模型回复的内容和读取到的本地文件里，完全可能包含 `<script>alert(1)</script>` 或恶意 HTML 标签。我们在 `render(snap)` 中**全部使用 `div.textContent = ...` 而非拼装 `innerHTML`**，从根源杜绝 XSS 跨站脚本攻击！
+> 模型回复和读取到的本地文件里随时可能出现 `<script>` 或恶意 HTML。`render(snap)` 对所有模型与工具输出一律使用 `div.textContent = ...`，禁止拼装 `innerHTML`。
 
-同时再留意前端渲染里的 3 个贴心工程细节：
-1. **原生 `<details>` 零 JS 实现思考链折叠**：点击即可展开/收起 `reasoning`，不阻塞主线程渲染；
-2. **动态审批弹窗卡片**：从 `snap.pendingApprovals` 渲染醒目的琥珀色卡片与「允许本次 / 拒绝」按钮，点击后调用 `POST /api/approvals/:id`，后端瞬间恢复挂起的 `tool-pipeline` 继续执行！
-3. **一键 `Fork 分支` 按钮**：调用 `POST /api/sessions/:id/fork`，直接复用阶段 2 的 `session.fork()`，在侧边栏立刻多出一条带着完整前缀记忆的新会话分支！
-
----
-
-## 4. 顺带看一眼：如何把 `Goal` 与 `Agent Teams` 也接进同一份快照？
-
-打开 `ConversationSnapshot`，你会发现我们早已预留好了：
-- `goal?: GoalView`（由 `deriveGoalView(session)` 纯函数派生）
-- `team: TeamProjection`（由 `deriveTeamProjection(session)` 纯函数派生）
-- `pendingApprovals: readonly PendingApprovalView[]`
-
-也就是说，**只要一份 `/api/sessions/:id/snapshot` 或 SSE `baseline`，前端就同时拿到了聊天流、思考链、工具状态、审批弹窗、长期目标进度条与 DAG 团队任务看板的全部权威数据！**
-
----
-
-## 5. 反面踩坑对比
-
-| 反面做法 | 灾难后果 | 正确做法（`conversation-projector.ts`） |
-| :--- | :--- | :--- |
-| 用 `innerHTML` 直接插入模型回答和文件内容 | 遭遇 XSS 漏洞，恶意文件可直接盗取浏览器 Cookie/Token | 严格使用 `textContent` 安全渲染文本 |
-| 把 `tool/call` 和 `tool/result` 画成两条互不关联的消息 | 并行调 5 个工具时界面瞬间被 10 个碎片淹没 | 用 `toolIndexByCallId` 折叠成一张双态卡片 |
-| 投影函数内部修改传入的 `events` 数组或依赖全局可变变量 | 状态难以预测，回放与单元测试结果飘忽不定 | 保持 100% 纯函数：相同输入永远得出相同 `ConversationSnapshot` |
-
----
-
-## 6. 官方 `deepseek-harness` 源码对照
-
-对照 `reference/deepseek-harness/docs/subsystems/conversation.zh.md` 与 `docs/subsystems/web-client.zh.md`：
-- 官方更进一步，支持对同一批持久事件注册**多个相互独立的视图构建器**（如面向人类聊天的 `ui-chat` 和面向开发者调试的 `ui-trajectory`），互不污染对方的数据模型；
-- 并且采用 `useSyncExternalStore` 绑定无框架依赖的 Client observable，让 UI 渲染层彻底与传输层和 Cordis 内核解耦！
+同时，页面里还守住了 3 个实用细节：原生 `<details>` 折叠思考链（零 JS 开销）、由 `snap.pendingApprovals` 驱动的琥珀色审批卡片、以及直接复用 `session.fork()` 的一键 `Fork 分支` 按钮。
 
 ---
 
 ## 7. 动手实验与思考题
 
-运行配套实验 `pnpm stage8:ex3`，查看输出的完整 JSON 快照：
-1. `ws_read` 的 `tool/call`（`seq=1`）和 `tool/result`（`seq=2`）被精准折叠成**同一张** `status: 'completed'` 卡片；
-2. 底部叠加了一张带 `live: true` 标记的 `assistant` 草稿节点，同时包含 `reasoning` 与 `text`！
+运行配套实验 `pnpm stage8:ex3`，观察打印出的 JSON 快照：
+1. `ws_read` 的 `tool/call`（`seq=1`）和 `tool/result`（`seq=2`）被合并为同一张 `status: 'completed'` 卡片；
+2. 末尾叠加了一张 `live: true` 的 `assistant` 草稿节点，`lastSeq` 仍保持为最后一条持久事件序号 `2`。
 
 **自测思考题：**
-1. 为什么在 `projectConversation()` 中，当 `liveDraft` 的 `reasoning` 和 `text` 都为空字符串时，我们选择不追加那张 `live: true` 的空卡片？
-2. 在 `studio-server.ts` 的前端脚本中，收到 `approval-changed` 帧后为什么不需要全量重新请求 `/api/sessions/:id/snapshot`？
-3. 如果想给 `Mini-DSH Studio` 增加一个“事件时间轴调试视图”（类似 `dsh` 的 `ui-trajectory`），应该改动 `Session` 还是新增一个纯函数投影器？
+1. 为什么在 `projectConversation()` 中，当 `liveDraft` 的 `reasoning` 和 `text` 都为空字符串时，不追加 `live: true` 的空节点？
+2. 缓存未命中时如果放行“小于 200 条事件的会话直接冷读完整日志”，在真实生产环境里会出现什么退化？
+3. 如果想给 `Mini-DSH Studio` 增加一个调试用的事件时间轴视图（类似 `dsh` 的 `ui-trajectory`），应该改 `ConversationNode` 还是新建一个独立的纯函数投影器？
 
 ---
 
@@ -475,8 +509,8 @@ export function projectFromSession(
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 前沿拓展实验室
 
-1. **拓展 A（Markdown + 语法高亮 + Unified Diff 视图）**：把 `ws_edit` 返回的 `+`/`-` Diff 文本解析成红绿对比行卡片，提升代码审阅体验；
-2. **拓展 B（Goal & Team DAG 右侧 HUD 面板）**：在 `STUDIO_HTML` 右侧增加 280px 侧栏，直接消费已存在的 `snap.goal` 与 `snap.team.tasks` 渲染实时进度条与任务依赖徽章！
-3. **拓展 C（React / Vue Slot 插件化升级）**：参照 `dsh` 的 `ui-slots` 模式，把聊天区、侧边栏和右侧 HUD 拆成可动态挂载的 UI 扩展插槽！
+1. **Markdown 与 Unified Diff 视图**：把 `ws_edit` 返回的 `+` / `-` 差异解析为红绿对比卡片，提升代码改动审阅效率。
+2. **Goal 与 Team DAG 侧栏 HUD**：直接消费 `snap.goal` 与 `snap.team.tasks`，配合 `SessionReadState` 未读徽章，把长期目标进度与多代理依赖放在同一个只读面板里。
+3. **Slots 插件化 UI 组合**：在[阶段 11.4](/stages/stage-11/04-ui-slots-desktop-ipc-and-sdk) 中，把聊天区、轨迹调试区、侧边栏和审批弹窗拆成可独立注册的 `ui-slots` 扩展，并只由 `ui-renderer` 用 `useSyncExternalStore` 绑定裸 observable。

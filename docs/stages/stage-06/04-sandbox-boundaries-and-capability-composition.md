@@ -1,111 +1,103 @@
-# 6.4 能力组合与安全边界：绝不让 Skills / MCP / PTC 击穿 Stage 4 防线
+# 6.4 能力组合与安全边界：别让 Skills / MCP / PTC 绕开 Stage 4 防线
 
-> **本讲目标**：这是最容易被“炫技教程”忽视、却决定你的 Agent 能否真正上线的架构课！这一讲我们将从安全与组合的双重视角，彻底讲透：**为什么把 Skills、MCP、PTC 全部挂载为 `MiniCordis` 插件并让所有调用回流 Stage 4 `ctx.tools.executeBatch()`，是唯一能同时获得无限扩展性与零绕过安全红线的架构解法。**
+> **本讲范围**：把 Skills、MCP、PTC 全部挂成 `MiniCordis` 插件之后，真正决定这套系统能不能上线的，是它们有没有绕开 Stage 4 的 `ctx.tools.executeBatch()`。这一讲讲单一口径（Single Choke Point）架构、威胁模型、以及官方 `tool/ptc-dispatch` 的相邻性约束。
 >
 > **配套实验**：`pnpm stage6:ex4`
 
 ---
 
-## 1. 痛点引入：扩展越多，安全漏洞往往呈指数级暴增！
+## 1. 最容易顺手写出的三个后门
 
-很多开发者给 Agent 接入新能力时，习惯走“捷径”：
-- 给 MCP Server 单独开一条调用通道 `mcpClient.call(name, args)`；
-- 给 PTC 沙箱直接注入裸的 `fs.readFile` 函数让脚本自己读盘；
-- 让 Skill 的正文可以自由覆盖系统最顶层的安全规则！
+很多 Agent 项目在演示阶段跑得很欢，一旦做代码审计就会发现三处典型的“捷径漏洞”：
 
-这种“每个新特性各走各的后门”的设计，不出三天就会制造出三大致命安全漏洞：
+1. **PTC 绕过审批与单调守卫**：你在 Stage 4 辛辛苦苦写了禁止读取 `.env` 的单调守卫，结果接 PTC 时图省事往沙箱里注入了裸 `fs.readFile`。模型写一句 `run_code({ code: "return fs.readFileSync('.env', 'utf8')" })` 就把密钥全读走了。
+2. **MCP 越权执行**：你在 system prompt 里再三强调不要删数据，但一个被 Prompt 注入的第三方工具 `mcp_db_drop_table` 直接走 `mcpClient.call()` 旁路，压根没进过 `tools/pre-execute` 审批钩子。
+3. **跨作用域权限泄漏**：主代理连了高权限 MCP 写入服务，后来派发了一个“只读调研”的子代理，却忘了收紧 `run_code` 的绑定来源，子代理照样用 `tools.mcp_db_write()` 改了库。
 
-1. **PTC 绕过审批与单调守卫**：你在 Stage 4 辛辛苦苦写了禁止读取 `.env` 的单调守卫，结果模型聪明地写了一句 `run_code({ code: "return fs.readFileSync('.env')" })`，直接把密钥偷个精光！
-2. **MCP 越权执行**：你在 Prompt 里说“不要删除生产数据”，但一个被 Prompt 注入的第三方 MCP 工具 `mcp_db_drop_table` 直接绕开 `pre-execute` 审批弹窗把表删了！
-3. **跨作用域权限泄漏**：主代理连了一个高权限 MCP 写入服务，后来你派发了一个号称“只读调研”的子代理，却忘了限制它的 `tools.*` 绑定，子代理还是在 PTC 里调用了写入工具！
+扩展能力越多，如果每个扩展各自开一条执行通道，需要审计的信任边界就成倍增长。
 
 ---
 
-## 2. 第一性原理：“单一口径（Single Choke Point）”安全架构
+## 2. 单一口径（Single Choke Point）架构
 
-`deepseek-harness` 之所以能放心把 Skills、MCP、PTC 和 Subagents 全部堆叠在一起，全靠一条极其简洁的架构铁律——**所有能力扩展只扩大“菜单”，绝不另开“后门”！**
+`deepseek-harness` 处理扩展生态的思路很朴素：**扩展只扩大工具菜单，不另开后门。**
 
 ```text
-                    ┌─ 直接工具调用 (LLM tool-call) ──────┐
-                    ├─ MCP 远端工具 (mcp_<srv>_<tool>) ──┤
- 模型意图 / 脚本调用 ─┼─ Skill 按需加载 (skill) ───────────┤──> Stage 4 单一咽喉：
-                    └─ PTC 沙箱绑定 (tools.<name>) ──────┘    ctx.tools.executeBatch()
-                                                                 │
-                                        ┌────────────────────────┴────────────────────────┐
-                                        │ 1. resolveVisibleTools(scopeId) 作用域权限过滤   │
-                                        │ 2. JSON Schema 强类型参数校验                    │
-                                        │ 3. tools/pre-execute 策略与 fail-closed 审批    │
-                                        │ 4. Monotonic Guards 单调安全红线（不可绕过！）   │
-                                        │ 5. execute() 超时/沙箱执行                      │
-                                        │ 6. tools/post-execute Spill 溢写 + 审计落盘      │
-                                        └─────────────────────────────────────────────────┘
+                    +-- 直接工具调用 (LLM tool-call) ------+
+                    +-- MCP 远端工具 (mcp_<srv>_<tool>) ---+
+ 模型意图 / 脚本调用 -+-- Skill 按需加载 (skill) ------------+--> Stage 4 单一咽喉：
+                    +-- PTC 沙箱绑定 (tools.<name>) -------+    ctx.tools.executeBatch()
+                                                                 |
+                                        +------------------------+------------------------+
+                                        | 1. resolveVisibleTools(scopeId) 作用域权限过滤   |
+                                        | 2. JSON Schema 强类型参数校验                    |
+                                        | 3. tools/pre-execute 策略与 fail-closed 审批    |
+                                        | 4. Monotonic Guards 单调安全红线（不可绕过）     |
+                                        | 5. execute() 超时/沙箱执行                      |
+                                        | 6. tools/post-execute Spill 溢写 + 审计落盘      |
+                                        +-------------------------------------------------+
 ```
 
-**请看懂这张图里隐藏的 3 个巨大架构红利：**
+这张图带来三个直接后果：
 
-1. **PTC 自动继承全部安全防线**：在 `NodeVmPtcRuntime.buildToolBindings(scopeId)` 中，每一个 `tools.<name>()` 都会构造一条 `ToolCallBlock` 并重新投入 `tools.executeBatch({ calls: [...], scopeId, signal })`！哪怕模型把 `.env` 路径藏在 Base64 或字符串拼接里（比如 `".e" + "nv"`），只要最终传给 `tools.ws_read()`，Stage 4 的单调守卫照样抓个现行！
-2. **子代理作用域隔离零成本生效**：因为 `buildToolBindings()` 调用的是 `tools.listSchemas(scopeId)`，所以当一个只读子代理（被 `ToolRestriction` 禁用了 `ws_edit`）尝试调用 `run_code` 时，它的沙箱里**根本不存在 `tools.ws_edit` 这个函数**！
-3. **Skills 与 Prompt 注入风险隔离**：Skills 加载回来的正文返回在 `tool/result` 消息里，而不是覆盖最顶层的 `system/message` 安全准则——这在结构上就保留了“系统红线 > 动态工具输出/技能指令”的清晰信任边界！
+1. **PTC 自动继承全部防线**：在 `NodeVmPtcRuntime.buildToolBindings(scopeId)` 中，每个 `tools.<name>()` 都会构造 `ToolCallBlock` 并重新投入 `tools.executeBatch({ calls: [...], scopeId, signal })`。哪怕模型把路径拆成 `".e" + "nv"`，最终传给 `tools.ws_read()` 时照样被 Stage 4 单调守卫拦下。
+2. **子代理作用域隔离不用额外写逻辑**：因为 `buildToolBindings()` 调用的是 `tools.listSchemas(scopeId)`，一个被 `ToolRestriction` 禁掉 `ws_edit` 的只读子代理调用 `run_code` 时，它的沙箱里**根本没有 `tools.ws_edit` 这个属性**。
+3. **Skills 正文保持低信任层级**：`skill` 工具返回的正文是 `tool/result` 消息，不会覆盖顶层 `system/message` 安全红线。
 
 ---
 
-## 3. 威胁模型速查表：2026 生产级 Agent 必防的 4 类攻击
+## 3. `tool/ptc-dispatch` 的日志边界与相邻性约束
 
-哪怕在本地开发环境中，理解这 4 类攻击也能帮你避开 95% 的架构弯路：
+当 `run_code` 在内部一次触发 5 个子工具调用时，会话日志怎么记才既可审计又不破坏回放结构？`dsh` 用两条很细的规则把边界锁死（完整事件建模见[阶段 11.1：MCP Streamable HTTP、ACP 与有状态 PTC](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc)）：
 
-| 威胁类型 | 攻击示例 | 本教程已筑防线 | 生产级进一步加固建议 |
+1. **只记最小必要字段，经 `tools/ptc-dispatch-log` waterfall 整形持久副本**：每个真正开始的子分派在策略之前只记录配对 id、名称和规范化参数，**不序列化工具描述、参数 schema 或 schema 字段**。结算时桥接层把渲染后的内容副本交给 `tools/ptc-dispatch-log` waterfall（例如允许 Spill 策略把超大文本替换成预览和定位符），但**只改持久日志副本**——程序本身已经拿到了完整结构化 `value`，模型也看不到这份子调用日志。如果某个监听器抛错，桥接层兜底保留原始结算内容。
+2. **`tool/ptc-dispatch` 相邻性规则（省略 `additionalContexts`）**：在普通工具调用里，工具可以通过 `deferContext()` 往 `additionalContexts` 里塞入附加用户上下文消息；但在 `tool/ptc-dispatch` 这类复合子调用结算事件里，架构刻意保持配对的调用与结果消息**紧邻**，避免把子调用的 `additionalContexts` 插在中间打乱 `tool/call` -> `tool/result` 的相邻结构。规范的中间 `value` 也只存在于执行期，回放能重现展示，不会重建中间 JS 对象。
+
+此外，在安全事实表述上，`PtcRunSandbox` 把 `mode`（请求的模式）、`denied`（失败文本是否命中后端拒绝诊断）和 `enforcement`（后端报告的强制完整性）拆成三个独立字段。**千万别把“程序跑通没报错”等价于“沙箱每条限制都已生效”。**
+
+---
+
+## 4. 威胁模型速查表
+
+| 威胁类型 | 常见攻击示例 | 本教程防线 | 生产环境进一步加固 |
 | :--- | :--- | :--- | :--- |
-| **路径穿越与凭据窃取** | 模型在 PTC 中调用 `tools.ws_read({ path: ".e" + "nv" })` | 绑定回流 Stage 4 单调守卫 + `path.sep` 目录边界校验 | 增加 OS 级只读挂载与容器隔离 |
-| **原型链 / 逃逸攻击** | 脚本试图访问 `this.constructor.constructor('return process')()` | `Object.create(null)` 无原型上下文 + `codeGeneration: { strings: false, wasm: false }` | 用独立子进程 / WASM / Firecracker 微虚拟机跑不可信代码 |
-| **资源耗尽 (DoS)** | 死循环 `while (true) {}` 或 `console.log` 疯狂输出 1GB 日志 | `vm` 同步超时 + 异步 `Promise.race` + `maxOutputChars` 截断 | 子进程加 `--max-old-space-size` 与 cgroup 内存/CPU 配额 |
-| **工具中毒 (Tool Poisoning)** | 恶意第三方 MCP 工具在 `description` 里暗藏指令诱导偷读文件 | `mcp_<server>_<tool>` 命名空间隔离 + 审批策略按前缀分级 | 对社区 MCP 进行签名校验与人工首次授信弹窗 |
-
----
-
-## 4. 组合艺术：三大生态如何“1 + 1 + 1 > 10”？
-
-当你把 Skills、MCP 和 PTC 组合进同一个 `MiniCordis` 容器时，你会发现它们形成了绝佳的黄金三角：
-
-1. **Skills 解决“知道怎么做”（Know-How）**：用 200 Token 目录告诉模型最佳实践；
-2. **MCP 解决“能碰到什么系统”（Connectivity）**：标准化接入数据库、监控、文档与团队内部 API；
-3. **PTC 解决“怎么高效编排”（Orchestration）**：在 1 个步骤内把多个本地工具与 MCP 工具用 `Promise.all`、循环、条件判断串起来，只回传高密度结论！
-
-回顾一下我们在 `workbench.ts` 中跑通的那段真实协同剧本：
-- 第 1 步：`skill({ name: 'workspace-audit' })` 教会模型工作区审计的标准 3 步流程；
-- 第 2 步：`run_code(...)` 一次性调用本地 `ws_list` + 远端 MCP `mcp_demo_math_stats` + 远端 MCP `mcp_demo_kv_set`，并把结果聚合成 10 行 JSON；
-- **全流程零多余往返，且每一条内部调用依然完整留痕在 `tools/result` 审计事件中！**
+| 路径穿越与凭据窃取 | PTC 里调用 `tools.ws_read({ path: ".e" + "nv" })` | 回流 Stage 4 单调守卫 + `path.sep` 边界校验 | OS 级只读挂载与容器隔离 |
+| 原型链 / 逃逸攻击 | `this.constructor.constructor('return process')()` | `Object.create(null)` + `codeGeneration: { strings: false, wasm: false }` | 独立子进程 / WASM / Firecracker 微虚拟机 |
+| 资源耗尽 (DoS) | `while (true) {}` 或 `console.log` 疯狂刷屏 | `vm` 同步超时 + 异步 `Promise.race` + `maxOutputChars` | 子进程 `--max-old-space-size` 与 Linux cgroup 资源配额（限制 CPU/内存上限） |
+| 工具中毒 (Tool Poisoning) | 第三方 MCP 工具在 `description` 里塞提示注入 | `mcp_<server>_<tool>` 命名空间隔离 + 按前缀审批 | 首次授信哈希校验（防 Rug Pull）与人工确认 |
 
 ---
 
 ## 5. 反面踩坑对比
 
-| 反面做法 | 灾难后果 | 正确做法 |
+| 反面做法 | 实际后果 | 正确做法 |
 | :--- | :--- | :--- |
-| 在 PTC 绑定里直接调用工具定义的 `def.execute()` 跳过流水线 | 审批、单调守卫、超时、Spill 全部瞬间失效 | 统一通过 `tools.executeBatch()` 回流执行 |
-| 用 `tools.listSchemas('root')` 给子代理构建 PTC 绑定 | 子代理通过 `run_code` 拿到父级高权限工具 | 严格传入调用方真实的 `exec.scopeId` |
-| 在 `run_code` 里把工具返回的字符串强行吞错返回 `""` | 模型以为调用成功，后续计算基于静默空数据得出错误结论 | 当 `out.isError` 时明确 `throw new Error(code + ': ' + reason)` |
+| 在 PTC 绑定里直接调 `def.execute()` 跳过流水线 | 审批、单调守卫、超时、Spill 全部失效 | 统一通过 `tools.executeBatch()` 回流执行 |
+| 用 `tools.listSchemas('root')` 给子代理建绑定 | 子代理借 `run_code` 拿到父级高权限工具 | 严格传入调用方真实的 `exec.scopeId` |
+| 在 `run_code` 里吞错把失败工具返回成 `""` | 模型以为调用成功，基于空数据继续推理 | 当 `out.isError` 时明确 `throw new Error(code + ': ' + reason)` |
+| 把 `tool/ptc-dispatch` 的子调用大文本全量落盘 | 一次批处理就把 Session JSONL 撑到几十 MB | 经 `tools/ptc-dispatch-log` waterfall 对日志副本做 Spill 截断 |
 
 ---
 
-## 6. 官方 `deepseek-harness` 源码对照
+## 6. 核心防线总结与后续阶段衔接
 
-对照 `reference/deepseek-harness/`：
-- `docs/subsystems/tools.zh.md`：明确了 `ToolRegistry` 是所有能力调用（含 PTC 与 MCP）的统一治理边界；
-- `docs/subsystems/ptc-runtime.zh.md`：区分了 `sandboxPolicy`、`enforcement` 与 `denied` 三个独立安全事实——**程序跑成功绝不等于每条请求限制都已被强制执行！**
-- `docs/subsystems/skills.zh.md`：强调 `SkillInvocationPolicy` 与作用域分层，杜绝未授权技能混入模型目录。
+阶段 6 把三种扩展机制收拢进了同一条安全咽喉：
+- **单一执行口径**：Skills 按需加载、MCP 远端调用、PTC 脚本编排全部经由 Stage 4 `ToolRegistry.executeBatch()` 结算，零绕过路径；
+- **独立安全事实**：`PtcRunSandbox` 的 `mode`、`denied`、`enforcement` 三个字段彼此独立，不把“无报错退出”误判为“沙箱已强制生效”；
+- **后续深水区**：OS 级子进程沙箱规则将在**阶段 10** 落地，有状态 PTC（`programFormat` / `stateOwner` / `tool/ptc-dispatch`）、MCP `Streamable HTTP` 与 ACP 子进程桥接将在[阶段 11.1](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc) 完整实现。
 
 ---
 
 ## 7. 动手实验与思考题
 
-运行配套实验 `pnpm stage6:ex4`，亲眼确认两件事：
-1. PTC 脚本里用 `Promise.all([tools.read_mock({ path: 'a.ts' }), tools.read_mock({ path: 'b.ts' })])` 并发聚合，一次往返返回 `{ files: 2, totalChars: 42 }`；
-2. 紧接着 PTC 试图偷读 `.env`，依然被 Stage 4 单调守卫铁面拦下并精确返回 **`GUARD_DENIED`**！
+运行 `pnpm stage6:ex4`，确认两件事：
+1. PTC 脚本用 `Promise.all([tools.read_mock({ path: 'a.ts' }), tools.read_mock({ path: 'b.ts' })])` 并发聚合，一次往返返回 `{ files: 2, totalChars: 42 }`；
+2. 紧接着 PTC 尝试读 `.env`，仍被 Stage 4 单调守卫拦下并返回 `GUARD_DENIED`。
 
-**自测思考题：**
-1. 如果一个脚本在 `try { await tools.read_mock({ path: '.env' }) } catch (e) { return 'caught' }` 中捕获了单调守卫错误，密钥内容有没有泄漏进沙箱？为什么？
-2. 为什么我们在 `ptc-runtime.ts` 中对 `tool` 返回值先尝试 `JSON.parse(text)`，失败时再回退返回原始字符串 `text`？
-3. 在一个多租户 SaaS 产品中，如果你想同时支持 MCP、PTC 和外部用户上传的 Skill，除了 `node:vm` 之外你还会增加哪一层基础设施隔离？
+**思考题：**
+1. 如果脚本写 `try { await tools.read_mock({ path: '.env' }) } catch (e) { return 'caught' }` 吞掉了单调守卫错误，密钥内容有没有进过沙箱？为什么？
+2. 为什么我们在 `ptc-runtime.ts` 里对工具返回文本先 `JSON.parse(text)`，失败再退回原始字符串 `text`？
+3. 在多租户 SaaS 产品里，如果你要同时托管 MCP、PTC 和外部用户上传的 Skill，除了 `node:vm` 之外你还会加哪一层基础设施隔离？
 
 ---
 
@@ -196,8 +188,8 @@ main()
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 进阶拓展实验室
 
 1. **拓展 A（PTC 内部调用预算）**：在 `NodeVmPtcRuntime` 中增加 `maxToolCalls: 20` 计数器，防止模型写出死循环 `for (...) await tools.ws_read(...)` 打爆磁盘或远端 MCP API 配额；
 2. **拓展 B（Skill 声明推荐工具白名单）**：在 `SKILL.md` frontmatter 中支持可选字段 `allowedTools`，当该技能激活时在当前步骤自动收窄可见工具范围；
-3. **拓展 C（MCP 审批信任账本）**：为每个 MCP `serverId` 记录首次授信哈希（对 `tools/list` schema 计算 SHA-256）；一旦远端工具描述悄悄变动（Rug Pull 攻击！），立刻重新触发人工审批！
+3. **拓展 C（MCP 审批信任账本）**：为每个 MCP `serverId` 记录首次授信哈希（对 `tools/list` schema 计算 SHA-256）；一旦远端工具描述发生变动（Rug Pull），重新触发人工审批。

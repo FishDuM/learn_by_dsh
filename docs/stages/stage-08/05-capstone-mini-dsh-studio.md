@@ -1,35 +1,51 @@
-# 8.5 终极毕业设计：从零构建『Mini-DSH Studio』（全栈 Web UI & Agent Evals）
+# 8.5 阶段 8 大作业：从零构建『Mini-DSH Studio』（全栈 Web UI & Agent Evals）
 
-> **项目定位**：恭喜你抵达全书 **9 阶段（0～8）· 45 篇深度章节** 的终点站！这是你的**第九个、也是终极毕业独立工程项目——`Mini-DSH Studio`**！
+> **项目定位**：本阶段把前面 7 个阶段的核心模块总装成第一代完整产品 **`Mini-DSH Studio`**。它以纯插件方式让终端 CLI、暗黑 Web Studio 和 CI 评测套件共用同一个宿主实例：
 >
-> 它以纯插件方式总装了前面 7 个阶段的全部心血：
 > - **微内核底座**：`MiniCordis` IoC + 5 种事件模式 + 可逆副作用
 > - **不可变记忆**：`Session` 事件溯源 + `Surface` 无损遮蔽 + `fork()` 分支
 > - **统一流式大脑**：`LlmRuntime` + 自动退避重试 + 离线 Mock / 真实 `DEEPSEEK_API_KEY` 双适配器
 > - **受守卫双手**：6 步工具流水线 + `Spill` 大输出溢写 + `Read-Before-Edit` + 单调安全守卫
 > - **自主循环引擎**：KV-Cache 友好 `SystemPrompt` + 双队列 `Inbox` + `Turn/Step` + 取消前缀保全
-> - **2026 前沿生态**：`Agent Skills` 渐进式披露 + `MCP` JSON-RPC 2.0 桥接 + `node:vm` `PTC` 沙箱
-> - **长时与多智能体**：工具配对平衡压缩 + `Goal` CAS 续跑 + 最小权限子代理 + 无环 DAG `Agent Teams`
-> - **产品化与质量闭环**：CLI 与暗黑 Web Studio 共用同一 `StudioHost` + `Session-Follow` SSE 推流 + `Agent Evals` 自动化轨迹回归计分榜！
+> - **工具生态**：`Agent Skills` 渐进式披露 + `MCP` JSON-RPC 2.0 桥接 + `node:vm` `PTC` 沙箱
+> - **长时与协作**：工具配对平衡压缩 + `Goal` CAS 续跑 + 最小权限子代理 + 无环 DAG `Agent Teams`
+> - **产品化与门禁**：`Session-Follow` SSE 推流 + 纯函数对话投影 + `Agent Evals` 轨迹回归报告
 >
 > **参考实现目录**：`stages/stage-08-studio-and-evals/capstone/`
-> **一键体验**：`pnpm stage8:capstone`（Web + 4 用例 Evals 全栈演示）｜ `pnpm stage8:web`（启动常驻 Web Studio）｜ `pnpm mini-dsh`（启动统一 CLI）
+> **常用命令**：`pnpm stage8:capstone`（Web + 4 用例 Evals 演示）｜ `pnpm stage8:web`（启动常驻 Web Studio）｜ `pnpm mini-dsh`（启动统一 CLI）
 
 ---
 
 ## 1. 产品需求规格与系统架构总览
 
+把七个阶段的能力拼成一款可用产品时，最容易出现的工程问题不是“某个算法不会写”，而是边界松动：CLI 和 Web 各自维护一套宿主，重连后草稿和持久消息渲染两遍，缓存未命中时列表页静默拉取全量日志，或者评测脚本跑的是另一套简化循环。
+
+本大作业严格对齐前面四讲收紧的约束，将全部代码拆为职责清晰的 7 个文件：
+
 | 模块 | 文件名 | 核心职责 | 对应章节 |
 | :--- | :--- | :--- | :---: |
-| **纯函数投影器** | `conversation-projector.ts` | 将持久事件与瞬态 `live-chunk` 草稿合并投影为 `ConversationSnapshot`（含可折叠思考链、双态工具卡片、审批、Goal 与 Team HUD） | 8.3 |
-| **统一宿主总装** | `studio-host.ts` | `createMiniDshStudio()` 装配全部 16 个核心插件；提供 `createSession`、`sendPrompt`、`steer`、`cancel`、`forkSession`、`requestApproval`/`resolveApproval`、`subscribeFollow` | 8.1～8.2 |
-| **Web Studio 服务** | `studio-server.ts` | 零依赖 `node:http` 服务：暗黑交互 Web UI、完整 REST 控制面与 `?afterSeq=N` SSE `Session-Follow` 实时推流 | 8.2～8.3 |
-| **轨迹评测套件** | `eval-harness.ts` | 隔离临时沙箱 + 多维硬断言（磁盘结果 / 工具轨迹 / 安全拦截 / 步骤预算）+ Markdown 回归计分榜 | 8.4 |
-| **统一终端入口** | `cli.ts` | `mini-dsh` CLI，100% 复用 `StudioHost` 与审批挂起队列 | 8.1 |
-| **全栈演示脚本** | `demo.ts` | 拉起真实 HTTP 服务器完成对话与文件修复，随后跑完 4 用例 `Agent Evals` 打印回归榜单 | 8.5 |
-| **验收测试** | `studio-and-evals.test.ts` | 3 组集成测试覆盖投影器、真实 HTTP/SSE/审批/Fork 与评测报告 | 质量门禁 |
+| 纯函数投影器 | `conversation-projector.ts` | 将持久事件与瞬态 `live-chunk` 草稿合并投影为 `ConversationSnapshot`（含可折叠思考链、双态工具卡片、审批、Goal 与 Team HUD） | 8.3 |
+| 统一宿主总装 | `studio-host.ts` | `createMiniDshStudio()` 装配全部 16 个核心插件；提供 `createSession`、`sendPrompt`、`steer`、`cancel`、`forkSession`、`requestApproval`/`resolveApproval`、`subscribeFollow` | 8.1～8.2 |
+| Web Studio 服务 | `studio-server.ts` | 零依赖 `node:http` 服务：暗黑交互 Web UI、完整 REST 控制面与 `?afterSeq=N` SSE `Session-Follow` 实时推流 | 8.2～8.3 |
+| 轨迹评测套件 | `eval-harness.ts` | 隔离临时沙箱 + 多维硬断言（磁盘结果 / 工具轨迹 / 安全拦截 / 步骤预算）+ Markdown 回归报告 | 8.4 |
+| 统一终端入口 | `cli.ts` | `mini-dsh` CLI，复用 `StudioHost` 与审批挂起队列 | 8.1 |
+| 全栈演示脚本 | `demo.ts` | 拉起真实 HTTP 服务器完成对话与文件修复，随后跑完 4 用例 `Agent Evals` 打印回归表格 | 8.5 |
+| 验收测试 | `studio-and-evals.test.ts` | 3 组集成测试覆盖投影器、真实 HTTP/SSE/审批/Fork 与评测报告 | 质量门禁 |
 
 ![阶段 8：Mini-DSH Studio 全栈架构（CLI 与 Web 共用同一宿主）](/images/stage8-studio-architecture.svg)
+
+### 6 层依赖与防御式规则自检
+
+在动手复盘前，先把整套系统的依赖方向与防御式规则过一遍：
+
+1. **6 层单向依赖**：`Host 应用 → Remote 传输 → Client model → UI adapter → Conversation / presentation → Slots → React`。本项目的 `STUDIO_HTML` 不持有 Cordis `ctx`，只消费快照并通过 HTTP 回调宿主。
+2. **单一读路径**：客户端派生值经 `ctx.sessionProjections` 与 `useProjection()` 推送读取，不额外并发拉取第二份状态。
+3. **冷读兜底**：列表读取缓存未命中时返回显式 `'unknown'` 状态，不静默回退到全量日志冷读。
+4. **统一回收判据**：会话持有与淘汰只看 `refCount == 0 && inflight == 0`，通过显式 `SessionReference` 的 `retain`/`release` 管理（完整实现见[阶段 11.3](/stages/stage-11/03-typert-rpc-gateway-and-read-state)）。
+5. **物理与逻辑重连解耦**：传输层恢复连接后发布新 generation，每个 `follow()` 逻辑流用 opening `baseline` 原子替换本地窗口；已读提醒由独立的 `SessionReadState`（`completedTurn`、`readTurn`、`manualUnread`）维护，不修改模型历史（详见[阶段 11.3](/stages/stage-11/03-typert-rpc-gateway-and-read-state)）。
+6. **多视图互不耦合**：像 `ui-chat` 与 `ui-trajectory` 一样，不同展示目标应各自维护独立的 Definition 和 builder，不互相导入最终 display model（详见[阶段 11.4](/stages/stage-11/04-ui-slots-desktop-ipc-and-sdk)）。
+
+![阶段 8：前端防御式投影架构（单一读路径 · 兜底冷读 · 统一引用计数淘汰）](/images/stage8-projection-and-refcount.svg)
 
 ---
 
@@ -37,7 +53,7 @@
 
 ### Step 1：先写纯函数 `conversation-projector.ts`
 
-保持零 I/O、零全局状态：用 `toolIndexByCallId` 将成对 `tool/call` 与 `tool/result` 原地折叠为双态卡片，并在有非空 `liveDraft` 时在末尾叠加 `live: true` 草稿节点，同时附带 `deriveGoalView()` 与 `deriveTeamProjection()`。
+保持零 I/O、零全局状态：用 `toolIndexByCallId` 把成对 `tool/call` 与 `tool/result` 原地折叠为双态卡片，并在存在非空 `liveDraft` 时于末尾叠加 `live: true` 草稿节点，同时附带 `deriveGoalView()` 与 `deriveTeamProjection()`。
 
 ### Step 2：用 16 个插件组装统一 `StudioHost`（`studio-host.ts`）
 
@@ -45,20 +61,20 @@
 
 ### Step 3：搭建零依赖 `studio-server.ts`（REST + SSE + 安全暗黑 UI）
 
-关键检查 3 点：
-1. SSE 响应必须先 `res.flushHeaders()`，并在 `req.on('close')` 退订释放内存；
-2. 服务器 `close()` 时主动结束全部 `activeSseResponses`，杜绝挂起 Socket；
-3. 前端 `render(snap)` 对模型与工具输出一律使用 `textContent`，从根源消除 XSS。
+守住 3 个细节：
+1. SSE 响应先调用 `res.flushHeaders()`，并在 `req.on('close')` 注销订阅释放内存；
+2. 服务器 `close()` 时遍历 `activeSseResponses` 主动调用 `.end()`，避免测试进程挂住；
+3. 前端 `render(snap)` 对模型与工具输出一律使用 `textContent`，杜绝 XSS。
 
 ### Step 4：实现确定性 `eval-harness.ts`
 
-每个 `EvalCase` 在独立 `mkdtempSync()` 沙箱里启动真实 `createMiniDshStudio({ profile: 'eval', autoApprove: true })`，跑完从 `Session` 事件流提取轨迹与安全拦截标记，输出可直接粘贴到 PR 的 Markdown 表格。
+每个 `EvalCase` 在独立 `mkdtempSync()` 沙箱里启动真实 `createMiniDshStudio({ profile: 'eval', autoApprove: true })`，跑完从 `Session` 事件流提取轨迹与安全拦截标记，输出可直接贴进 PR 的 Markdown 表格。
 
 ### Step 5：接通统一 `mini-dsh` CLI 与全栈演示（`cli.ts` & `demo.ts`）
 
-注意 `cli.ts` 里我们只订阅了同一个 `host.subscribeFollow()` 就同时搞定了实时流式打印与交互式审批提示——真正做到 **CLI 与 Web 零重复核心代码**！
+`cli.ts` 只订阅了同一个 `host.subscribeFollow()`，就同时完成了实时流式打印与交互式审批提示——CLI 与 Web 没有重复的核心逻辑。
 
-### Step 6：运行验收演示、常驻 Web UI、统一 CLI 与全仓库总检
+### Step 6：运行验收演示、常驻 Web UI、统一 CLI 与自动化测试
 
 ```bash
 # 1. 运行阶段 8 全部 4 个独立实验
@@ -76,8 +92,34 @@ pnpm test stages/stage-08-studio-and-evals
 # 4. 启动常驻 Web Studio（访问 http://127.0.0.1:4310）
 pnpm stage8:web
 
-# 5. 启动终极统一 mini-dsh CLI（传入 DEEPSEEK_API_KEY 直连真实模型！）
+# 5. 启动统一 mini-dsh CLI（传入 DEEPSEEK_API_KEY 可直连真实模型）
 pnpm mini-dsh
+```
+
+![阶段 8：Agent Evals 确定性轨迹评测与回归门禁流水线](/images/stage8-evals-pipeline.svg)
+
+---
+
+### 渐进式手敲三里程碑（V1 最小核心 → V2 核心不变量 → V3 完整实现）
+
+把 16 个插件一次装进全栈 Web Studio 容易迷失在胶水代码里。按下面三个里程碑推进，每一阶段都有清晰的可运行反馈：
+
+| 里程碑 | 本步只做什么 | 完成判定标准 |
+| :--- | :--- | :--- |
+| **V1 最小核心** | 实现纯函数 `projectConversation()`（`conversation-projector.ts`）和 `createMiniDshStudio()` 的 16 插件装配（`studio-host.ts`） | `tool/call` 与 `tool/result` 原地折叠为单张卡片；`root` 作用域可见全部 16 个工具 |
+| **V2 核心不变量** | 补齐 `liveDraft` 与持久事件分离、`?afterSeq=N` 断线补帧、审批挂起队列 `requestApproval`/`resolveApproval`，以及 `dispose()` 先拒审批再销毁作用域 | 断线补帧零漏帧、零重复渲染；服务器 `close()` 时正确关闭所有 SSE 连接不卡死进程 |
+| **V3 完整实现** | 完成零依赖 `studio-server.ts`（暗黑 UI + XSS 防护）、`eval-harness.ts` 隔离沙箱回归套件、统一 `cli.ts` 与 `demo.ts` | 真实 HTTP/SSE/审批/Fork 全绿；4 用例 `Agent Evals` 输出 `4/4 = 100.0%` Markdown 回归表格 |
+
+#### `starter/` 红绿测试实操命令
+
+建议先跑通 `starter/` 骨架测试（先红后绿），再用完整集成测试做终检：
+
+```bash
+# 运行阶段 8 starter 骨架测试（红 → 绿）
+pnpm test:starter stages/stage-08-studio-and-evals/starter
+
+# 完整参考实现验收测试
+pnpm test stages/stage-08-studio-and-evals
 ```
 
 ---
@@ -87,9 +129,9 @@ pnpm mini-dsh
 - [ ] `pnpm stage8:ex1` 列出完整装配的 16 个工具（含 `read_spill`、`ws_*`、`skill`、`run_code`、`goal_*`、`team_task_*` 与 4 个 `mcp_demo_*`）
 - [ ] `pnpm stage8:ex2` 验证高频 `live-chunk` 与持久 `event` 分离，且 `?afterSeq=1` 断线补帧一条不漏
 - [ ] `pnpm stage8:ex3` 验证 `tool/call` 与 `tool/result` 原地折叠为单张 `completed` 卡片
-- [ ] `pnpm stage8:capstone` 启动真实本地端口、成功修复临时沙箱 `math.ts`，并输出 **`4/4 = 100.0%`** 的 Markdown 回归报告
+- [ ] `pnpm stage8:capstone` 启动真实本地端口、修复临时沙箱 `math.ts`，并输出 `4/4 = 100.0%` 的 Markdown 回归报告
 - [ ] `pnpm test stages/stage-08-studio-and-evals` 显示 `3 passed (3)`
-- [ ] 浏览器打开 `pnpm stage8:web` (`http://127.0.0.1:4310`) 能新建会话、发消息、点击审批按钮、点击 `Fork 分支` 并实时看到流式结果！
+- [ ] 浏览器打开 `pnpm stage8:web` (`http://127.0.0.1:4310`) 能新建会话、发消息、点击审批按钮、点击 `Fork 分支` 并实时看到流式结果
 
 ---
 
@@ -98,22 +140,18 @@ pnpm mini-dsh
 | 现象 | 原因 | 解决方法 |
 | :--- | :--- | :--- |
 | 测试结束进程卡住不退出 | `studio-server.ts` 关闭时未 `.end()` 打开中的 SSE 响应 | 检查 `activeSseResponses` 是否在 `close()` 中全部遍历 `.end()` |
-| Web 页面点击“发送”后出现两次同样的回复 | `live-end` 事件触发时未及时 `liveDrafts.delete(agent.id)` | 确保 `agent/assistant-stream` 收到 `type === 'end'` 立即删除草稿 |
-| `eval` 模式下某用例没拦截 `.env` | 错误地绕过了 Stage 4 `createWorkspaceToolsPlugin` | `autoApprove: true` 只跳过人类弹窗，绝不影响单调安全守卫 |
+| Web 页面发送消息后出现两条同样的回复 | `live-end` 事件触发时未及时 `liveDrafts.delete(agent.id)` | 确保 `agent/assistant-stream` 收到 `type === 'end'` 立即删除草稿 |
+| `eval` 模式下某用例没拦截 `.env` | 错误地绕过了 Stage 4 `createWorkspaceToolsPlugin` | `autoApprove: true` 只跳过人类弹窗，不影响单调安全守卫 |
 | 端口 `4310` 被占用 | 上一次 `pnpm stage8:web` 仍在后台运行 | 使用 `PORT=4320 pnpm stage8:web` 或停掉旧进程 |
+| 侧边栏偶发卡顿或内存持续增长 | 列表 miss 回退全量冷读，或用全局 Map 隐式缓存 Session | miss 显式返回 `'unknown'`，按 `refCount == 0 && inflight == 0` 淘汰 |
 
 ---
 
-## 5. 恭喜毕业！发布你的开源作品与下一步征程
+## 5. 下一步：走进生产级内核（Stage 9）
 
-到这里，你已经完整走完了 **从 Token 字节流 → Cordis 微内核 → 事件溯源 → 流式网关 → 安全工具流水线 → ReAct 循环 → Skills/MCP/PTC → Compaction/Goal/Agent Teams → 全栈 Studio + Evals** 的全部 **9 大工程里程碑**！
+走到这里，你已经完成了从 Token 字节流、Cordis 微内核、事件溯源、流式网关、受守卫工具流水线、ReAct 循环、Skills/MCP/PTC、Compaction/Goal/Agent Teams 到全栈 `Mini-DSH Studio` + `Agent Evals` 的完整教学原型。
 
-接下来非常推荐你做三件收官实战：
-1. **对照官方源码深潜**：打开 `reference/deepseek-harness/`，配合本在线书站的 `DSH 源码对照图谱`，继续研究生产级桌面端（Electron）、OS 原生沙箱与 Python SDK；
-2. **发布你的专属插件**：按照阶段 1 的 `PluginDefinition` 规范，为 `Mini-DSH Studio` 编写一个 GitHub PR 审查插件或数据库只读查询 MCP Server；
-3. **提交到你的 GitHub 仓库**：开启 GitHub Actions CI（`.github/workflows/ci.yml`）与 GitHub Pages（`.github/workflows/deploy-docs.yml`），让你的 45 讲在线开源书与 9 大实战项目正式上线！
-
----
+接下来，我们直接踏入[阶段 9.1：声明式 YAML 配置分层、导出解包与文件驱动 HMR](/stages/stage-09/01-declarative-yaml-profile-and-hmr)——把刚才用 TypeScript 手写装配的 `Mini-DSH Studio` 升级为真正的生产级内核：用 YAML 声明多环境配置与热重载、用 `gzip` 压缩代际与单写锁守护磁盘日志、用同步折叠投影加速侧边栏渲染，并给 DeepSeek 线协议装上两阶段水位线事务。往后阶段 10 会接上 OS 沙箱与本地编程工具，阶段 11 会扩展到多端协议与产品表面，最终在阶段 12 将全部十二层焊成一台统一的 `my-dsh` 运行时。
 
 ---
 

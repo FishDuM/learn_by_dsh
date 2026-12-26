@@ -4,14 +4,15 @@
  *
  * 用法：
  *   pnpm docs:verify-chapter docs/stages/stage-02/01-event-sourcing-and-append-only.md
- *   node scripts/verify-chapter.mjs docs/stages/stage-02/01-event-sourcing-and-append-only.md ...
+ *   node scripts/verify-chapter.mjs --guide docs/guide/freshman-camp/*.md
  *
  * 校验项：
- * 1. 纯正文深度字数（剔除围栏代码块与 HTML 注释后去空白）>= 2800 字；
- * 2. 至少 4 个二级标题（## ），且覆盖核心教学环节关键词；
+ * 1. 纯正文深度字数（剔除围栏代码块与 HTML 注释后去空白）>= 2800 字（--guide 模式不强制）；
+ * 2. 至少 4 个二级标题（## ），且覆盖核心教学环节关键词（--guide 模式不强制）；
  * 3. 代码块零省略（禁止 // ... 省略、TODO: 略 等截断写法）；
  * 4. 所有 `完整文件：\`<relPath>\`` 后紧跟的围栏代码块必须与磁盘真实文件 100% 字节级一致；
- * 5. Markdown / VitePress 安全性：围栏成对闭合、代码块外无未反引号包裹的 `{{...}}`、引用的 `/images/*.svg` 真实存在。
+ * 5. Markdown / VitePress 安全性：围栏成对闭合、代码块外无未反引号包裹的 `{{...}}`、引用的 `/images/*.svg` 真实存在；
+ * 6. 零补丁与零甩锅校验：正文（代码块外）禁止出现边界对照、精简版省略、暂未实现等补丁式表述。
  */
 
 import fs from 'node:fs'
@@ -30,11 +31,22 @@ const FORBIDDEN_OMISSION_PATTERNS = [
   /\/\/\s*其余代码略/,
 ]
 
+// 禁止出现的补丁式/甩锅给官方仓库的表达，保持全书一气呵成的独立工程书体验
+const FORBIDDEN_PATCHWORK_PATTERNS = [
+  /边界对照/,
+  /精简版省略/,
+  /本教程精简版/,
+  /暂未实现/,
+  /对照官方源码深潜/,
+  /已全面升级为/,
+  /Mini-DSH\s*与官方/,
+]
+
 /**
  * 校验单篇 Markdown 教程章节的质量门禁。
  * 返回结构化结果对象（含 ok、字数、H2 数、已校验完整源码文件数与错误明细）。
  */
-function verifyFile(relPath) {
+function verifyFile(relPath, options = { guideMode: false }) {
   const fullPath = path.resolve(ROOT, relPath)
   const errors = []
   const warnings = []
@@ -94,26 +106,28 @@ function verifyFile(relPath) {
   // 2. 纯正文深度字数检查（去掉 HTML 注释与所有空白）
   const proseJoined = proseLines.map((l) => l.text).join('\n').replace(/<!--[\s\S]*?-->/g, '')
   const proseChars = proseJoined.replace(/\s+/g, '').length
-  if (proseChars < MIN_PROSE_CHARS) {
+  if (!options.guideMode && proseChars < MIN_PROSE_CHARS) {
     errors.push(`纯正文（去代码块与空白）字数不足：当前 ${proseChars} 字，要求 >= ${MIN_PROSE_CHARS} 字`)
   }
 
   // 3. 二级标题数量与核心教学环节检查
   const h2Headings = proseLines.map((l) => l.text).filter((t) => /^##\s+/.test(t))
-  if (h2Headings.length < 4) {
+  if (!options.guideMode && h2Headings.length < 4) {
     errors.push(`二级标题（## ）数量不足：当前 ${h2Headings.length} 个，要求 >= 4 个`)
   }
 
   const isCapstone = /capstone/i.test(path.basename(relPath))
   const allHeadings = proseLines.map((l) => l.text).filter((t) => /^#{2,3}\s+/.test(t)).join('\n')
-  if (isCapstone) {
-    if (!/(需求|规格|架构|目录)/.test(allHeadings)) errors.push('大作业章节缺少「需求/架构」小节')
-    if (!/(步|实现|复盘|构建)/.test(allHeadings)) errors.push('大作业章节缺少「分步实现/复盘」小节')
-    if (!/完整项目源码清单|完整源码/.test(allHeadings)) errors.push('大作业章节缺少「完整项目源码清单」小节')
-    if (!/验收/.test(allHeadings)) errors.push('大作业章节缺少「验收清单」小节')
-  } else {
-    if (!/(思考题|实验|动手)/.test(allHeadings)) errors.push('正文章节缺少「动手实验/思考题」小节')
-    if (!/(拓展|前沿)/.test(allHeadings)) errors.push('正文章节缺少「前沿拓展」小节')
+  if (!options.guideMode) {
+    if (isCapstone) {
+      if (!/(需求|规格|架构|目录)/.test(allHeadings)) errors.push('大作业章节缺少「需求/架构」小节')
+      if (!/(步|实现|复盘|构建|里程碑)/.test(allHeadings)) errors.push('大作业章节缺少「分步实现/里程碑」小节')
+      if (!/完整项目源码清单|完整源码/.test(allHeadings)) errors.push('大作业章节缺少「完整项目源码清单」小节')
+      if (!/验收/.test(allHeadings)) errors.push('大作业章节缺少「验收清单」小节')
+    } else {
+      if (!/(思考题|实验|动手)/.test(allHeadings)) errors.push('正文章节缺少「动手实验/思考题」小节')
+      if (!/(拓展|前沿)/.test(allHeadings)) errors.push('正文章节缺少「前沿拓展」小节')
+    }
   }
 
   // 4. 检查代码块零省略
@@ -169,6 +183,15 @@ function verifyFile(relPath) {
     }
   }
 
+  // 8. 零补丁与零甩锅检查（仅检查正文，不扫描同步进来的真实 TS 代码）
+  for (const { lineNo, text } of proseLines) {
+    for (const pattern of FORBIDDEN_PATCHWORK_PATTERNS) {
+      if (pattern.test(text)) {
+        errors.push(`L${lineNo} 正文命中禁止的补丁/甩锅表达: ${pattern}`)
+      }
+    }
+  }
+
   return {
     relPath,
     ok: errors.length === 0,
@@ -180,15 +203,17 @@ function verifyFile(relPath) {
   }
 }
 
-const args = process.argv.slice(2)
+const rawArgs = process.argv.slice(2)
+const guideMode = rawArgs.includes('--guide')
+const args = rawArgs.filter((a) => a !== '--guide')
 if (args.length === 0) {
-  console.error('用法: node scripts/verify-chapter.mjs <markdown文件路径> [...]')
+  console.error('用法: node scripts/verify-chapter.mjs [--guide] <markdown文件路径> [...]')
   process.exit(1)
 }
 
 let failed = 0
 for (const file of args) {
-  const res = verifyFile(file)
+  const res = verifyFile(file, { guideMode })
   if (res.ok) {
     console.log(
       `✅ PASS ${res.relPath} | 纯正文=${res.proseChars}字 | H2=${res.h2Count} | 字节级校验源码=${res.verifiedFiles}个`,

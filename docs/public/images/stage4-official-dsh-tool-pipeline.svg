@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#0f6e66"/>
+    </marker>
+    <marker id="arrOchre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#b45309"/>
+    </marker>
+    <marker id="arrCrimson" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="978" height="438" rx="12" fill="#faf8f4" stroke="#ded8cc" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <text x="490" y="34" text-anchor="middle" fill="#1f2328" font-size="18" font-weight="700">Stage 4 · 官方 dsh 工具执行流水线</text>
+  <text x="490" y="55" text-anchor="middle" fill="#6b7280" font-size="12">依据 tool-execution-pipeline.zh.md · 全链路审批、单调守卫、写意图声明与同步内容不变量</text>
+
+  <!-- Row labels -->
+  <text x="26" y="84" fill="#475569" font-size="10.5" font-weight="700">阶段 A · 准入、审批与安全守卫</text>
+
+  <!-- ==================== ROW 1 (5 boxes) ==================== -->
+  <!-- 1. tool/call -->
+  <rect x="24" y="94" width="160" height="68" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.2"/>
+  <rect x="24" y="94" width="160" height="6" rx="3" fill="#475569"/>
+  <text x="104" y="121" text-anchor="middle" fill="#1f2328" font-size="12" font-weight="700">1. tool/call</text>
+  <text x="104" y="140" text-anchor="middle" fill="#4b5563" font-size="10.5">调用记录与参数校验</text>
+
+  <line x1="184" y1="128" x2="215" y2="128" stroke="#475569" stroke-width="1.4" marker-end="url(#arrSlate)"/>
+
+  <!-- 2. tools/pre-execute -->
+  <rect x="217" y="94" width="160" height="68" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <text x="297" y="121" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">2. tools/pre-execute</text>
+  <text x="297" y="140" text-anchor="middle" fill="#4b5563" font-size="10.5">allow / deny / ask</text>
+
+  <line x1="377" y1="128" x2="408" y2="128" stroke="#0f6e66" stroke-width="1.4" marker-end="url(#arrTeal)"/>
+
+  <!-- 3. ctx.approval -->
+  <rect x="410" y="94" width="160" height="68" rx="8" fill="#fef6ec" stroke="#b45309" stroke-width="1.2"/>
+  <text x="490" y="121" text-anchor="middle" fill="#b45309" font-size="12" font-weight="700">3. ctx.approval</text>
+  <text x="490" y="140" text-anchor="middle" fill="#4b5563" font-size="10.5">人工审批 (fail-closed)</text>
+
+  <line x1="570" y1="128" x2="601" y2="128" stroke="#b45309" stroke-width="1.4" marker-end="url(#arrOchre)"/>
+
+  <!-- 4. MonotonicGuard -->
+  <rect x="603" y="94" width="160" height="68" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+  <text x="683" y="121" text-anchor="middle" fill="#b91c1c" font-size="12" font-weight="700">4. MonotonicGuard</text>
+  <text x="683" y="140" text-anchor="middle" fill="#b91c1c" font-size="10.5">deny / abstain (不可放宽)</text>
+
+  <line x1="763" y1="128" x2="794" y2="128" stroke="#b91c1c" stroke-width="1.4" marker-end="url(#arrCrimson)"/>
+
+  <!-- 5. tools/execute -->
+  <rect x="796" y="94" width="160" height="68" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <text x="876" y="121" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">5. tools/execute</text>
+  <text x="876" y="140" text-anchor="middle" fill="#4b5563" font-size="10.5">timeout / metrics 包裹</text>
+
+  <!-- Connector from Row 1 end to Row 2 start -->
+  <path d="M 876 162 L 876 184 L 94 184 L 94 206" fill="none" stroke="#0f6e66" stroke-width="1.4" marker-end="url(#arrTeal)"/>
+  <text x="490" y="179" text-anchor="middle" fill="#6b7280" font-size="9.5">准入通过 · 进入执行体与输出收敛</text>
+
+  <!-- Row 2 label -->
+  <text x="26" y="201" fill="#475569" font-size="10.5" font-weight="700">阶段 B · 执行、投影、不变量收敛与结果落盘</text>
+
+  <!-- ==================== ROW 2 (6 boxes) ==================== -->
+  <!-- 6. execute() + fs/write-intent -->
+  <rect x="24" y="210" width="140" height="74" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.3"/>
+  <text x="94" y="234" text-anchor="middle" fill="#0f6e66" font-size="11.2" font-weight="700">6. execute()</text>
+  <text x="94" y="250" text-anchor="middle" fill="#0f6e66" font-size="10.5" font-weight="600">+ fs/write-intent</text>
+  <text x="94" y="268" text-anchor="middle" fill="#4b5563" font-size="9.8">写意图声明与执行</text>
+
+  <line x1="164" y1="247" x2="181" y2="247" stroke="#0f6e66" stroke-width="1.3" marker-end="url(#arrTeal)"/>
+
+  <!-- 7. projectContent -->
+  <rect x="183" y="210" width="140" height="74" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+  <text x="253" y="238" text-anchor="middle" fill="#1f2328" font-size="11.2" font-weight="700">7. projectContent</text>
+  <text x="253" y="258" text-anchor="middle" fill="#4b5563" font-size="9.8">结果视图投影与裁剪</text>
+
+  <line x1="323" y1="247" x2="340" y2="247" stroke="#475569" stroke-width="1.3" marker-end="url(#arrSlate)"/>
+
+  <!-- 8. tools/post-execute -->
+  <rect x="342" y="210" width="140" height="74" rx="8" fill="#fef6ec" stroke="#b45309" stroke-width="1.2"/>
+  <text x="412" y="238" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700">8. tools/post-execute</text>
+  <text x="412" y="258" text-anchor="middle" fill="#4b5563" font-size="9.8">后置钩子 / 脱敏审计</text>
+
+  <line x1="482" y1="247" x2="499" y2="247" stroke="#b45309" stroke-width="1.3" marker-end="url(#arrOchre)"/>
+
+  <!-- 9. finalizeContent -->
+  <rect x="501" y="210" width="140" height="74" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.3"/>
+  <text x="571" y="235" text-anchor="middle" fill="#b91c1c" font-size="11.2" font-weight="700">9. finalizeContent</text>
+  <text x="571" y="252" text-anchor="middle" fill="#b91c1c" font-size="9.8" font-weight="600">sync content-only</text>
+  <text x="571" y="267" text-anchor="middle" fill="#4b5563" font-size="9.5">同步内容不变量</text>
+
+  <line x1="641" y1="247" x2="658" y2="247" stroke="#b91c1c" stroke-width="1.3" marker-end="url(#arrCrimson)"/>
+
+  <!-- 10. tools/result -->
+  <rect x="660" y="210" width="140" height="74" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+  <text x="730" y="238" text-anchor="middle" fill="#1f2328" font-size="11.2" font-weight="700">10. tools/result</text>
+  <text x="730" y="258" text-anchor="middle" fill="#4b5563" font-size="9.8">冻结 JSON 落盘事件</text>
+
+  <line x1="800" y1="247" x2="817" y2="247" stroke="#475569" stroke-width="1.3" marker-end="url(#arrSlate)"/>
+
+  <!-- 11. additionalContexts -->
+  <rect x="819" y="210" width="137" height="74" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <text x="887" y="236" text-anchor="middle" fill="#0f6e66" font-size="10.8" font-weight="700">11. additional</text>
+  <text x="887" y="250" text-anchor="middle" fill="#0f6e66" font-size="10.8" font-weight="700">Contexts</text>
+  <text x="887" y="268" text-anchor="middle" fill="#4b5563" font-size="9.8">FIFO 顺序注入</text>
+
+  <!-- ==================== POSTMORTEM CALLOUT ==================== -->
+  <rect x="24" y="310" width="932" height="106" rx="10" fill="#fef6ec" stroke="#b45309" stroke-width="1.3"/>
+  <rect x="24" y="310" width="6" height="106" rx="3" fill="#b45309"/>
+  <text x="44" y="334" fill="#b45309" font-size="12.5" font-weight="700">Postmortem 0004 · 沙箱部分生效告警与 exit 125 多证据判定规则</text>
+
+  <!-- Sub-card 1 -->
+  <rect x="44" y="346" width="440" height="54" rx="7" fill="#ffffff" stroke="#d6cfc2" stroke-width="1"/>
+  <text x="58" y="366" fill="#1f2328" font-size="11" font-weight="700">Landlock Partial Enforcement 显式通知</text>
+  <text x="58" y="385" fill="#4b5563" font-size="10.2">内核仅支持部分 Landlock ABI 时必须发出降级告警，禁止静默假装完全隔离。</text>
+
+  <!-- Sub-card 2 -->
+  <rect x="498" y="346" width="440" height="54" rx="7" fill="#ffffff" stroke="#d6cfc2" stroke-width="1"/>
+  <text x="512" y="366" fill="#1f2328" font-size="11" font-weight="700">exit 125 多证据交叉确认规则</text>
+  <text x="512" y="385" fill="#4b5563" font-size="10.2">禁止仅凭退出码 125 判定沙箱故障，须结合 stderr 特征、挂载状态与调用证据核实。</text>
+</svg>

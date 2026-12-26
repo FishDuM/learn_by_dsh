@@ -1,22 +1,26 @@
 # 1.5 阶段 1 大作业实战：从零构建『MiniCordis 可热插拔自动化宿主引擎』
 
-> **项目定位**：这是你的**第二个完整独立工程项目**——我们用自己写的微内核 `MiniCordis`，拼装出一个**拥有完整插件生态、安全护栏、审计日志、配置热重载（HMR）与实时诊断控制台**的命令行自动化宿主引擎！
->
-> **参考实现目录**：`stages/stage-01-plugin-kernel/capstone/`
-> **一键体验**：`pnpm stage1:capstone`（完整端到端演示） | `pnpm stage1:cli`（交互式控制台）
+写一个 30 行的微内核 demo 很容易，但真正检验设计的时刻，是把日志、命令总线、安全护栏、配置热重载和交互式诊断控制台全部作为**平等插件**挂在同一棵作用域树上，然后在运行中不停地禁用、启用、重配置、乱序启动，看节点数是不是依然严格归位。
+
+本讲参考实现位于 `stages/stage-01-plugin-kernel/capstone/`。你可以先跑一遍演示和交互控制台，再回头对照源码复盘每一层的设计取舍：
+
+```bash
+pnpm stage1:capstone   # 非交互式全链路演示
+pnpm stage1:cli        # 交互式宿主控制台
+```
 
 ---
 
 ## 1. 系统架构与插件清单
 
-整个宿主引擎没有一行硬编码的业务 `if/else`，而是由 **1 个微内核 + 5 个平等插件 + 1 个动态扩展插件** 组合而成：
+整个宿主引擎没有硬编码业务 `if/else`，由 **1 个微内核 + 5 个平等插件 + 1 个动态扩展插件** 组成：
 
 ```text
 stages/stage-01-plugin-kernel/capstone/
 ├── mini-cordis.ts                   # 微内核：Context + inject + 5 种事件 + 诊断 + Scope Tree
-├── host-app.ts                      # 宿主启动器 & 交互式控制台（支持 /enable /disable /reload）
+├── host-app.ts                      # 宿主启动器与交互控制台（支持 /enable /disable /reload）
 ├── demo.ts                          # 非交互式全链路演示脚本
-├── mini-cordis.test.ts              # 6 组完整 Vitest 验收测试
+├── mini-cordis.test.ts              # 6 组 Vitest 验收测试
 └── plugins/
     ├── logger-plugin.ts             # 插件 1：结构化审计日志服务 (ctx.logger)
     ├── command-bus-plugin.ts        # 插件 2：命令总线 Seam (ctx.commands + command/execute waterfall)
@@ -25,113 +29,135 @@ stages/stage-01-plugin-kernel/capstone/
     └── builtin-commands-plugin.ts   # 插件 5：实用与系统诊断命令集 (help/calc/echo/sys:*)
 ```
 
-### 验证“乱序依赖自动激活”
+### 刻意倒序挂载，验证 `inject` 自动激活
 
-在 `host-app.ts` 里，我们**刻意把挂载顺序完全倒着写**：
+在 `host-app.ts` 里，我们故意把插件的挂载顺序完全倒过来写：
 
 ```ts
-// 故意打乱挂载顺序，验证 inject 拓扑自动激活！
 // 前 3 个插件因缺失依赖先进入 pendingPlugins 等待队列
-ctx.plugin(createBuiltinCommandsPlugin()) // 依赖 commands, logger
-ctx.plugin(createCommandBusPlugin())      // 依赖 logger
-ctx.plugin(createConfigWatcherPlugin(cfgPath)) // 依赖 logger
-// 最后才挂载底层 logger！它一就绪，上方 3 个插件会在两轮循环内自动全部激活
-ctx.plugin(createLoggerPlugin({ level: 'info', maxEntries: 100 })) // 最后才挂载底层 logger！
+ctx.plugin(createBuiltinCommandsPlugin())       // 依赖 commands, logger
+ctx.plugin(createCommandBusPlugin())            // 依赖 logger
+ctx.plugin(createConfigWatcherPlugin(cfgPath))  // 依赖 logger
+// 最后才挂载底层 logger；它一就绪，上方 3 个插件会在两轮不动点循环内全部激活
+ctx.plugin(createLoggerPlugin({ level: 'info', maxEntries: 100 }))
 ```
 
-当第 4 行 `createLoggerPlugin` 注册出 `ctx.logger` 的那一微秒，微内核自动执行两轮拓扑唤醒：
+`createLoggerPlugin` 注册出 `ctx.logger` 后，微内核在两轮循环里自动完成激活：
+
 1. 第一轮唤醒 `command-bus`（提供 `ctx.commands`）和 `config-watcher-hmr`（提供 `ctx.hmr`）；
-2. 第二轮立刻唤醒 `builtin-commands`（一次性注册 `help`、`echo`、`calc`、`sys:services`、`sys:tree`、`sys:pending`、`sys:logs`）！
+2. 第二轮立刻唤醒 `builtin-commands`（注册 `help`、`echo`、`calc`、`sys:services`、`sys:tree`、`sys:pending`、`sys:logs`）。
+
+### 从内存微内核到生产级启动层
+
+本阶段我们先在内存里把 `Context`、声明式 `inject`、五种事件分发模式、LIFO 作用域回收与增量热重载彻底跑通。到了 **[阶段 9.1（`/stages/stage-09/01-declarative-yaml-profile-and-hmr`）](/stages/stage-09/01-declarative-yaml-profile-and-hmr)**，我们会在这套微内核之上补齐完整启动层：声明式 YAML 配置树、`dsh.profile` / `dsh.bundle` 分层组装、`unwrapExports` 模块解包规范，以及基于真实文件监视的热重载（HMR）。
 
 ---
 
 ## 2. 分 6 步构建复盘
 
-### Step 1：增强微内核可观测性（`mini-cordis.ts`）
+### Step 1：给微内核加上可观测性（`mini-cordis.ts`）
 
-除了基础的 `provide` / `plugin` / `on` / `effect`，一个能上线排障的微内核必须能回答 3 个问题：
-- `inspectTree()`：当前到底挂了哪些作用域？每个作用域上挂着几个监听器和几个 disposer？（抓内存泄漏神器）
-- `inspectPendingPlugins()`：有哪些插件卡住没启动？分别缺哪个服务？
-- `detectCircularDependencies()`：是不是不小心写出了 `A ⇄ B` 循环依赖死锁？
+除了基础的 `provide` / `plugin` / `on` / `effect`，可排障的微内核至少要能回答三个问题：
+
+- `inspectTree()`：当前挂着哪些作用域？各自有几个监听器和几个 disposer？（用来抓 `Proxy Identity` 这类节点泄漏）
+- `inspectPendingPlugins()`：有哪些插件卡在等待队列里？具体缺哪个服务？
+- `detectCircularDependencies()`：是不是写出了 `A -> B -> A` 循环依赖？
 
 ### Step 2：结构化审计日志服务（`plugins/logger-plugin.ts`）
 
-支持 4 级日志过滤（`debug < info < warn < error`）、固定容量环形缓冲区（防止长期运行内存无限增长）、可选 JSONL 文件追加落盘，并通过 `ctx.emit('logger/record', record)` 广播给未来可能接入的监控插件。
+支持四级日志过滤（`debug < info < warn < error`）、固定容量环形缓冲区（防止长跑进程内存无限涨）、可选 JSONL 文件追加落盘，并通过 `ctx.emit('logger/record', record)` 广播给后续可能接入的监控插件。
 
 ### Step 3：命令总线 Seam（`plugins/command-bus-plugin.ts`）
 
-所有命令执行统一流经 **`command/execute` waterfall** 管道，执行结束后记录精确毫秒耗时 `durationMs` 和可选拦截者身份 `blockedBy`。注意 `register(def, scopeCtx)` 把命令注册绑定在**调用方插件的作用域**上——因此动态插件 `greeting-ext` 被热卸载时，它的 `greet` 命令会自动从命令总线消失！
+所有命令执行统一流经 `command/execute` waterfall 管道，记录毫秒耗时 `durationMs` 和可选拦截者标识 `blockedBy`。关键设计是 `register(def, scopeCtx)` 把命令注册绑定在**调用方插件的作用域**上——这样动态插件 `greeting-ext` 被热卸载时，它的 `greet` 命令会自动从总线上摘除。
 
-### Step 4：令牌桶限流 + 黑名单安全中间件（`plugins/rate-limit-plugin.ts`）
+### Step 4：令牌桶限流与黑名单安全中间件（`plugins/rate-limit-plugin.ts`）
 
-使用 **`{ prepend: true }`** 抢占最外层防线，演示了真实的 **Token Bucket（令牌桶）算法**：
-- 桶容量 `capacity` 允许合理突发流量；
-- 按时间差连续补充令牌 `tokens = Math.min(capacity, tokens + elapsedSec * refillPerSec)`；
-- 命中敏感黑名单或令牌不足时**不调用 `next()` 直接短路拦截**，并标记 `blockedBy`；
-- 豁免 `help` 与 `sys:*` 诊断命令，确保管理员永远能进后台排障！
+使用 `{ prepend: true }` 挂到最外层，实现标准的 Token Bucket（令牌桶）算法：
+
+- `capacity` 允许合理突发；
+- 按时间差连续补充令牌：`tokens = Math.min(capacity, tokens + elapsedSec * refillPerSec)`；
+- 命中黑名单或令牌耗尽时不调用 `next()` 直接短路，并在返回值里写明 `blockedBy`；
+- 显式豁免 `help` 与 `sys:*` 诊断命令，保证管理员在限流触发时仍能进控制台排障。
 
 ### Step 5：配置驱动热重载引擎（`plugins/config-watcher-plugin.ts`）
 
-管理 `factories`（插件工厂注册表）与 `mounted`（已挂载实例的 `disposer` + 序列化配置快照）。每次 `applyConfig()` 或 `reloadFromFile()` 时只精确 diff 新增、移除和配置变更的插件，输出结构化 `HmrReloadSummary`（`mounted` / `disposed` / `reloaded` / `unchanged`）。
+维护 `factories`（插件工厂表）和 `mounted`（已挂载实例的 `disposer` + 序列化配置快照）。每次 `applyConfig()` 或 `reloadFromFile()` 时只对新增、移除、配置变更三类条目做增量处理，并返回结构化 `HmrReloadSummary`（`mounted` / `disposed` / `reloaded` / `unchanged`）。
 
-### Step 6：运行交互控制台，亲眼见证热插拔！
+### Step 6：运行控制台并验证真实热插拔
 
 ```bash
-# 1. 运行自动化端到端演示（覆盖全部 5 大能力 + 循环依赖诊断）
+# 1. 自动化端到端演示
 pnpm stage1:capstone
 
-# 2. 运行阶段 1 全套 6 组单元测试
+# 2. 阶段 1 全套 6 组单元测试
 pnpm test stages/stage-01-plugin-kernel
 
-# 3. 启动交互式宿主控制台！
+# 3. 启动交互式宿主控制台
 pnpm stage1:cli
 ```
 
-进入 `host >` 控制台后，强烈推荐依次敲这 7 条命令亲手体验：
+进入 `host >` 提示符后，按顺序执行下面几条命令，亲眼核对节点变化和拦截行为：
 
 ```text
 host > help
 host > sys:tree
 host > greet 小白
-host > echo rm -rf /           # 观察黑名单短路拦截！
-host > /disable rate-limit     # 实时热卸载限流与安全守卫！
-host > sys:tree                # 验证 plugin:rate-limit-guard 节点彻底消失（零泄漏！）
-host > echo rm -rf /           # 守卫已卸载，现在可以回显！
-host > /enable rate-limit      # 重新热挂载，防线瞬间恢复！
-host > sys:logs 8              # 查看完整结构化审计轨迹
+host > echo rm -rf /           # 观察黑名单短路拦截与 blockedBy 来源
+host > /disable rate-limit     # 运行中热卸载限流与安全守卫
+host > sys:tree                # 确认 plugin:rate-limit-guard 节点彻底消失
+host > echo rm -rf /           # 守卫已卸载，此时可以正常回显
+host > /enable rate-limit      # 重新热挂载，防线立刻恢复
+host > sys:logs 8              # 查看结构化审计记录
 ```
 
 ---
 
 ## 3. 验收自检清单
 
-- [ ] `pnpm stage1:ex1` ～ `pnpm stage1:ex4` 全部跑通并理解设计意图
-- [ ] `pnpm stage1:capstone` 完整打印出乱序激活、限流、黑名单、HMR 变更摘要、作用域树与循环依赖诊断
+- [ ] `pnpm stage1:ex1` ～ `pnpm stage1:ex4` 全部跑通，能讲清每个实验要验证的单一机制
+- [ ] `pnpm stage1:capstone` 完整输出乱序激活、限流、黑名单、HMR 变更摘要、作用域树与循环依赖诊断
 - [ ] `pnpm test stages/stage-01-plugin-kernel` 显示 `6 passed (6)`
 - [ ] 在 `pnpm stage1:cli` 中执行 `/disable rate-limit` 后，通过 `sys:tree` 确认作用域节点数严格减 1
+- [ ] 能说清 `dsh` Postmortem 0001 中两个 Bug 的各自成因，以及为什么直接 `ctx.plugin({ name, inject, apply })` 的测试测不出来
 
 ---
 
-## 4. 进阶拓展挑战（升级你的宿主引擎！）
+## 4. 渐进式手敲三里程碑（V1 最小核心 → V2 核心不变量 → V3 完整实现）
 
-1. **拓展 A：接入真实 `fs.watch` 自动文件热重载**：在 `config-watcher-plugin.ts` 里增加一个 `startWatching()` 方法，监听配置文件变动并防抖（debounce 150ms）自动调用 `reloadFromFile()`，并记得把 `watcher.close()` 包进 `ctx.effect()`！
-2. **拓展 B：把插件依赖图导出为 Mermaid 流程图**：新增命令 `sys:graph`，遍历活跃插件和它们的 `inject` / `provides`，输出一段可直接贴进 Markdown 的 `mermaid` DAG 依赖图！
-3. **拓展 C：编写“命令超时熔断中间件”插件**：通过 `command/execute` waterfall 给所有慢命令加上可配置的超时限制（比如超过 2 秒自动中止返回超时错误）。
+按下面三个里程碑推进，不要试图一次性写完微内核和全部 5 个插件。每完成一步都用 `starter/` 红绿测试及时确认边界：
+
+- **V1 最小核心（服务注册与事件派发）**：先在 `mini-cordis.ts` 里实现 `provide()`、`getService()`、`hasService()`、`on()` 以及同步 `emit()`，让独立插件之间能通过共享根上下文通信。
+- **V2 核心不变量（乱序激活、洋葱拦截与可逆回收）**：补齐基于 `inject` 的不动点激活队列、`inspectPendingPlugins()` 与 DFS `detectCircularDependencies()` 死锁诊断；实现 `waterfall` / `parallel` / `serial` / `bail` 全部五种分发模式；守住 `effect()` 幂等锁、先子后父 LIFO 销毁，以及构造器里统一 `selfProxy` 身份（杜绝作用域节点泄漏）。
+- **V3 完整实现（可热插拔宿主引擎）**：挂载 `logger`、`command-bus`、`rate-limit-guard`、`config-watcher-hmr` 与 `builtin-commands` 五个平等插件，验证倒序挂载自动唤醒、黑名单短路 `blockedBy` 溯源与运行中 `/disable` → `/enable` 增量热重载。
+
+**`starter/` 红绿测试实操命令**：
+
+```bash
+# 1. 初次运行查看红灯用例清单（按里程碑逐个点亮）
+pnpm test:starter stages/stage-01-plugin-kernel/starter
+
+# 2. 每完成一个里程碑，重跑该命令直到对应测试由红转绿
+# 3. 全部变绿后，再跑完整验收测试与端到端演示
+pnpm test stages/stage-01-plugin-kernel && pnpm stage1:capstone
+```
 
 ---
 
-## 5. 下一步启航
+## 5. 进阶拓展挑战
 
-🎉 **恭喜你圆满完成阶段 0 与阶段 1 两个超深度核心分卷！**
+1. **拓展 A：接入真实 `fs.watch` 自动文件热重载**。在 `config-watcher-plugin.ts` 里增加 `startWatching()` 方法，监听配置文件变动并防抖（debounce 150ms）自动调用 `reloadFromFile()`，同时把 `watcher.close()` 包进 `ctx.effect()`。
+2. **拓展 B：导出 Mermaid 依赖图**。新增命令 `sys:graph`，遍历活跃插件及其 `inject` / `provides`，输出一段可直接贴进 Markdown 的 `mermaid` DAG 图。
+3. **拓展 C：命令超时熔断中间件**。通过 `command/execute` waterfall 给慢命令加上可配置超时限制。
+4. **拓展 D：补一条真实入口 e2e 测试**。借鉴 Postmortem 0001 的做法，用子进程启动真实 `host-app.ts`，验证至少一条非模型调用的核心命令与一次 `/disable` -> `/enable` 周期，而不是只测内存里的函数调用。
 
-至此，你已经：
-- 彻底搞懂了 LLM 底层、SSE 字节流、KV Cache 经济学与原生 Function Calling；
-- 亲手构建出了与 `deepseek-harness` 同源的 **Cordis 插件微内核** 与完整热插拔宿主引擎；
-- 拥有了两个完整、可运行、带自动化测试的独立项目（`dsh-chat-cli` & `mini-cordis-engine`）。
+---
 
-接下来请继续阅读后续分卷（初版代码与测试已全部可运行，超深度扩写持续连载中）：
-- **[阶段 2：事件溯源会话日志（Session & Surface）](/stages/stage-02-session-log)**
-- **[9 阶段百万字连载总路线图](/guide/roadmap)**
+## 6. 下一步启航
+
+到这里，阶段 0（LLM 底层与 SSE 流式对话）和阶段 1（Cordis 插件微内核与宿主引擎）已经完成。你现在手上有两个独立可运行、带自动化测试的项目：`dsh-chat-cli` 和 `mini-cordis-engine`。
+
+接下来进入 **[阶段 2：事件溯源会话日志（Session & Surface）](/stages/stage-02/01-event-sourcing-and-append-only)**，看看 `dsh` 如何把每一次用户消息、模型输出和工具调用都记录成不可篡改的追加式日志，并支持 fork 与版本迁移。
 
 ---
 

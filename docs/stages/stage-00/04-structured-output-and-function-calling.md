@@ -1,56 +1,51 @@
 # 0.4 从聊天到行动：JSON Schema、Structured Outputs 与 Function Calling
 
-> **本讲目标**：彻底告别过时的“在 Prompt 里求模型输出 JSON 再用正则硬抠”的脆弱写法！这一讲我们将从协议底层拆解 **原生 Function Calling** 的两轮 HTTP 往返、`tool_calls` 流式碎片拼接、`tool_call_id` 强配对铁律，以及 2026 前沿的 **Structured Outputs（约束解码）** 与 **PTC（程序化工具调用）**。
+> **本讲目标**：放弃“在 Prompt 里求模型输出 JSON 再用正则抠”的脆弱写法，直接从 HTTP 协议拆解原生 Function Calling 的两轮往返、流式 `tool_calls` 碎片拼接、`tool_call_id` 强配对不变式，以及常见配对故障如何把下一次请求打成 HTTP 400。
 >
 > **配套实验**：`pnpm stage0:ex4`（源码位于 `stages/stage-00-llm-foundations/examples/04-raw-function-calling.ts`）
 
 ---
 
-## 1. 先打破第二个最大误解：大模型从来不会亲自运行你的代码！
+## 1. 先理清一个基本事实：模型不会执行你的代码
 
-刚接触 Agent 的新手常常以为：“我把 `getWeather` 注册给大模型，模型就会在云端把天气查好告诉我。”
+不少人第一次把 `getWeather` 注册给大模型时，下意识会以为模型在云端把天气查好再回复。实际上，大模型只是远程 GPU 上的一台文本预测机——它摸不到你的磁盘，连不上你的内网库，也跑不了一行 JavaScript。
 
-**完全不是！**
-
-大模型本质上只是一个在远程 GPU 集群上运行的函数——它**既摸不到你的本地硬盘，也连不上你的内网数据库，更无法执行一行 JavaScript**。所谓的“工具调用（Tool Calling / Function Calling）”，其实是宿主程序（Host）和模型之间玩的一场**结构化接力协议**：
+所谓的 Function Calling（Tool Calling），是宿主程序（Host）和模型之间的一次**两轮 HTTP 接力**：
 
 ![阶段 0：原生 Function Calling 两轮 HTTP 往返与 tool_call_id 强配对](/images/stage0-function-calling.svg)
 
-整场接力一共分 **5 步、2 次 HTTP 请求**：
-1. **Round 1 请求**：宿主把用户问题 + 可用工具的 **JSON Schema 说明书**（注意：只发说明书，绝不发函数实现代码！）一起发给模型；
-2. **Round 1 响应**：模型决定需要借用外部工具，于是**停止生成普通聊天文本**，输出一条带 `finish_reason: "tool_calls"` 的特殊消息，里面写明“请帮我调用 `get_weather`，参数是 `'{"city":"杭州","unit":"celsius"}'`”；
-3. **本地执行**：**你的宿主程序**反序列化参数、做校验、做权限审批、然后真正运行本地的 `getWeather(...)` 函数；
-4. **Round 2 请求**：宿主把 Round 1 的完整对话、模型刚才的 `assistant.tool_calls` 消息、以及一条全新的 **`role: "tool"`**（带精确匹配的 `tool_call_id`！）一起再次发给模型；
-5. **Round 2 响应**：模型看到工具返回的真实数据后，组织出最终自然语言答案回复给用户。
+1. **Round 1 请求**：宿主把用户问题和可用工具的 JSON Schema（只发说明书，绝不发函数实现）发给模型；
+2. **Round 1 响应**：模型决定需要借用外部工具，停止输出普通正文，返回 `finish_reason: "tool_calls"`，指明函数名和参数 JSON 字符串；
+3. **本地执行**：宿主反序列化参数、做校验和权限检查，真正执行本地函数；
+4. **Round 2 请求**：宿主把 Round 1 的历史、刚才的 `assistant.tool_calls` 消息，以及带有**精确匹配 `tool_call_id`** 的 `role: "tool"` 结果消息一起重发给模型；
+5. **Round 2 响应**：模型读取工具返回值，组织自然语言回答。
 
 ---
 
-## 2. 为什么 2026 年绝不能再写“正则抠 JSON”？
+## 2. 为什么不再用正则硬抠 JSON？
 
-2023 年早期的老式 Agent 教程（如早期 ReAct Prompt 模板）常常这样教：
+早期 ReAct 教程常见这种 Prompt 模板：
 
 ```text
-// ❌ 过时的脆弱写法（老式 Prompt Hacking）
-请在需要调用工具时严格输出如下格式：
+// 过时的脆弱写法
 Action: get_weather
 Action Input: {"city": "杭州"}
 ```
 
-然后用正则表达式 `text.match(/Action:\s*(.+)/)` 去抠。这种老套路在生产环境有 4 个致命硬伤：
-1. 模型偶尔会在前面多加一句“好的，我来帮你查一下：”，或者后面多加一对 Markdown 反引号 ```` ```json ````，正则直接解析崩溃；
-2. 一旦参数里嵌套了多行代码字符串或未转义的双引号，`JSON.parse` 当场爆炸；
-3. 无法天然支持**并行调用多个工具**（一次请求同时查北京、上海、杭州天气）；
-4. 无法享受模型服务端针对 **Function Calling 专用微调 + 语法约束解码（Constrained Decoding）** 带来的高可靠性。
+然后靠正则 `text.match(/Action:\s*(.+)/)` 提取字段。在线上环境里，这套做法有几个很难根治的问题：
 
-**在 2026 年，请无条件优先使用原生 Function Calling + JSON Schema。**
+- 模型多吐一句客套话或包一层 Markdown 代码块，解析器就会失配；
+- 参数里只要夹带未转义的双引号或多行代码，`JSON.parse` 直接报错；
+- 难以干净地表达并行工具调用（同时查北京、上海、杭州）；
+- 无法利用服务端针对原生工具调用做的专用训练和约束解码。
+
+现在写生产 Agent，应该默认走原生 Function Calling + JSON Schema。
 
 ---
 
-## 3. 逐字段拆解原生 HTTP 工具报文
+## 3. 逐字段看懂原生工具报文
 
-运行 `pnpm stage0:ex4`，你会看到完整且干净的两轮 JSON 报文。我们挑出最容易出错的 4 个字段重点解剖：
-
-### 3.1 工具定义 Schema（你给模型看的名片）
+### 3.1 Tool Schema 是给模型看的接口文档
 
 ```json
 {
@@ -70,14 +65,11 @@ Action Input: {"city": "杭州"}
 }
 ```
 
-**写好 Tool Schema 的 3 条实战黄金法则（Prompt Engineering 的新主战场）：**
-1. **`description` 就是给模型看的 API 文档**：不仅要写“它做什么”，更要写清楚**“什么时候用、什么时候不要用”**；
-2. **尽可能用 `enum`、`integer`、`required` 缩小合法空间**：如果只有 4 个合法运算符，用 `enum: ['add', 'sub', 'mul', 'div']` 远比写一段“请传 add/sub/mul/div 之一”可靠得多；
-3. **工具名与参数名要自解释、无歧义**：`read_file({ path, startLine, maxLines })` 永远比 `rf({ p, s, l })` 准确度高出一个量级。
+写 Schema 时有三个很实用的习惯：`description` 里同时交代“什么时候用、什么时候不用”；取值有限的字段尽量用 `enum`、`integer` 和 `required` 收窄合法空间；工具名和参数名保持自解释（`read_file({ path, startLine, maxLines })` 远胜 `rf({ p, s, l })`）。
 
-### 3.2 模型响应的 `arguments` 为什么是**字符串**而不是对象？
+### 3.2 为什么 `arguments` 是字符串而不是对象？
 
-看看 Round 1 响应：
+看看 Round 1 模型返回的结构：
 
 ```json
 {
@@ -96,51 +88,47 @@ Action Input: {"city": "杭州"}
 }
 ```
 
-很多初学者第一次看到这里会疑惑：“为什么 `arguments` 是一个转义的 JSON 字符串，而不是直接给一个对象？”
+答案还是流式传输。SSE 里模型是一个 Token 一个 Token 往外吐参数的：
 
-答案还是 **SSE 流式传输**！在流式模式下，模型是**一个 Token 一个 Token** 生成参数的：
-- Chunk 1: `{"index": 0, "id": "call_wx_001", "function": {"name": "get_weather", "arguments": "{\"ci"}}`
-- Chunk 2: `{"index": 0, "function": {"arguments": "ty\":\"杭"}}`
-- Chunk 3: `{"index": 0, "function": {"arguments": "州\"}"}}`
+- Chunk 1：`{"index": 0, "id": "call_wx_001", "function": {"name": "get_weather", "arguments": "{\"ci"}}`
+- Chunk 2：`{"index": 0, "function": {"arguments": "ty\":\"杭"}}`
+- Chunk 3：`{"index": 0, "function": {"arguments": "州\"}"}}`
 
-在流结束之前，`arguments` 根本不是一个合法的 JSON 对象，没法用对象结构增量传输，只能作为字符串碎片逐段拼接！**并且即使在非流式或最终落盘日志中（例如 `deepseek-harness` 的 `tool/call` 事件），依然会原样保存这个原始 JSON 字符串**——这样万一模型真的吐出坏 JSON，你的审计日志也能 100% 无损还原“案发现场”。
-
-### 3.3 铁律：`tool_call_id` 强配对不变式
-
-请把这条铁律刻在脑海里（它会在阶段 4 取消恢复、阶段 5 循环和阶段 7 安全压缩里反复救你的命！）：
-
-> **如果某条 `assistant` 消息发出了 3 个 `tool_calls`（`id` 为 `c1`, `c2`, `c3`），那么在紧随其后的消息序列中，必须恰好存在 3 条 `role: "tool"` 的响应消息，其 `tool_call_id` 分别等于 `c1`, `c2`, `c3`！**
-
-只要缺了 1 个（例如用户中途按了 Ctrl+C、或者写文件工具崩了忘了回传错误、或者上下文压缩不小心把 `assistant` 和 `tool` 拆开了），下一次发给大模型的请求就会立刻被服务端拒绝，报 **HTTP 400 Bad Request**！
-
-这就是为什么在 `deepseek-harness` 中：
-- 取消未派发的工具调用也要合成一条 `ABORTED_BEFORE_DISPATCH` 错误结果写回日志；
-- 步骤失败关闭前要为遗留调用补齐 `TOOL_OUTCOME_UNKNOWN` 或 `TOOL_NOT_STARTED`；
-- 上下文压缩必须先运行 `toolPairingBalancedBefore(session, seq)` 确认不会拆散配对！
+流还没结束时，参数根本不是一个合法 JSON 对象，只能按 `index` 分桶做字符串拼接。而且哪怕落到审计日志里（例如 `deepseek-harness` 的 `tool/call` 事件），也应该原样保留这个原始字符串——万一模型吐出坏 JSON，排查时能 100% 还原现场。
 
 ---
 
-## 4. 对照 `deepseek-harness` 官方源码
+## 4. `tool_call_id` 强配对不变式与 4 种典型故障追踪
 
-打开 `reference/deepseek-harness/docs/subsystems/tools.zh.md`，你会发现 `dsh` 在原生 Function Calling 之上多做了非常漂亮的一层工程防护：
-- `defineTool` 统一了参数 Schema、运行时校验、返回值 Schema 和 UI 展示投影；
-- **`projectToolSchema()`** 通过严格白名单只提取 `name`、`description`、`parameters` 发给模型，绝不让宿主的 `timeoutMs`、`execute` 回调等内部属性泄漏到协议报文中！
-- 工具调用记录为 `tool/call`（纯日志事件，保存原始字符串参数），工具返回记录为 `tool/result`（Surface 消息事件，进入模型派生历史）。
+记住这条在后续章节会反复救命的不变式：
+
+> **若某条 `assistant` 消息发出了 `N` 个 `tool_calls`（ID 为 `c1 ... cN`），紧随其后的 `role: "tool"` 消息必须恰好覆盖全部 `N` 个 ID，不多不少、无重复、无失配。**
+
+下面用 4 个真实 Trace 看看一旦打破这条规则会发生什么：
+
+| 故障场景 | 发往 API 的受损消息序列 | 服务端行为 | 正确修复姿势 |
+| :--- | :--- | :--- | :--- |
+| **用户中途按 Ctrl+C** | `[user, assistant(tool_calls:[c1, c2]), tool(c1)]`（缺 `c2`） | HTTP 400：未找到 `c2` 对应的 tool 响应 | 取消时为未派发的 `c2` 合成一条错误结果写回日志 |
+| **ID 拼错或被重写** | `[user, assistant(tool_calls:[call_wx_001]), tool(call_wrong)]` | HTTP 400：孤立的 `tool_call_id` | 严禁手动重命名 ID；从原始 `tool/call` 事件读取并透传 |
+| **并行调用里 1 个超时** | 查 3 个城市，上海超时后宿主直接 `throw` 没写回错误 | 下次继续会话时同样缺 1 条响应 | 捕获单工具错误，包装为 `{ error: "timeout" }` 以 `role: "tool"` 正常回填 |
+| **上下文压缩拆散配对** | 截断线恰好落在 `assistant(tool_calls:[c1])` 和 `tool(c1)` 之间 | 保留了孤儿 `tool(c1)`，下一轮 HTTP 400 | 压缩前先检查配对是否闭合，只在成对边界外下刀 |
+
+在后续阶段（工具流水线与上下文压缩）中，这几条防护都会做成内建机制：未派发的调用被取消时合成 `ABORTED_BEFORE_DISPATCH`；步骤异常关闭前补齐 `TOOL_OUTCOME_UNKNOWN` 或 `TOOL_NOT_STARTED`；压缩器必须先确认 `toolPairingBalancedBefore(session, seq)` 为真；而 `projectToolSchema()` 用白名单只把 `name`、`description`、`parameters` 投影给模型，避免宿主的 `timeoutMs`、`execute` 等内部字段泄漏到报文中。
 
 ---
 
 ## 5. 动手实验与思考题
 
-运行本讲实验脚本：
+运行本讲实验脚本，观察完整的两轮 HTTP JSON 报文：
 
 ```bash
 pnpm stage0:ex4
 ```
 
 **思考题：**
-1. 如果在 Round 2 请求中，你把 `tool_call_id: "call_wx_001"` 改成了 `"call_wrong"`，真实 DeepSeek / OpenAI API 会返回什么？
-2. 当模型一次性返回 3 个并行 `tool_calls`（分别查北京、上海、杭州），但其中查询“上海”的接口超时报错了，宿主应该直接抛异常中断整个 Agent，还是把超时错误包装成 `"error: timeout"` 作为 `role: "tool"` 塞回给模型？为什么？
-3. 在流式接收 `tool_calls` 时，如何区分哪些碎片属于第 1 个工具调用、哪些属于第 2 个工具调用？（提示：关注 `tc.index`！）
+1. 如果在 Round 2 里把 `tool_call_id: "call_wx_001"` 改成 `"call_wrong"`，真实 DeepSeek / OpenAI 兼容端点会返回什么状态码和报错信息？
+2. 并行 3 个工具调用里有 1 个超时，为什么更推荐把超时信息作为 `role: "tool"` 返回给模型，而不是直接抛异常终止整个 Agent？
+3. 在流式接收多个并行 `tool_calls` 时，解析器靠哪个字段把碎片归到正确的工具调用槽位里？（提示：看 `tc.index`。）
 
 ---
 
@@ -246,8 +234,8 @@ console.log('杭州今天多云转晴，气温 19℃，体感舒适，建议穿�
 
 ---
 
-## 6. 2026 前沿拓展实验室
+## 6. 前沿拓展与延伸阅读
 
-1. **Constrained Decoding（语法约束解码 / Structured Outputs）**：现代推理引擎在 Decode 每一步会用有限状态机（FSM / CFG）扫描当前已生成的 JSON 字符串，直接把所有“会导致语法不合法”的 Token 概率强行掩码为 $-\infty$（0% 概率）——从数学上保证输出 100% 符合你指定的 JSON Schema！
-2. **前瞻预览：PTC（Programmatic Tool Calling，程序化工具调用）**：在传统 Function Calling 中，如果你想让 Agent 读取 20 个文件再统计总行数，模型需要来回 **20 轮 HTTP 请求**，极其缓慢且浪费 Token！在 2026 年的 `deepseek-harness`（见 `docs/subsystems/ptc-runtime.zh.md`）中，引入了 **PTC 模式**：模型直接写一小段沙箱 TypeScript 代码（`for (const f of files) { const c = await fs.read(f); ... }`），在本地安全沙箱里一次循环调完 20 个工具，只把最终聚合数字返给模型！——**10 轮变 1 轮，我们会在阶段 6 深度拆解！**
-3. **下一讲实战**：阶段 0 的压轴大作业 **[0.5 从零手敲『dsh-chat-cli：DeepSeek 流式终端助手 + KV-Cache 成本分析器』](/stages/stage-00/05-capstone-dsh-chat-cli)**！
+1. **Constrained Decoding（语法约束解码 / Structured Outputs）**：现代推理引擎在 Decode 每一步会用有限状态机（FSM / CFG）跟踪已生成的 JSON 前缀，把所有会导致语法不合法的 Token 概率掩码为 $-\infty$（0%），从解码层面保证输出符合指定的 JSON Schema。
+2. **前瞻预览：PTC（Programmatic Tool Calling，程序化工具调用）**：在传统 Function Calling 里，让 Agent 读取 20 个文件再统计总行数，模型要来回走 20 轮 HTTP 请求。`deepseek-harness`（见 `docs/subsystems/ptc-runtime.zh.md`）引入了 PTC 模式：模型直接生成一小段 TypeScript 代码，在本地沙箱里循环调完 20 个工具，只把最终聚合结果返给模型。阶段 6 会专门拆解它的安全边界和实现。
+3. **下一讲实战**：阶段 0 大作业 [0.5 从零手敲 `dsh-chat-cli`](/stages/stage-00/05-capstone-dsh-chat-cli)。

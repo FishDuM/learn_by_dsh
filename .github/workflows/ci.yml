@@ -30,11 +30,12 @@ jobs:
       - name: TypeScript typecheck
         run: pnpm typecheck
 
-      - name: Run all stage tests
+      - name: Run all test suites (LLM Lab + Stages 0-12)
         run: pnpm test
 
       - name: Run all capstone demos
         run: |
+          pnpm llm:capstone
           pnpm stage0:capstone
           pnpm stage1:capstone
           pnpm stage2:capstone
@@ -44,9 +45,18 @@ jobs:
           pnpm stage6:capstone
           pnpm stage7:capstone
           pnpm stage8:capstone
+          pnpm stage9:capstone
+          pnpm stage10:capstone
+          pnpm stage11:capstone
+          pnpm stage12:capstone
 
-      - name: Verify all 45 deep chapters
-        run: pnpm docs:verify-chapter docs/stages/stage-00/*.md docs/stages/stage-01/*.md docs/stages/stage-02/*.md docs/stages/stage-03/*.md docs/stages/stage-04/*.md docs/stages/stage-05/*.md docs/stages/stage-06/*.md docs/stages/stage-07/*.md docs/stages/stage-08/*.md
+      - name: Verify unified dsh launcher config dump
+        run: pnpm dsh --profile web --dump-config
+
+      - name: Verify all 70 chapters and 12 guides
+        run: |
+          pnpm docs:verify-chapter docs/llm-mastery/*.md docs/stages/stage-00/*.md docs/stages/stage-01/*.md docs/stages/stage-02/*.md docs/stages/stage-03/*.md docs/stages/stage-04/*.md docs/stages/stage-05/*.md docs/stages/stage-06/*.md docs/stages/stage-07/*.md docs/stages/stage-08/*.md docs/stages/stage-09/*.md docs/stages/stage-10/*.md docs/stages/stage-11/*.md docs/stages/stage-12/*.md
+          node scripts/verify-chapter.mjs --guide docs/guide/freshman-camp/*.md docs/guide/ts-primer/*.md docs/guide/getting-started.md docs/guide/roadmap.md docs/guide/dsh-source-map.md docs/guide/faq.md
 
       - name: Build VitePress documentation
         run: pnpm docs:build

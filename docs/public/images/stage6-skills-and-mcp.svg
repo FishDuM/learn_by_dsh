@@ -1,79 +1,79 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#1e293b"/>
+      <stop offset="0%" stop-color="#faf8f4"/>
+      <stop offset="100%" stop-color="#ffffff"/>
     </linearGradient>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-      <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8"/>
+      <path d="M0,0 L8,4 L0,8 Z" fill="#0f6e66"/>
     </marker>
     <marker id="arrowGreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-      <path d="M0,0 L8,4 L0,8 Z" fill="#34d399"/>
+      <path d="M0,0 L8,4 L0,8 Z" fill="#0f6e66"/>
     </marker>
   </defs>
   <rect width="980" height="420" rx="16" fill="url(#bg)"/>
-  <text x="490" y="38" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700">阶段 6：Agent Skills 渐进式披露 与 MCP JSON-RPC stdio 桥接</text>
+  <text x="490" y="38" text-anchor="middle" fill="#1f2328" font-size="20" font-weight="700">阶段 6：Agent Skills 渐进式披露 与 MCP JSON-RPC stdio 桥接</text>
 
   <!-- Left Panel: Skills Registry -->
-  <rect x="28" y="64" width="444" height="328" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
-  <text x="250" y="92" text-anchor="middle" fill="#38bdf8" font-size="15" font-weight="700">ctx.skills：分层优先级 + 渐进式披露</text>
+  <rect x="28" y="64" width="444" height="328" rx="12" fill="#ffffff" stroke="#0f6e66" stroke-width="1.5"/>
+  <text x="250" y="92" text-anchor="middle" fill="#0f6e66" font-size="15" font-weight="700">ctx.skills：分层优先级 + 渐进式披露</text>
 
   <!-- Rank layers -->
-  <rect x="50" y="110" width="400" height="34" rx="6" fill="#0f172a" stroke="#38bdf8"/>
-  <text x="64" y="132" fill="#e2e8f0" font-size="12">rank 100 · project-dsh (&lt;root&gt;/.dsh/skills)</text>
-  <text x="436" y="132" text-anchor="end" fill="#34d399" font-size="11" font-weight="700">最高优先级</text>
+  <rect x="50" y="110" width="400" height="34" rx="6" fill="#faf8f4" stroke="#0f6e66"/>
+  <text x="64" y="132" fill="#1f2328" font-size="12">rank 100 · project-dsh (&lt;root&gt;/.dsh/skills)</text>
+  <text x="436" y="132" text-anchor="end" fill="#0f6e66" font-size="11" font-weight="700">最高优先级</text>
 
-  <rect x="50" y="152" width="400" height="34" rx="6" fill="#0f172a" stroke="#475569"/>
-  <text x="64" y="174" fill="#cbd5e1" font-size="12">rank 200 · project-agents (&lt;root&gt;/.agents/skills)</text>
+  <rect x="50" y="152" width="400" height="34" rx="6" fill="#faf8f4" stroke="#c8c0b0"/>
+  <text x="64" y="174" fill="#4b5563" font-size="12">rank 200 · project-agents (&lt;root&gt;/.agents/skills)</text>
 
-  <rect x="50" y="194" width="400" height="34" rx="6" fill="#0f172a" stroke="#475569"/>
-  <text x="64" y="216" fill="#cbd5e1" font-size="12">rank 300 · custom  |  400 · user-dsh  |  600 · bundled</text>
+  <rect x="50" y="194" width="400" height="34" rx="6" fill="#faf8f4" stroke="#c8c0b0"/>
+  <text x="64" y="216" fill="#4b5563" font-size="12">rank 300 · custom  |  400 · user-dsh  |  600 · bundled</text>
 
   <!-- Progressive disclosure boxes -->
-  <path d="M250,234 L250,256" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="50" y="262" width="190" height="106" rx="8" fill="#0c4a6e" stroke="#38bdf8"/>
-  <text x="145" y="286" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">① 首轮只进紧凑目录</text>
-  <text x="145" y="308" text-anchor="middle" fill="#bae6fd" font-size="11">system-prompt/assemble</text>
-  <text x="145" y="328" text-anchor="middle" fill="#bae6fd" font-size="11">仅含 name + description</text>
-  <text x="145" y="348" text-anchor="middle" fill="#34d399" font-size="11">节省 90%+ 首轮 Token</text>
+  <path d="M250,234 L250,256" stroke="#0f6e66" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="50" y="262" width="190" height="106" rx="8" fill="#e6f2f1" stroke="#0f6e66"/>
+  <text x="145" y="286" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">① 首轮只进紧凑目录</text>
+  <text x="145" y="308" text-anchor="middle" fill="#334155" font-size="11">system-prompt/assemble</text>
+  <text x="145" y="328" text-anchor="middle" fill="#334155" font-size="11">仅含 name + description</text>
+  <text x="145" y="348" text-anchor="middle" fill="#0f6e66" font-size="11">节省 90%+ 首轮 Token</text>
 
-  <path d="M244,315 L260,315" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
-  <rect x="266" y="262" width="184" height="106" rx="8" fill="#064e3b" stroke="#34d399"/>
-  <text x="358" y="286" text-anchor="middle" fill="#d1fae5" font-size="12" font-weight="700">② 按需加载正文</text>
-  <text x="358" y="308" text-anchor="middle" fill="#a7f3d0" font-size="11">skill({ name }) 工具</text>
-  <text x="358" y="328" text-anchor="middle" fill="#a7f3d0" font-size="11">读取 SKILL.md 正文</text>
-  <text x="358" y="348" text-anchor="middle" fill="#fde68a" font-size="11">不破坏前缀 KV Cache</text>
+  <path d="M244,315 L260,315" stroke="#0f6e66" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <rect x="266" y="262" width="184" height="106" rx="8" fill="#e6f2f1" stroke="#0f6e66"/>
+  <text x="358" y="286" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">② 按需加载正文</text>
+  <text x="358" y="308" text-anchor="middle" fill="#0b554f" font-size="11">skill({ name }) 工具</text>
+  <text x="358" y="328" text-anchor="middle" fill="#0b554f" font-size="11">读取 SKILL.md 正文</text>
+  <text x="358" y="348" text-anchor="middle" fill="#b45309" font-size="11">不破坏前缀 KV Cache</text>
 
   <!-- Right Panel: MCP Bridge -->
-  <rect x="508" y="64" width="444" height="328" rx="12" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
-  <text x="730" y="92" text-anchor="middle" fill="#c4b5fd" font-size="15" font-weight="700">ctx.mcp：MCP JSON-RPC 2.0 桥接器</text>
+  <rect x="508" y="64" width="444" height="328" rx="12" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="730" y="92" text-anchor="middle" fill="#b45309" font-size="15" font-weight="700">ctx.mcp：MCP JSON-RPC 2.0 桥接器</text>
 
   <!-- Host / Client -->
-  <rect x="530" y="116" width="176" height="118" rx="8" fill="#0f172a" stroke="#a78bfa"/>
-  <text x="618" y="140" text-anchor="middle" fill="#ddd6fe" font-size="13" font-weight="700">Mini-DSH Host</text>
-  <text x="618" y="164" text-anchor="middle" fill="#cbd5e1" font-size="11">McpClientManager</text>
-  <text x="618" y="186" text-anchor="middle" fill="#94a3b8" font-size="11">ctx.tools 注册:</text>
-  <text x="618" y="206" text-anchor="middle" fill="#34d399" font-size="11">mcp_demo_kv_set</text>
-  <text x="618" y="222" text-anchor="middle" fill="#34d399" font-size="11">mcp_demo_math_stats</text>
+  <rect x="530" y="116" width="176" height="118" rx="8" fill="#faf8f4" stroke="#b45309"/>
+  <text x="618" y="140" text-anchor="middle" fill="#0f6e66" font-size="13" font-weight="700">Mini-DSH Host</text>
+  <text x="618" y="164" text-anchor="middle" fill="#4b5563" font-size="11">McpClientManager</text>
+  <text x="618" y="186" text-anchor="middle" fill="#6b7280" font-size="11">ctx.tools 注册:</text>
+  <text x="618" y="206" text-anchor="middle" fill="#0f6e66" font-size="11">mcp_demo_kv_set</text>
+  <text x="618" y="222" text-anchor="middle" fill="#0f6e66" font-size="11">mcp_demo_math_stats</text>
 
   <!-- Bidirectional arrows -->
-  <path d="M710,154 L750,154" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="730" y="144" text-anchor="middle" fill="#38bdf8" font-size="10">stdin</text>
-  <path d="M750,196 L710,196" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
-  <text x="730" y="214" text-anchor="middle" fill="#34d399" font-size="10">stdout</text>
+  <path d="M710,154 L750,154" stroke="#0f6e66" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="730" y="144" text-anchor="middle" fill="#0f6e66" font-size="10">stdin</text>
+  <path d="M750,196 L710,196" stroke="#0f6e66" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <text x="730" y="214" text-anchor="middle" fill="#0f6e66" font-size="10">stdout</text>
 
   <!-- MCP Server -->
-  <rect x="754" y="116" width="176" height="118" rx="8" fill="#0f172a" stroke="#34d399"/>
-  <text x="842" y="140" text-anchor="middle" fill="#a7f3d0" font-size="13" font-weight="700">MCP 子进程 Server</text>
-  <text x="842" y="164" text-anchor="middle" fill="#cbd5e1" font-size="11">换行分隔 JSON-RPC</text>
-  <text x="842" y="186" text-anchor="middle" fill="#94a3b8" font-size="11">1. initialize</text>
-  <text x="842" y="204" text-anchor="middle" fill="#94a3b8" font-size="11">2. tools/list</text>
-  <text x="842" y="222" text-anchor="middle" fill="#94a3b8" font-size="11">3. tools/call</text>
+  <rect x="754" y="116" width="176" height="118" rx="8" fill="#faf8f4" stroke="#0f6e66"/>
+  <text x="842" y="140" text-anchor="middle" fill="#0b554f" font-size="13" font-weight="700">MCP 子进程 Server</text>
+  <text x="842" y="164" text-anchor="middle" fill="#4b5563" font-size="11">换行分隔 JSON-RPC</text>
+  <text x="842" y="186" text-anchor="middle" fill="#6b7280" font-size="11">1. initialize</text>
+  <text x="842" y="204" text-anchor="middle" fill="#6b7280" font-size="11">2. tools/list</text>
+  <text x="842" y="222" text-anchor="middle" fill="#6b7280" font-size="11">3. tools/call</text>
 
   <!-- Safety & lifecycle bar -->
-  <rect x="530" y="262" width="400" height="106" rx="8" fill="#312e81" stroke="#818cf8"/>
-  <text x="730" y="288" text-anchor="middle" fill="#e0e7ff" font-size="13" font-weight="700">与阶段 1 &amp; 4 无缝联动的安全与生命周期</text>
-  <text x="550" y="314" fill="#c7d2fe" font-size="12">• 远端工具自动接入 Stage 4 六步受守卫流水线与审批策略</text>
-  <text x="550" y="336" fill="#c7d2fe" font-size="12">• 断连 / Scope 销毁时通过 ctx.effect() 自动注销全部远端工具</text>
-  <text x="550" y="358" fill="#fde68a" font-size="12">• 同时支持 In-Memory Loopback 与真实 stdio 子进程两种传输层</text>
+  <rect x="530" y="262" width="400" height="106" rx="8" fill="#f0f7f6" stroke="#0f6e66"/>
+  <text x="730" y="288" text-anchor="middle" fill="#0f6e66" font-size="13" font-weight="700">与阶段 1 &amp; 4 无缝联动的安全与生命周期</text>
+  <text x="550" y="314" fill="#4b5563" font-size="12">• 远端工具自动接入 Stage 4 六步受守卫流水线与审批策略</text>
+  <text x="550" y="336" fill="#4b5563" font-size="12">• 断连 / Scope 销毁时通过 ctx.effect() 自动注销全部远端工具</text>
+  <text x="550" y="358" fill="#b45309" font-size="12">• 同时支持 In-Memory Loopback 与真实 stdio 子进程两种传输层</text>
 </svg>

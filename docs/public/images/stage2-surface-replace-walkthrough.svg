@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0f6e66"/>
+    </marker>
+    <marker id="arrow-crimson" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arrow-ochre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer warm paper canvas -->
+  <rect x="1" y="1" width="958" height="438" rx="12" fill="#faf8f4" stroke="#ded8cc" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="32" font-size="10.5" font-weight="700" fill="#0f6e66" letter-spacing="1.2">STAGE 2 · SESSION LOG, SURFACE OP &amp; PERSISTENCE</text>
+  <text x="32" y="55" font-size="20" font-weight="700" fill="#1f2328">Append-Only 日志、surfaceOp 替换与持久化世代演进</text>
+  <text x="32" y="73" font-size="12" fill="#6b7280">底层日志只追加不覆写，通过 replace 投影出双视图；落盘采用相邻版本迁移与独占新一代文件</text>
+
+  <!-- Band 1: Append-Only Log -->
+  <rect x="32" y="88" width="896" height="114" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <text x="50" y="110" font-size="12" font-weight="700" fill="#1f2328">1. Session Append-Only 日志 (seq 0..N · 历史事件永不原地修改)</text>
+
+  <!-- seq 0 -->
+  <rect x="50" y="122" width="96" height="46" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+  <text x="98" y="140" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">seq 0</text>
+  <text x="98" y="156" font-size="10.5" fill="#1f2328" text-anchor="middle">system</text>
+
+  <!-- seq 1 -->
+  <rect x="158" y="122" width="96" height="46" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <text x="206" y="140" font-size="10" font-weight="700" fill="#0f6e66" text-anchor="middle">seq 1</text>
+  <text x="206" y="156" font-size="10.5" fill="#1f2328" text-anchor="middle">user</text>
+
+  <!-- seq 2 (replaced) -->
+  <rect x="266" y="122" width="98" height="46" rx="6" fill="#fef6ec" stroke="#b45309" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="315" y="140" font-size="10" font-weight="700" fill="#b45309" text-anchor="middle">seq 2</text>
+  <text x="315" y="156" font-size="10" fill="#6b7280" text-anchor="middle">asst (草稿)</text>
+
+  <!-- seq 3 (replaced) -->
+  <rect x="376" y="122" width="98" height="46" rx="6" fill="#fef6ec" stroke="#b45309" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="425" y="140" font-size="10" font-weight="700" fill="#b45309" text-anchor="middle">seq 3</text>
+  <text x="425" y="156" font-size="10" fill="#6b7280" text-anchor="middle">tool_call</text>
+
+  <!-- seq 4 (replaced) -->
+  <rect x="486" y="122" width="98" height="46" rx="6" fill="#fef6ec" stroke="#b45309" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="535" y="140" font-size="10" font-weight="700" fill="#b45309" text-anchor="middle">seq 4</text>
+  <text x="535" y="156" font-size="10" fill="#6b7280" text-anchor="middle">tool_result</text>
+
+  <!-- seq 5 (surfaceOp) -->
+  <rect x="596" y="122" width="194" height="46" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+  <text x="693" y="139" font-size="10" font-weight="700" fill="#b91c1c" text-anchor="middle">seq 5 · surfaceOp</text>
+  <text x="693" y="155" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#b91c1c" text-anchor="middle">op:'replace', 2..4</text>
+
+  <!-- seq 6 -->
+  <rect x="802" y="122" width="108" height="46" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.5"/>
+  <text x="856" y="140" font-size="10" font-weight="700" fill="#0f6e66" text-anchor="middle">seq 6</text>
+  <text x="856" y="156" font-size="10.5" fill="#1f2328" text-anchor="middle">asst (终稿)</text>
+
+  <!-- Bracket showing seq 2..4 replaced by seq 5 -->
+  <path d="M 266 173 L 266 180 L 584 180 L 584 173" fill="none" stroke="#b91c1c" stroke-width="1.2"/>
+  <path d="M 693 168 L 693 180 L 584 180" fill="none" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <text x="425" y="194" font-size="10" font-weight="600" fill="#b91c1c" text-anchor="middle">startSeq: 2, endSeq: 4 — 在表层视图中被逻辑替换（原始记录仍保留）</text>
+
+  <!-- Band 2: Dual Views -->
+  <!-- Left Card: deriveMessages() -->
+  <rect x="32" y="216" width="436" height="104" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <path d="M 32 226 Q 32 216 42 216 L 42 320 Q 32 320 32 310 Z" fill="#0f6e66"/>
+  <text x="52" y="238" font-size="12" font-weight="700" fill="#0f6e66">2A. deriveMessages() · 模型输入视图</text>
+
+  <g font-size="10.5" font-weight="600" text-anchor="middle">
+    <rect x="52" y="250" width="76" height="30" rx="5" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
+    <text x="90" y="269" fill="#475569">seq 0</text>
+    <line x1="128" y1="265" x2="148" y2="265" stroke="#0f6e66" stroke-width="1.2" marker-end="url(#arrow-teal)"/>
+
+    <rect x="150" y="250" width="76" height="30" rx="5" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1"/>
+    <text x="188" y="269" fill="#0f6e66">seq 1</text>
+    <line x1="226" y1="265" x2="246" y2="265" stroke="#0f6e66" stroke-width="1.2" marker-end="url(#arrow-teal)"/>
+
+    <rect x="248" y="250" width="118" height="30" rx="5" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.3"/>
+    <text x="307" y="269" fill="#0f6e66">seq 6 (终稿)</text>
+
+    <rect x="376" y="250" width="74" height="30" rx="5" fill="#faf8f4" stroke="#d6cfc2" stroke-width="1" stroke-dasharray="3 2"/>
+    <text x="413" y="269" font-size="9.5" fill="#6b7280">忽略 2..5</text>
+  </g>
+  <text x="52" y="303" font-size="10.5" fill="#4b5563">应用 surfaceOp 折叠中间过程，只将有效对话发往 LLM。</text>
+
+  <!-- Right Card: transcript() -->
+  <rect x="492" y="216" width="436" height="104" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <path d="M 492 226 Q 492 216 502 216 L 502 320 Q 492 320 492 310 Z" fill="#475569"/>
+  <text x="512" y="238" font-size="12" font-weight="700" fill="#475569">2B. transcript() · 完整审计与调试视图</text>
+
+  <g font-size="10" font-weight="600" text-anchor="middle">
+    <rect x="512" y="250" width="44" height="30" rx="5" fill="#f1f5f9" stroke="#475569" stroke-width="1"/>
+    <text x="534" y="269" fill="#475569">0</text>
+    <rect x="562" y="250" width="44" height="30" rx="5" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1"/>
+    <text x="584" y="269" fill="#0f6e66">1</text>
+    <rect x="612" y="250" width="44" height="30" rx="5" fill="#fef6ec" stroke="#b45309" stroke-width="1"/>
+    <text x="634" y="269" fill="#b45309">2</text>
+    <rect x="662" y="250" width="44" height="30" rx="5" fill="#fef6ec" stroke="#b45309" stroke-width="1"/>
+    <text x="684" y="269" fill="#b45309">3</text>
+    <rect x="712" y="250" width="44" height="30" rx="5" fill="#fef6ec" stroke="#b45309" stroke-width="1"/>
+    <text x="734" y="269" fill="#b45309">4</text>
+    <rect x="762" y="250" width="84" height="30" rx="5" fill="#fef2f2" stroke="#b91c1c" stroke-width="1"/>
+    <text x="804" y="269" fill="#b91c1c">5 replace</text>
+    <rect x="852" y="250" width="56" height="30" rx="5" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1"/>
+    <text x="880" y="269" fill="#0f6e66">6</text>
+  </g>
+  <text x="512" y="303" font-size="10.5" fill="#4b5563">完整保留每条原始事件与替换指令，支持回放、排障与审计。</text>
+
+  <!-- Band 3: Official dsh JSONL Generation Chain -->
+  <rect x="32" y="334" width="896" height="92" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <text x="50" y="356" font-size="12" font-weight="700" fill="#1f2328">3. 官方 dsh JSONL 持久化世代演进链 (Generation Chain)</text>
+
+  <!-- Stage 1 -->
+  <rect x="52" y="366" width="234" height="46" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+  <text x="169" y="386" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-weight="700" fill="#475569" text-anchor="middle">session.jsonl.zstd (v0)</text>
+  <text x="169" y="402" font-size="9.5" fill="#6b7280" text-anchor="middle">旧世代压缩日志 · 只读源</text>
+
+  <!-- Arrow 1 -->
+  <line x1="286" y1="389" x2="348" y2="389" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow-slate)"/>
+  <text x="317" y="382" font-size="9.5" font-weight="600" fill="#475569" text-anchor="middle">校验读取</text>
+
+  <!-- Stage 2 -->
+  <rect x="352" y="366" width="256" height="46" rx="6" fill="#fef6ec" stroke="#b45309" stroke-width="1.3"/>
+  <text x="480" y="386" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">Adjacent Migration (相邻迁移)</text>
+  <text x="480" y="402" font-size="9.5" fill="#4b5563" text-anchor="middle">逐代升级 schema · 禁止跨代跳变</text>
+
+  <!-- Arrow 2 -->
+  <line x1="608" y1="389" x2="670" y2="389" stroke="#0f6e66" stroke-width="1.4" marker-end="url(#arrow-teal)"/>
+  <text x="639" y="382" font-size="9.5" font-weight="600" fill="#0f6e66" text-anchor="middle">独占写入</text>
+
+  <!-- Stage 3 -->
+  <rect x="674" y="366" width="234" height="46" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.4"/>
+  <text x="791" y="386" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-weight="700" fill="#0f6e66" text-anchor="middle">session.v1.jsonl.zstd</text>
+  <text x="791" y="402" font-size="9.5" fill="#4b5563" text-anchor="middle">新世代独占目标 · 后续唯一追加点</text>
+</svg>

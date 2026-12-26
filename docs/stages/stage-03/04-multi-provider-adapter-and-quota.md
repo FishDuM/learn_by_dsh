@@ -1,18 +1,16 @@
-# 3.4 适配器 Seam 与预算护栏：离线 Mock、DeepSeek SSE 与实时计量插件
+# 3.4 适配器 Seam、私有回放状态、协议扩展与预算护栏
 
-> **本讲目标**：亲手掌握如何把任意外部大模型厂商（或离线模拟器）包装进同一个 **`LlmAdapter` 接口**，重点解析 `OpenAICompatibleAdapter` 如何把我们的 `Message[]`（含工具调用与工具结果）无损翻译为线上协议报文，以及如何利用 `prepend: true` 的 **`createQuotaMeterPlugin`** 实现精确的 TTFT 延迟测量、Token 计费与 **硬预算熔断保护**！
+> **本讲目标**：掌握如何把外部模型厂商和离线模拟器装进同一个 `LlmAdapter` 接口，拆解 `OpenAICompatibleAdapter` 的三处协议翻译难点，理解两个关键适配器边界——`AssistantProviderMetadata.replayState` 归属隔离和 DeepSeek 协议扩展两阶段事务，最后用 `prepend: true` 的 `createQuotaMeterPlugin` 做好 TTFT 测量和硬预算护栏。
 >
 > **配套实验**：`pnpm stage3:ex3`
 
 ---
 
-## 1. 一套业务代码，如何在“离线单测”与“真实大模型”间零成本切换？
+## 1. 同一套业务代码，如何在离线单测和真实模型之间零成本切换
 
-这是初学者写 Agent 项目时最容易陷入的痛苦循环：
-- 没配 API Key → 整个仓库连 `npm test` 都跑不起来，开源项目劝退 80% 的读者！
-- 配了 API Key → 每次跑一遍单元测试都要花真钱、等 5 秒、而且因为大模型概率输出不稳定，断言动不动随机变红（Flaky Tests）！
+写 Agent 项目时经常遇到两个极端：没配 API Key，仓库连 `pnpm test` 都跑不起来；配了 API Key，每次跑单测都要花钱、等几秒，还因为模型输出不稳定经常随机变红。
 
-**在 `Mini-DSH` 与 `deepseek-harness` 中，`LlmAdapter` 接口彻底终结了这个困境：**
+在 `Mini-DSH` 和 `deepseek-harness` 里，`LlmAdapter` 接口直接把这个问题隔离在边界外：
 
 ```ts
 // LLM 适配器统一契约（Seam 接口）：屏蔽离线 Mock 与各家云端 SSE 的实现差异
@@ -24,27 +22,28 @@ export interface LlmAdapter {
 }
 ```
 
-看看我们实现了哪两个平等对等的适配器：
-1. **`MockLlmAdapter`**：支持通过剧本函数 `(request, callIndex) => MockScriptedTurn` 精确控制每一轮返回什么 `reasoning`、`text`、`toolCalls`、`failWith` 甚至 `chunkDelayMs`——让 CI 100% 确定性、零成本、毫秒级跑通！
-2. **`OpenAICompatibleAdapter`**：用原生 `fetch` 对接任意兼容 OpenAI Chat Completions SSE 协议的端点（DeepSeek 官方、vLLM、SGLang、Ollama、OneAPI、甚至**本阶段大作业启动的 `Mini LLM Gateway`！**）。
+本阶段实现了两个对等的适配器：
+
+1. **`MockLlmAdapter`**：通过剧本函数 `(request, callIndex) => MockScriptedTurn` 精确指定每一轮返回什么 `reasoning`、`text`、`toolCalls`、`failWith` 和 `chunkDelayMs`，让 CI 确定性地在毫秒级跑完。
+2. **`OpenAICompatibleAdapter`**：用原生 `fetch` 对接任意兼容 OpenAI Chat Completions SSE 协议的端点（DeepSeek 官方、vLLM、SGLang、Ollama、OneAPI，以及本阶段大作业启动的 `Mini LLM Gateway`）。
 
 ---
 
-## 2. 拆解 `OpenAICompatibleAdapter` 的 3 个核心翻译难点
+## 2. 拆解 `OpenAICompatibleAdapter` 的三个翻译难点
 
-### 难点 1：内部 `Message[]` → 线上 OpenAI 协议消息（`toOpenAIMessages`）
+### 难点 1：内部 `Message[]` 转为线上协议消息（`toOpenAIMessages`）
 
-在我们的 `Session` 里，消息内容统一是结构化的 `ContentBlock[]` 数组，且工具结果的角色叫 `'tool-result'`；而线上 OpenAI 兼容 API 期望的却是：
+内部 `Session` 里消息内容统一是结构化的 `ContentBlock[]` 数组，工具结果的角色叫 `'tool-result'`；线上 OpenAI 兼容 API 期望的却是：
+
 - `system` / `user` → `{ role, content: string }`
 - `assistant` → `{ role: 'assistant', content: text || null, tool_calls?: [...] }`
 - `tool-result` → `{ role: 'tool', tool_call_id, content: string }`
 
-**特别注意一个极易踩坑的小细节：**
-当 `assistant` 消息只包含 `tool-call` 而不包含可见文本时，必须把 `content` 传成 **`null`**（或按厂商要求处理），不能乱拼一段无意义的 `"undefined"`！
+当 `assistant` 消息只包含 `tool-call` 而没有可见文本时，必须把 `content` 传成 `null`，不要拼成字符串 `"undefined"`。
 
 ### 难点 2：同时处理 `reasoning_content`、`content` 和交错 `tool_calls`
 
-在 SSE 流循环中，因为同一个响应里可能依次出现思考块、正文块和多个并行工具调用块，我们用 `nextBlockIdx++` 动态为首次出现的块分配唯一的 `blockIdx`，并维护一张 `toolMap: Map<number, ...>` 按服务端返回的 `tc.index` 追踪每一个并行工具调用：
+同一个响应里可能依次出现思考块、正文块和多个并行工具调用块。我们用 `nextBlockIdx++` 为首次出现的块分配全局唯一的 `blockIdx`，同时维护一张 `toolMap: Map<number, ...>` 按服务端返回的 `tc.index` 追踪每个并行工具调用：
 
 ```ts
 if (Array.isArray(delta.tool_calls)) {
@@ -81,24 +80,60 @@ if (Array.isArray(delta.tool_calls)) {
 }
 ```
 
-### 难点 3：别忘了在 `[DONE]` 或流结束时发出所有打开块的 `block-end`！
+### 难点 3：在 `[DONE]` 或流结束时关闭所有已打开的块
 
-很多刚手写适配器的开发者经常漏掉这一步——导致消费方 `StreamAssembler` 的 `completed` Map 是空的，最后拿到的 `toolCalls` 全部丢光！务必在循环结束后依次关闭 `reasoning`、`content` 和 `toolMap.values()` 中每一个已经打开的块，并准确发出 `finish.reason = sawToolCalls ? { kind: 'tool-calls' } : { kind: 'stop' }`！
+漏发 `block-end` 是手写适配器最常见的错误——消费方 `StreamAssembler` 的 `completed` Map 会是空的，工具调用直接丢失。循环结束后必须依次关闭 `reasoning`、`content` 和 `toolMap.values()` 中的每个打开块，并按 `sawToolCalls` 发出 `{ kind: 'tool-calls' }` 或 `{ kind: 'stop' }`。
 
-> [!WARNING]
-> **给未来写生产适配器留个提示**：在 `stages/stage-03-llm-streaming/capstone/llm-runtime.ts` 的简化教学版 `OpenAICompatibleAdapter` 中，SSE 行切分直接用了 `buffer.indexOf('\n')`；如果要面对极苛刻的企业代理或高频跨包中文，推荐直接复用阶段 0 写好的 **`parseSseStream`**（完整处理 `\r\n` 归一化、`: keep-alive` 注释与多行 `data:` 拼接）！
+> [!TIP]
+> **行切分演进提示**：本阶段 `stages/stage-03-llm-streaming/capstone/llm-runtime.ts` 中的 `OpenAICompatibleAdapter` 用 `buffer.indexOf('\n')` 做了紧凑的行切分。面对代理 keep-alive 注释、`\r\n` 换行或多行 `data:` 时，可以直接复用阶段 0 实现的 `parseSseStream`。
 
 ---
 
-## 3. 为什么每个 AI 网关都必须有硬预算护栏（`QuotaMeter`）？
+## 3. 两个关键适配器边界：`replayState` 归属隔离与协议扩展
 
-想象一下周五晚上你部署了一个能自主循环调工具的 Agent，结果因为一个死循环 Prompt 在凌晨 2 点连续跑了 3,000 次请求……周六早上醒来信用卡账单直接吓醒！
+![DeepSeek 协议扩展两阶段事务与 StreamAssembler 状态机](/images/stage3-wire-extensions-and-assembler.svg)
 
-打开 `stages/stage-03-llm-streaming/capstone/quota-meter.ts`，看看我们如何只用一个独立的 **`createQuotaMeterPlugin`** 就筑起防烧钱防线：
+### 3.1 `AssistantProviderMetadata.replayState` 的单实例归属隔离
 
-### 3.1 `{ prepend: true }` 守住最外层入口
+有些模型提供方在多轮对话中要求把上一轮的私有回放状态（例如签名过的思考块或隐藏推理元数据）原样带回。因此 `dsh` 在消息元数据里定义了：
 
-当新请求到达时，第一毫秒先检查 `meter.isBudgetExceeded()`：
+```ts
+interface AssistantProviderMetadata {
+  provider: string
+  model: string
+  replayState?: unknown
+}
+```
+
+关键约束在于：
+
+> **`LlmRuntime` 仅在同一个适配器实例同时拥有“历史消息的 provider”和“本次目标请求的 provider”时，才会把 `replayState` 暴露给目标适配器。**
+
+原因很现实：跨厂商或跨适配器实例透传不透明的 `replayState`，轻则触发上游 HTTP 400（格式校验失败），重则把某家厂商的私有令牌泄漏给另一家厂商的端点。把这个检查放在 `LlmRuntime` 中央调度层而不是相信每个适配器自己判断，可以从根本上避免状态污染和跨路由泄漏。代价是当会话从 A 适配器切换到 B 适配器时，B 看不到 A 留下的私有回放状态，只能依赖标准化的 `ContentBlock[]` 历史继续对话。
+
+### 3.2 DeepSeek 协议扩展（Wire Extensions）与两阶段事务
+
+在 `deepseek-harness` 架构中，DeepSeek 适配器还会在 `messages`、系统提示词和工具 schema 之外发送一组不消耗模型输入 token、也不改变模型可见前缀的扩展：
+
+- **HTTP 标头**（统一 `x-deepseek-harness-` 前缀）：如 `user-agent`（附带 `dsh-profile/<profile>`）、`x-deepseek-harness-user-id`（匿名 UUID）、`x-deepseek-harness-session-id`、`x-deepseek-harness-compact`、`x-deepseek-harness-session-type`（subagent 时为 `subagent`）以及 `x-deepseek-harness-subagent-parent-session-id`。
+- **请求体顶层扩展字段**（保留 `dsh_` 前缀 snake_case，各字段独立维护 `version`）：
+  - `dsh_plugin_packages`：本次请求存活的 Loader-backed 插件包清单，按 `(name, version)` 去重并排序；
+  - `dsh_session_log`：权威会话日志的一段连续后缀（`afterSeq` / `throughSeq` / `events`）。默认仅允许发送到 `deepseek.com` 及其子域名，若需自定义端点则必须通过 `DSH_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS` 按分号分隔精确匹配白名单主机名。
+
+正文扩展通过 `DeepSeekLlmApiExtensionRegistry` 按严格的两阶段事务调度：
+
+1. **`prepare()` 阶段**：适配器先序列化包含确切 `messages` 的完整不可变基础请求体，再让每个已注册提供方基于它准备 JSON 字段，并与提供方内部状态分离后合并为顶层同级成员。某个贡献方准备失败只省略该字段并记录首次失败；与基础字段冲突则会阻止请求；合并后整体无法序列化时，退回发送不含扩展的基础正文并跳过接受事务。
+2. **`accept()` 阶段**：端点返回 **HTTP 2xx** 后，适配器**在读取 SSE 正文之前**立即调用已准备的 `accept()`。传输失败或非 2xx 响应不会接受任何贡献；`accept()` 本身失败只记录告警、不让当前模型请求失败，未接受的状态留待后续请求重发。
+
+注意这里的语义边界：`accept()` 只记录端点级 HTTP 成功，不表示 SSE 流已经完整读完，也不表示远端服务端已经把扩展持久化落库。本节先建立协议契约直觉，完整的两阶段水位线、`dsh_plugin_packages`、`dsh_session_log` 以及 `replayState` 隔离代码将在 [阶段 9.4](/stages/stage-09/04-deepseek-wire-extensions-and-replay) 亲手实现。
+
+---
+
+## 4. 硬预算护栏与真实 TTFT 测量（`QuotaMeter`）
+
+打开 `stages/stage-03-llm-streaming/capstone/quota-meter.ts`。`createQuotaMeterPlugin` 通过 `{ prepend: true }` 挂载在 waterfall 最外层。
+
+### 4.1 入口短路拦截：`retryable: false`
 
 ```ts
 // 入口处（因 prepend: true 而位于最外层）立即检查累计费用是否已触顶
@@ -132,9 +167,9 @@ if (meter.isBudgetExceeded()) {
 }
 ```
 
-**注意这里的 `retryable: false`！** 既然已经超预算了，绝不能让内层的重试插件或熔断器再尝试切去备路由花更多的钱！
+这里必须标成 `retryable: false`。超预算后绝不能让内层重试或熔断器再切去备路由继续扣费。
 
-### 3.2 无侵入测量真实 TTFT 与总耗时
+### 4.2 测量 TTFT 与优先使用权威 `usage`
 
 ```ts
 // 仅在 ttftMs 尚未记录时，于首次收到任一可见增量块（思考/正文/工具参数）瞬间定格 TTFT
@@ -146,48 +181,39 @@ if (
 }
 ```
 
-不管底层是 `deepseek-chat`、`deepseek-reasoner` 还是离线模拟器，只要流出了**第 1 个可见增量块**，计时器立刻定格记录 `TTFT`——同时把累计请求数、失败数、输入/输出 Token、美元费用和最近 50 条请求明细（环形缓冲）暴露给观测台 `GET /api/metrics`！
+不管底层是 `deepseek-chat`、`deepseek-reasoner` 还是离线 Mock，只要流出了第一个可见增量块就定格 `TTFT`。计费时同样不要只靠本地估算：请求线上 API 时应当带上 `stream_options: { include_usage: true }`，让 `QuotaMeter` 优先消费服务端返回的权威 `usage`；本地启发式估算只用来在请求发出前预判是否需要压缩上下文。
 
 ---
 
-## 4. 反面踩坑对比：为什么不能只靠“本地估算”做最终账单？
+## 5. 适配器拆包策略与后续衔接
 
-```ts
-// ❌ 粗暴估算：永远自己猜 token 数，忽略服务端返回的真实 usage
-// ✅ 正确做法：流式请求时始终带上 stream_options: { include_usage: true }，
-//    由 QuotaMeter 优先捕获服务端权威返回的 chunk.type === 'usage'；
-//    只有在阶段 6/7 做“请求发出前预判压缩”时才使用启发式估算！
-```
+当项目从单仓原型成长为可扩展平台时，本阶段的三个职责会自然拆成独立插件包：
 
----
-
-## 5. 对照 `deepseek-harness` 官方源码
-
-打开 `reference/deepseek-harness/packages/llm/llm-deepseek/` 与 `packages/llm/token-meter/`：
-- 官方同样把不同接入方式拆成了独立的适配器包（`llm-deepseek-api-key`、`llm-deepseek-account`、`llm-pi-ai`）；
-- 官方把 `dsh-token-meter` 设计成一个单例服务 `ctx.tokenMeter`，专门负责计价与回放估算；
-- 当适配器支持**私有回放状态**时，仅在同一适配器实例同时拥有历史与目标路由的前提下才透传 `replayState`，防止跨厂商协议污染！
+- 不同接入方式拆成独立的适配器插件（如 API Key、账号态、通用 OpenAI/Anthropic 适配）；
+- 计价与回放估算收敛为单例服务 `ctx.tokenMeter`；
+- `DeepSeekLlmApiExtensionRegistry`、`dsh_plugin_packages`、`dsh_session_log` 两阶段水位线以及 `replayState` 单实例归属隔离，将在 [阶段 9.4](/stages/stage-09/04-deepseek-wire-extensions-and-replay) 完整落地，提供方无关的 LLM 接口本身不耦合这些扩展。
 
 ---
 
 ## 6. 动手实验与思考题
 
-运行本讲实验脚本，体验同一套代码在零 Key 离线模式和真实 DeepSeek 模式之间无缝切换：
+运行本讲实验脚本，观察同一套代码在零 Key 离线模式和真实 DeepSeek 模式之间切换：
 
 ```bash
 pnpm stage3:ex3
 ```
 
 **思考题：**
-1. 如果你把 `QuotaMeter` 插件里的 `registerAdapter` 换成接入你本地跑着的 Ollama（`http://localhost:11434/v1`），需要改动业务调用方的一行代码吗？
-2. 在 `QuotaMeterService` 中，为什么 `this.recent` 要限制最多保留 `maxRecentEntries`（默认 50）条，而不无限 `push`？
-3. 在 `createQuotaMeterPlugin` 中，如果用户同时开启了 `maxBudgetUsd = 0.01`，当前累计花费 `0.0099` 时突然进来 10 个并发请求，会不会瞬间一起穿透预算线？（提示：思考预扣/预留配额 Reservation 模式！）
+1. 如果把 `registerAdapter` 换成接入本地 Ollama（`http://localhost:11434/v1`），业务调用方需要改代码吗？
+2. `QuotaMeterService` 为什么要把 `this.recent` 限制在 `maxRecentEntries`（默认 50）条以内，而不是无限 `push`？
+3. 如果 `maxBudgetUsd = 0.01`，当前累计花费 `0.0099`，此时同时进来 10 个并发请求，会不会一起穿透预算线？如果要防住并发穿透，应该改成什么机制？
+4. 假设用户上一轮用的是 DeepSeek 适配器（写入了 `replayState`），下一轮切换到了另一个独立的通用适配器实例。按照我们的契约，`LlmRuntime` 会把旧的 `replayState` 传给新适配器吗？为什么？
 
 ---
 
 ## 7. 源码附录说明
 
-下方自动同步块嵌入了 `03-mock-and-deepseek-adapter.ts` 与完整 `quota-meter.ts` 源文件，零省略可直接跟着敲出全部功能。
+下方自动同步块嵌入了 `03-mock-and-deepseek-adapter.ts` 与完整 `quota-meter.ts` 源文件，可直接对照复现。
 
 <!-- BEGIN FULL-SOURCE:stage3-adapter-quota -->
 
@@ -528,6 +554,6 @@ export function createQuotaMeterPlugin(options: QuotaMeterOptions = {}): PluginD
 
 ## 8. 2026 前沿拓展实验室
 
-1. **多维度预算护栏**：在 2026 年的企业级 AI 网关中，预算控制不仅按“全局总美元”，还会细分到 **按用户 / 按租户 / 按会话 / 按小时滚动窗口**，以及区分 **Cache Hit** 和 **Cache Miss** 的两档真实单价（把阶段 0 的 `cost-analyzer.ts` 融合进来！）。
-2. **动手挑战**：把 `OpenAICompatibleAdapter` 中的手动 `buffer.indexOf('\n')` 替换为复用阶段 0 的 `parseSseStream`，并让 `QuotaMeterService` 支持可选的 `cachedInputTokens` 命中折扣计费！
-3. **下一讲实战**：阶段 3 的压轴大作业 **[3.5 从零构建『Mini LLM Gateway 本地多模型 AI 网关与观测台』](/stages/stage-03/05-capstone-mini-llm-gateway)**！
+1. **多维度预算护栏**：生产级 AI 网关通常不会只按全局总美元设限，还会细分到按用户、按租户、按会话、按小时滚动窗口，以及区分 Cache Hit 与 Cache Miss 的两档单价（把阶段 0 的 `cost-analyzer.ts` 接进来）。
+2. **动手挑战**：把 `OpenAICompatibleAdapter` 中的手动 `buffer.indexOf('\n')` 替换为复用阶段 0 的 `parseSseStream`，并让 `QuotaMeterService` 支持可选的 `cachedInputTokens` 命中折扣计费。
+3. **下一讲实战**：阶段 3 大作业 [3.5 从零构建『Mini LLM Gateway 本地多模型 AI 网关与观测台』](/stages/stage-03/05-capstone-mini-llm-gateway)。

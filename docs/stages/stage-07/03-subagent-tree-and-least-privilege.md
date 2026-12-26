@@ -1,38 +1,40 @@
 # 7.3 子代理生命周期树：命名路径、`maxDepth` 防套娃与最小权限隔离
 
-> **本讲目标**：彻底掌握多智能体架构的第一块基石——**受控的子代理委派树（Subagent Orchestration）**！这一讲我们将从第一性原理拆解为什么“一个全能单代理”会在复杂任务里迅速注意力崩盘，并亲手打造 `deepseek-harness` 同源的 **父子命名树（`lead/researcher`）、深度护栏（`maxDepth`）、`ToolRestriction` 作用域最小权限裁剪、显式点对点消息路由与先子后父级联清理**。
+> **本讲目标**：掌握多智能体架构的第一块基石——**受控的子代理委派树（Subagent Orchestration）**。本讲从上下文污染与权限失控的具体问题出发，实现父子命名树（`lead/researcher`）、深度护栏（`maxDepth`）、`ToolRestriction` 作用域最小权限裁剪、显式点对点消息路由与先子后父级联清理。
 >
 > **配套实验**：`pnpm stage7:ex3`
 
 ---
 
-## 1. 痛点引入：让一个 Agent 既查遍全仓库又改代码又做审查，会发生什么？
+## 1. 一个全能 Agent 同时调研、改代码、做审查会发生什么
 
-想象一位软件工程师在同一个窗口里干三件事：
-1. 先翻遍 30 个无关文件定位 Bug（塞满 50,000 Token 噪音）；
-2. 再自己动手修改代码（容易陷入刚才的搜索惯性思维）；
-3. 最后自己审查自己刚写的代码（**自己审自己，天然盲区！**）。
+假设让同一个会话里的单个 Agent 顺序完成三件事：
+1. 先翻遍 30 个文件定位 Bug，上下文里塞进数万 Token 的无关代码与搜索日志；
+2. 紧接着自己动手改代码，容易被刚才的排查惯性带着走；
+3. 最后自己审查刚写完的补丁——它刚才做过什么假设、为什么绕开某个分支，全都还在上下文里，天然容易放过盲区。
 
-在 AI Agent 工程中，把专项任务拆分给**上下文干净、职责单一、权限最小化**的子代理（Subagent），可以同时收获 3 个巨大工程红利：
-1. **上下文隔离（Context Hygiene）**：子代理翻了 20 个文件的脏活累活全部留在子代理自己的 `Session` 里，完成后只把 **10 行高密度结论**带回主代理；
-2. **最小权限安全（Least Privilege）**：调研员和审查员**绝对拿不到 `ws_edit` 或 `drop_db` 工具**，哪怕被 Prompt 注入也改不坏任何一行代码；
-3. **独立视角防幻觉**：审查子代理看不到编码员的自我辩护，只读最终磁盘源码，往往能一眼挑出隐藏 Bug！
+把专项工作拆分给**上下文干净、职责单一、权限受限**的子代理（Subagent），换来的是三个实际收益：
+1. **上下文隔离**：翻阅 20 个文件的中间过程全部留在子代理自己的 `Session` 里，完成后只带回一段高密度结论给父代理；
+2. **最小权限边界**：调研员和审查员拿不到 `ws_edit` 或 `drop_db` 工具，即使被异常指令诱导也改不坏磁盘文件；
+3. **独立视角**：审查子代理看不到编码员的自我辩护，只读最终磁盘源码，更容易发现遗漏的边界条件。
 
 ![阶段 7：Subagent 最小权限树 与 Agent Teams 共享 DAG 任务板](/images/stage7-agent-team-dag.svg)
 
+当然，拆分也不是没有代价：每次派生子代理都会产生新的系统提示词开销，跨代理沟通也可能丢失细微背景。简单单文件修改直接让主代理做往往更快；只有搜索量很大、写入风险高、或需要独立复核时，派生子代理才真正划算。
+
 ---
 
-## 2. 第一性原理：子代理管理器的 5 条工程保障
+## 2. 子代理管理器的 5 条工程保障
 
-在 `stages/stage-07-teams-and-goals/capstone/subagent.ts` 中，一个负责任的生产级 `SubagentManager` 绝不仅仅是 `new MiniAgent()`，它必须守住以下 **5 条生命周期不变式**：
+在 `stages/stage-07-teams-and-goals/capstone/subagent.ts` 中，一个可维护的 `SubagentManager` 不只是 `new MiniAgent()`，它需要守住以下 5 条约束：
 
-### 2.1 清晰的树形命名路径（`lead` → `lead/researcher`）
+### 2.1 树形命名路径（`lead` -> `lead/researcher`）
 
-根代理默认名为 `lead`，每次 `spawn()` 自动拼接 `${parentName}/${req.name}`。无论未来在终端日志、审计报告还是 Web Studio 拓扑图里，你都能一眼分辨每一条工具调用究竟是谁发起的！
+根代理默认名为 `lead`，每次 `spawn()` 自动拼接 `${parentName}/${req.name}`。无论是在终端日志、审计记录还是拓扑视图里，都能直接看出哪条工具调用由谁发起。
 
-### 2.2 铁面深度限制（`maxDepth`）
+### 2.2 深度限制（`maxDepth`）
 
-如果允许子代理自由再派发子代理而不设上限，一旦某个 Prompt 写得模糊（比如“请把任务再拆分给更小的助手”），系统就会指数级裂变成 `2 → 4 → 8 → 16...` 个失控代理，几秒钟内打爆 API 限流与钱包！
+如果允许子代理自由再派发子代理而不设上限，一旦某个 Prompt 写得含糊（比如“请把任务继续拆分给更小的助手”），系统就会指数级裂变成失控的代理树，很快耗尽并发配额与预算。
 
 ```ts
 // 委派深度护栏：严格阻止子代理无限嵌套裂变
@@ -46,7 +48,7 @@ if (childDepth > maxDepth) {
 
 ### 2.3 作用域最小权限隔离（`ToolRestriction`）
 
-还记得阶段 4 提前埋下的伏笔吗？在 `agents.create()` 的 `setup(childCtx)` 回调里，我们只需两行代码就能精准裁剪子代理的工具视图：
+在 `agents.create()` 的 `setup(childCtx)` 回调里，我们只需几行代码就能按作用域裁剪子代理的工具集合：
 
 ```ts
 // 将 ToolRestriction 绑定到 childCtx 作用域：物理裁剪可见工具，dispose 时自动回收
@@ -59,22 +61,22 @@ if (req.allowedTools || req.deniedTools) {
 }
 ```
 
-因为 `ownerCtx` 绑定在 `childCtx` 上，子代理的可见工具清单立刻收缩为最小子集；并且当子代理任务结束 `handle.dispose()` 时，这条权限规则会**作为可逆副作用自动回收**，绝不残留任何内存垃圾！
+因为 `ownerCtx` 绑定在 `childCtx` 上，子代理可见的工具菜单会收缩为最小子集；当任务结束触发 `handle.dispose()` 时，这条权限规则作为可逆副作用自动回收，不会污染父代理或后续任务。
 
 ### 2.4 双重结果交付语义（`delivery: 'caller' | 'parent'`）
 
-- **`delivery: 'caller'`（同步工具调用型）**：只通过 `Promise<SubagentResult>` 返回给调用方（例如主代理调用了 `delegate_subagent` 工具，把子代理结论作为 `tool/result` 原路返回）；
-- **`delivery: 'parent'`（异步汇报型）**：子代理完成后自动向父代理调用 `req.parent.inject(..., 'subagent-result')`，静默投递完整汇报！
+- `delivery: 'caller'`（同步工具调用型）：仅通过 `Promise<SubagentResult>` 返回给调用方（适合主代理通过工具调用拿回 `tool/result`）；
+- `delivery: 'parent'`（异步汇报型）：子代理完成后自动向父代理调用 `req.parent.inject(..., 'subagent-result')`，把汇报放进父代理收件箱。
 
 ### 2.5 先子后父级联清理（Cascade Disposal）
 
-在构造函数里监听 `agent/disposed`：一旦某个父代理被销毁，立即遍历并销毁其名下所有仍存活的子代理，杜绝“父代理走了，子代理还在后台偷跑 API”的幽灵任务！
+在构造函数里监听 `agent/disposed`：一旦某个父代理被销毁，立即遍历并销毁其名下所有仍存活的子代理，避免“父代理已经退出，子代理还在后台继续发请求”的幽灵任务。
 
 ---
 
-## 3. 显式点对点消息：`messageAgent(sender, targetFullName, text)`
+## 3. 显式点对点消息与“历史名册无权限”原则
 
-除了单向委派与返回，`SubagentManager` 还提供了团队协作必需的显式点对点通信能力：
+除了单向委派与返回，`SubagentManager` 还提供了团队协作需要的显式点对点通信能力：
 
 ```ts
 // 点对点消息路由：强制携带真实发送方路径名，并走 inject() 收件箱队列避免打断工具执行
@@ -89,47 +91,51 @@ messageAgent(sender: MiniAgent, targetFullName: string, text: string): boolean {
 }
 ```
 
-**关键原则（对齐 `dsh`）：**
-- 消息里必须**明确携带真实发送方路径名（`senderName`）**，绝不允许匿名伪造消息；
-- 复用 `inject()` 进入收件箱队列而不是直接打断目标当前正在执行的工具调用，保证目标代理的状态机永远井然有序！
+这里有两条必须守住的边界规则：
+1. **消息保留真实发送方标识**（`senderName` / 发送方 Session id），不接受匿名或伪造归属；同时走 `inject()` 收件箱队列而不是强行中断目标正在执行的工具调用。
+2. **历史名册与邮箱记录不授予任何权限**：在事件日志中，历史 `TeamMemberSnapshot` 名册和 `TeamMessageSnapshot` 邮箱只为旧会话解码保留。运行时的成员关系与权限来源只有**当前存活的 subagent 树发现**；历史名册条目不能作为授权依据，历史邮箱里待处理的记录也绝不会被重新投递。想让空闲的代理开始干活，必须发一条真实的显式消息。
 
 ---
 
-## 4. 反面踩坑对比
+## 4. 常见错误做法对比
 
-| 反面做法 | 灾难后果 | 正确做法（`subagent.ts`） |
+| 错误做法 | 实际后果 | 本实现做法（`subagent.ts`） |
 | :--- | :--- | :--- |
-| 只在子代理 System Prompt 里写“请你不要修改文件” | 一旦遇到幻觉或 Prompt 注入，模型照样调用 `ws_edit` | 用 `tools.restrict(childCtx.scopeId, { allow: [...] })` 从工具菜单物理移除写工具 |
-| 允许子代理不设 `maxDepth` 无限派生 | 递归套娃瞬间烧光 Token 配额并耗尽内存 | 强制检查 `childDepth <= maxDepth` |
-| 用同一个 `Session` 让父子代理共享写入 | 事件序号交错混乱，工具配对彻底损坏 | 每个子代理拥有独立 `Session`（可选 `inheritParentHistory` 调用 `fork()`） |
-| 子代理 `spawn()` 返回后忘记在 `finally` 中 `dispose()` | 作用域、事件监听器与内存持续泄漏 | 在 `try ... finally` 中无条件清理 `records` 与 `handle.dispose()` |
+| 只在子代理 System Prompt 里写“不要修改文件” | 出现幻觉或 Prompt 注入时仍可能调用 `ws_edit` | 用 `tools.restrict(childCtx.scopeId, { allow: [...] })` 物理移除写工具 |
+| 允许子代理不设 `maxDepth` 无限派生 | 递归嵌套快速耗尽 Token 配额与内存 | 强制检查 `childDepth <= maxDepth` |
+| 让父子代理共享同一个 `Session` 写入 | 事件序号交错，工具配对损坏 | 每个子代理使用独立 `Session`（需要前缀时调用 `fork()`） |
+| 信任历史名册条目作为权限或投递依据 | 旧日志里的已离场成员可能引发幽灵投递或越权 | 对齐 `dsh`：以当前 subagent 树为准，历史名册/邮箱零权限 |
+| `spawn()` 返回后忘记在 `finally` 中 `dispose()` | 作用域、事件监听器与内存持续泄漏 | 在 `try ... finally` 中清理 `records` 与 `handle.dispose()` |
 
 ---
 
-## 5. 官方 `deepseek-harness` 源码对照
+## 5. 核心契约总览与后续扩展
 
-对照 `reference/deepseek-harness/`：
-- `packages/subagent/subagent/src/{manager,names,depth}.ts`：完整定义了子代理树发现、路径名解析、深度限制与本地/外部进程子代理抽象；
-- `docs/subsystems/subagent.zh.md`：还区分了 `fresh`（空白上下文）与 `fork`（继承父会话前缀）两种启动模式——对应我们代码里的 `inheritParentHistory?: boolean`！
+本讲的 `SubagentManager` 确立了多智能体树的三个基础契约：
+- **命名路径与深度限制**：通过树形路径名与 `maxDepth` 防套娃校验，清晰表达父子委派边界；
+- **启动模式分离**：区分 `fresh`（空白上下文）与 `fork`（继承父会话前缀，对应 `inheritParentHistory?: boolean`）两种启动模式；
+- **实时树唯一授权**：仅以当前存活的 subagent 树解析成员关系和任意深度的有效任务所有者，历史 `TeamMemberSnapshot` 与 `TeamMessageSnapshot` 不参与授权或投递。
+
+如需把子代理扩展到外部独立进程或跨语言协议（如 ACP），会在[阶段 11.1：MCP Streamable HTTP、ACP 与有状态 PTC](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc) 中落地完整桥接器。
 
 ---
 
 ## 6. 动手实验与思考题
 
-运行配套实验 `pnpm stage7:ex3`：全局注册了 `read_doc` 和危险工具 `drop_db`，但派发 `lead/researcher` 时传入 `allowedTools: ['read_doc']`——观察子代理亲口汇报：`子代理可见工具数=1 (read_doc)`，`drop_db` 在它的世界里根本不存在！
+运行配套实验 `pnpm stage7:ex3`：全局注册了 `read_doc` 和危险工具 `drop_db`，但派发 `lead/researcher` 时传入 `allowedTools: ['read_doc']`。观察输出确认：子代理可见工具数只有 `1`（`read_doc`），`drop_db` 在它的视角里根本不存在。
 
 **自测思考题：**
-1. 如果你把 `inheritParentHistory: true` 传给 `spawn()`，底层会调用阶段 2 的哪个核心方法？它会污染父代理原来的 `Session` 吗？
-2. 为什么我们在 `finally` 块里清理子代理记录的同时，还要在构造函数里监听 `agent/disposed`？这两个清理路径分别防什么场景？
-3. 如果一个只读子代理（没有 `ws_edit` 权限）被允许使用阶段 6 的 `run_code` (PTC)，它能通过脚本偷调 `tools.ws_edit` 吗？为什么？
+1. 把 `inheritParentHistory: true` 传给 `spawn()` 时，底层调用的是阶段 2 的哪个核心方法？它会污染父代理原来的 `Session` 吗？
+2. 既然 `finally` 块里已经会清理子代理记录，为什么还要在构造函数里监听 `agent/disposed`？这两条路径各自覆盖什么场景？
+3. 如果一个只读子代理（没有 `ws_edit` 权限）同时允许使用阶段 6 的 `run_code` (PTC)，它能通过脚本绕过限制调用 `tools.ws_edit` 吗？为什么？
 
 ---
 
-## 7. 2026 前沿拓展实验室
+## 7. 进阶拓展方向
 
-1. **拓展 A（并发子代理扇出 Fan-out）**：用 `Promise.all([subagents.spawn(moduleA), subagents.spawn(moduleB)])` 同时派发 3 个只读子代理并行分析大型仓库的 3 个目录，再由 Lead 汇总！
-2. **拓展 B（子代理预算与超时护栏）**：给 `SubagentSpawnRequest` 增加 `timeoutMs` 与 `maxTokens`，超时自动调用 `child.cancel('subagent-timeout')` 止损！
-3. **拓展 C（跨模型异构协作）**：给 `researcher` 分配快速便宜的模型，给 `coder` 和 `reviewer` 分配最强推理模型（如 `deepseek-reasoner`），把成本效益拉满！
+1. **拓展 A（并发子代理扇出 Fan-out）**：用 `Promise.all([subagents.spawn(moduleA), subagents.spawn(moduleB)])` 同时派发多个只读子代理并行分析大型仓库的不同目录，再由 Lead 汇总结果；
+2. **拓展 B（子代理预算与超时护栏）**：给 `SubagentSpawnRequest` 增加 `timeoutMs` 与 `maxTokens`，超时自动调用 `child.cancel('subagent-timeout')` 止损；
+3. **拓展 C（跨模型异构协作）**：给 `researcher` 分配快速低成本模型，给 `coder` 和 `reviewer` 分配推理能力更强的模型，平衡质量与费用。
 
 ---
 

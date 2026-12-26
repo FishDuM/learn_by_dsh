@@ -1,24 +1,26 @@
 # 6.5 阶段 6 大作业实战：从零构建『DSH-Ext Workbench』
 
-> **项目定位**：这是你的**第七个完整独立工程项目**——在阶段 5 `Mini-Claude-Code` 的底座之上，零入侵挂载 **Agent Skills 渐进式披露、零依赖 MCP JSON-RPC 2.0 桥接器（支持真实 stdio 子进程与 loopback）和 `node:vm` PTC 程序化工具调用沙箱**，打造一套 2026 前沿能力生态工作台 **`DSH-Ext Workbench`**！
+> **项目定位**：在阶段 5 `Mini-Claude-Code` 底座之上，零入侵挂载 **Agent Skills 渐进式披露、零依赖 MCP JSON-RPC 2.0 桥接器（支持真实 stdio 子进程与 loopback）和 `node:vm` PTC 程序化工具调用沙箱**，组装成一套可以本地离线演示、也能切到真实 API Key 运行的能力扩展工作台 **`DSH-Ext Workbench`**。
 >
 > **参考实现目录**：`stages/stage-06-skills-mcp-ptc/capstone/`
-> **一键体验**：`pnpm stage6:capstone`（全链路协同演示）｜ `pnpm stage6:cli`（交互式扩展工作台）
+> **常用命令**：`pnpm stage6:capstone`（全链路协同演示）｜ `pnpm stage6:cli`（交互式终端）
 
 ---
 
 ## 1. 产品需求规格与系统架构
 
+这个项目刻意守住了一条边界：**不改 `agent-loop.ts`、`tool-pipeline.ts` 或 `session-engine.ts` 的一行代码**。新增的三个能力生态全部通过 `ctx.plugin(...)` 挂进来，所有工具调用统一回流 Stage 4 `ctx.tools.executeBatch()`。
+
 | 模块 | 文件名 | 核心职责 | 对应章节 |
 | :--- | :--- | :--- | :---: |
-| **技能生态层** | `skills-registry.ts` | `ctx.skills`、`SKILL.md` frontmatter 解析、Scope + Rank 优先级裁决、紧凑 `<available-skills>` 目录与 `skill` 按需加载工具 | 6.1 |
-| **MCP 桥接层** | `mcp-bridge.ts` | `ctx.mcp`、JSON-RPC 2.0 `initialize` / `tools/list` / `tools/call`、真实 `StdioMcpTransport` 与 `LoopbackMcpTransport`、`ctx.effect()` 断连注销 | 6.2 |
-| **示例 MCP 服务端** | `sample-mcp-server.ts` | 可独立运行的本地 MCP Stdio 服务器，暴露 `kv_set`、`kv_get`、`math_stats`、`server_info` | 6.2 |
-| **PTC 运行时** | `ptc-runtime.ts` | `ctx.ptcRuntime`、`node:vm` 无原型沙箱、跨 Realm 无损 JSON 校验、双层超时与 `AbortSignal`、`tools.*` 安全绑定回流 Stage 4 与 `run_code` 工具 | 6.3～6.4 |
-| **工作台总装器** | `workbench.ts` | `createDshExtWorkbench()` 纯插件拼装 Stage 1～6 全部能力，内置 3 步协同离线剧本与 `DEEPSEEK_API_KEY` 自动切换 | 6.5 |
-| **交互式终端** | `cli.ts` | 提供 `/skills`、`/mcp`、`/tools`、`/ptc <JS代码>` 与完整对话流式终端 | 6.5 |
-| **全链路演示** | `demo.ts` | 自动创建临时工作区跑完 Skills 目录、真实 stdio MCP 连接、ReAct 协同审计与 PTC 偷读 `.env` 拦截演示 | 6.5 |
-| **验收测试** | `dsh-ext.test.ts` | 5 组 Vitest 自动化测试完整覆盖三大生态核心不变式与端到端协同 | 质量门禁 |
+| 技能生态层 | `skills-registry.ts` | `ctx.skills`、`SKILL.md` frontmatter 解析、Scope + Rank 优先级裁决、紧凑 `<available-skills>` 目录与 `skill` 按需加载工具 | 6.1 |
+| MCP 桥接层 | `mcp-bridge.ts` | `ctx.mcp`、JSON-RPC 2.0 `initialize` / `tools/list` / `tools/call`、真实 `StdioMcpTransport` 与 `LoopbackMcpTransport`、`ctx.effect()` 断连注销 | 6.2 |
+| 示例 MCP 服务端 | `sample-mcp-server.ts` | 可独立运行的本地 MCP Stdio 服务器，暴露 `kv_set`、`kv_get`、`math_stats`、`server_info` | 6.2 |
+| PTC 运行时 | `ptc-runtime.ts` | `ctx.ptcRuntime`、`node:vm` 无原型沙箱、跨 Realm 无损 JSON 校验、双层超时与 `AbortSignal`、`tools.*` 安全绑定回流 Stage 4 与 `run_code` 工具 | 6.3～6.4 |
+| 工作台总装器 | `workbench.ts` | `createDshExtWorkbench()` 纯插件拼装 Stage 1～6 全部能力，内置 3 步协同离线剧本与 `DEEPSEEK_API_KEY` 自动切换 | 6.5 |
+| 交互式终端 | `cli.ts` | 提供 `/skills`、`/mcp`、`/tools`、`/ptc <JS代码>` 与完整对话流式终端 | 6.5 |
+| 全链路演示 | `demo.ts` | 自动创建临时工作区跑完 Skills 目录、真实 stdio MCP 连接、ReAct 协同审计与 PTC 读 `.env` 拦截演示 | 6.5 |
+| 验收测试 | `dsh-ext.test.ts` | 5 组 Vitest 自动化测试覆盖三大生态核心不变式与端到端协同 | 验收 |
 
 ![阶段 6：Agent Skills 渐进式披露 与 MCP JSON-RPC stdio 桥接](/images/stage6-skills-and-mcp.svg)
 
@@ -28,29 +30,34 @@
 
 ### Step 1：先筑牢 `ctx.skills` 渐进式披露（`skills-registry.ts`）
 
-先实现 `parseSkillFrontmatter()` 和 `SKILL_NAME_RE` kebab-case 校验，再实现 `FileSystemSkillProvider`、`InMemorySkillProvider` 与 `SkillRegistry`。重点检查：
+先实现 `parseSkillFrontmatter()` 和 `SKILL_NAME_RE` kebab-case 校验，再实现 `FileSystemSkillProvider`、`InMemorySkillProvider` 与 `SkillRegistry`。重点检查三件事：
 1. `renderModelCatalog()` 只渲染 `modelInvocable: true` 的 `name`、`description`、`whenToUse`，绝不泄露正文与绝对路径；
 2. 宿主在首次 Turn 前调用 `await skills.warmup('root')`，确保 `system-prompt/assemble` 同步读到预热好的目录；
 3. 注册 `skill` 工具时标记 `isConcurrencySafe: true`，允许模型同批并行加载多个技能。
 
+这套 `ctx.skills` 实现完整保留了 Scope 链 + Rank 顺序双重裁决（近层直接赢、同层按 rank / 提供方顺序 / 本地顺序裁决）、`SKILL_NAME_RE` 白名单校验以及 `SkillInvocationPolicy` 双开关。如果你要把这套代码往团队内部工具演进，可以顺手加上 `SkillProviderControl.invalidate()` 和 `SKILL_INVALID_DEFINITION` 快速失败；Chokidar 分段文件监听与多机目录语义则会在第 10～11 阶段的工程化扩展中继续推进。
+
 ### Step 2：实现零依赖 MCP 协议与示例服务端（`mcp-bridge.ts` & `sample-mcp-server.ts`）
 
-把请求分发逻辑抽成 `dispatchMcpRequest()` 纯函数，这样 `LoopbackMcpTransport`（内存零开销测试）和 `StdioMcpTransport`（真实子进程管道通信）就能 100% 复用同一套协议状态机！
+把请求分发逻辑抽成 `dispatchMcpRequest()` 纯函数，让 `LoopbackMcpTransport`（内存零开销测试）和 `StdioMcpTransport`（真实子进程管道通信）复用同一套协议状态机。
 
-验证两项铁律：
-1. `sample-mcp-server.ts` 绝不向 `stdout` 打印任何非 JSON-RPC 文本；
-2. `McpClientManager.connect()` 使用 `targetOwner.effect(() => void this.disconnect(serverId))`，保证销毁时远端工具与子进程一并清空。
+验证两条容易踩坑的约束：
+1. `sample-mcp-server.ts` 绝不向 `stdout` 打印任何非 JSON-RPC 文本——所有诊断信息走 `stderr`；
+2. `McpClientManager.connect()` 使用 `targetOwner.effect(() => void this.disconnect(serverId))`，保证销毁时远端工具与子进程一并清空，且 `close()` 在 `SIGTERM` 1.5 秒未退出时兜底 `SIGKILL`。
 
 ### Step 3：构建 `node:vm` PTC 沙箱并回流 Stage 4（`ptc-runtime.ts`）
 
-重点落实三大不变式：
-1. 所有异常统一收敛进 `PtcRunResult.error`（`syntax` / `runtime` / `timeout` / `abort` / `boundary`），`run()` 永不抛异常；
-2. `validateLosslessJson()` 必须使用兼容跨 Realm 的纯对象判断，否则沙箱内部字面量对象会误判报错；
-3. `buildToolBindings()` 排除 `run_code` 自身并把所有 `tools.*` 绑定重新投入 `ctx.tools.executeBatch()`，让审批与单调守卫 100% 生效！
+重点落实四条不变式：
+1. 所有异常统一收敛进 `PtcRunResult.error`（`syntax` / `runtime` / `timeout` / `abort` / `boundary`），`run()` 永不 reject；
+2. `validateLosslessJson()` 使用兼容跨 Realm 的纯对象判断，避免 VM 沙箱内字面量对象因 `Object.prototype` 不相等被误判；
+3. 同步 `vm` `timeout` 加异步 `Promise.race` + `AbortSignal` 双层收口，同时拦住 `while (true) {}` 和异步死等；
+4. `buildToolBindings()` 排除 `run_code` 自身并把所有 `tools.*` 绑定重新投入 `ctx.tools.executeBatch()`，让审批与单调守卫完整生效。
+
+在[阶段 11.1：MCP Streamable HTTP、ACP 与有状态 PTC](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc) 中，我们会在此基础上把运行时升级为支持三个正交契约的完整形态：`programFormat`（`function-body` / `repl` / `scoped-repl` / `script`）、`stateOwner` / `release(owner)`（进程内对象身份驱动的可选状态生命周期，绝不进持久 Session），以及 `PtcRunSandbox` 的三个独立事实（`mode` / `denied` / `enforcement`）。
 
 ### Step 4：完成纯插件总装（`workbench.ts`）
 
-对比阶段 5 的 `coding-agent.ts` 你会发现：新增一整套 Skills + MCP + PTC 生态，**完全没有修改 `agent-loop.ts`、`tool-pipeline.ts` 或 `session-engine.ts` 中的任何一行代码！** 只是多挂了 3 行 `ctx.plugin(...)`：
+对比阶段 5 的 `coding-agent.ts`，新增整套 Skills + MCP + PTC 生态只需要多挂 3 行 `ctx.plugin(...)`：
 
 ```ts
 // 1. 渐进式披露技能注册表（暴露 ctx.skills 与按需加载工具 skill）
@@ -61,9 +68,11 @@ ctx.plugin(createMcpPlugin())
 ctx.plugin(createPtcRuntimePlugin({ defaultTimeoutMs: 3000 }))
 ```
 
+这个取舍的好处很直观：主干循环的复杂度没有膨胀，任意一个扩展生态想拆掉或替换时只需要动对应的插件注册行。
+
 ### Step 5：组装交互式终端与自动化演示（`cli.ts` & `demo.ts`）
 
-在 `cli.ts` 中你可以直接敲 `/ptc return await tools.mcp_demo_server_info({})` 像写 REPL 一样实时调试沙箱绑定与远端 MCP 工具！
+在 `cli.ts` 里可以直接敲 `/ptc return await tools.mcp_demo_server_info({})` 当作 REPL 实时调试沙箱绑定与远端 MCP 工具。`demo.ts` 会自动建一个带 `.env` 假密钥和示例 `.ts` 文件的临时工作区，按顺序跑完目录发现、真实 stdio 握手、协同审计和 PTC 越权读取拦截。
 
 ### Step 6：运行验收演示、交互终端与全部单元测试
 
@@ -86,12 +95,36 @@ pnpm stage6:cli
 
 ---
 
+### 渐进式手敲三里程碑（V1 最小核心 → V2 核心不变量 → V3 完整实现）
+
+不要一上来就试图一口气敲完 8 个文件。按下面三个里程碑推进，每完成一步立刻跑测试验证：
+
+| 里程碑 | 本步只做什么 | 完成判定标准 |
+| :--- | :--- | :--- |
+| **V1 最小核心** | 实现 `parseSkillFrontmatter()` + `InMemorySkillProvider`（`skills-registry.ts`），以及基于 `LoopbackMcpTransport` 的 `dispatchMcpRequest()`（`mcp-bridge.ts`） | 能按 `name` 发现并加载技能正文；能走完 `initialize` → `tools/list` → `tools/call` 内存往返 |
+| **V2 核心不变量** | 补齐 Scope + Rank 双重裁决、`modelInvocable` 过滤、`StdioMcpTransport` 真实子进程管道与 `ctx.effect()` 断连注销，以及 `node:vm` 无原型沙箱与 `validateLosslessJson()` 跨 Realm 校验 | `deploy-checklist` 不进模型目录；断连后远端工具清空为 `[]`；`while (true) {}` 超时且返回值含函数报 `boundary` |
+| **V3 完整实现** | 实现 `buildToolBindings()` 把所有 `tools.*` 回流 Stage 4 `ctx.tools.executeBatch()`，完成 `createDshExtWorkbench()` 纯插件总装、`cli.ts` 与 `demo.ts` | PTC 尝试读取 `.env` 被单调守卫拦截并返回 `GUARD_DENIED`；全链路协同测试全绿 |
+
+#### `starter/` 红绿测试实操命令
+
+如果你想先从骨架测试入手体验 TDD（先跑红，逐个补齐 TODO，最后全绿），直接执行：
+
+```bash
+# 运行阶段 6 starter 骨架测试（红 → 绿）
+pnpm test:starter stages/stage-06-skills-mcp-ptc/starter
+
+# 完整参考实现验收测试
+pnpm test stages/stage-06-skills-mcp-ptc
+```
+
+---
+
 ## 3. 验收自检清单
 
 - [ ] `pnpm stage6:ex1` 输出中不含 `deploy-checklist`（仅人类可见），且 `git-commit` 来自高优先级 `project-dsh`
-- [ ] `pnpm stage6:ex2` 成功通过真实子进程握手并调用 `mcp_demo_math_stats`、`mcp_demo_kv_set`、`mcp_demo_kv_get`，断连后剩余可见工具为空数组 `[]`
-- [ ] `pnpm stage6:ex3` 验证 `require`/`process`/`fetch` 均为 `undefined`、`while (true) {}` 在 80ms 超时、返回函数报 `boundary` 错误
-- [ ] `pnpm stage6:ex4` 与 `pnpm stage6:capstone` 均清晰显示 PTC 尝试偷读 `.env` 时被 Stage 4 单调守卫返回 `GUARD_DENIED`
+- [ ] `pnpm stage6:ex2` 通过真实子进程握手并调用 `mcp_demo_math_stats`、`mcp_demo_kv_set`、`mcp_demo_kv_get`，断连后剩余可见工具为空数组 `[]`
+- [ ] `pnpm stage6:ex3` 验证 `require` / `process` / `fetch` 均为 `undefined`、`while (true) {}` 在约 80ms 超时、返回函数报 `boundary` 错误
+- [ ] `pnpm stage6:ex4` 与 `pnpm stage6:capstone` 均显示 PTC 尝试读取 `.env` 时被 Stage 4 单调守卫返回 `GUARD_DENIED`
 - [ ] `pnpm test stages/stage-06-skills-mcp-ptc` 显示 `5 passed (5)`
 
 ---
@@ -100,20 +133,19 @@ pnpm stage6:cli
 
 | 现象 | 原因 | 解决方法 |
 | :--- | :--- | :--- |
-| `StdioMcpTransport` 调用一直挂起不返回 | 服务端往 `stdout` 打印了普通调试日志或子进程启动路径错误 | 检查服务端日志是否改为 `console.error`，确认 `sample-mcp-server.ts` 路径与 `tsx/dist/cli.mjs` 存在 |
+| `StdioMcpTransport` 调用一直挂起不返回 | 服务端往 `stdout` 打印了普通调试日志，或子进程启动路径错误 | 把服务端日志改为 `console.error`，确认 `sample-mcp-server.ts` 路径与 `tsx/dist/cli.mjs` 存在 |
 | PTC 返回 `{ count: 5 }` 报错“必须是纯对象或数组” | 用了 `Object.getPrototypeOf(v) === Object.prototype`，被跨 Realm 原型坑了 | 使用 `ptc-runtime.ts` 中的 `isPlainCrossRealmObject` 检查 |
 | `systemPrompt.assemble()` 里没看到 `<available-skills>` | 注册 provider 后未等待异步缓存预热 | 在启动完成首个 Turn 前执行 `await skills.warmup('root')` |
-| `run_code` 调用 `tools.ws_list` 后 `files.map` 报不是函数 | `ws_list` 返回的是 `{ directory, entries: string[] }` 而非数组 | 从 `res.entries` 读取文件名数组 |
+| `run_code` 调用 `tools.ws_list` 后 `files.map` 报不是函数 | `ws_list` 返回的是 `{ directory, entries: string[] }` 而非裸数组 | 从 `res.entries` 读取文件名数组 |
+| 大作业里 `node:vm` 挡不住恶意代码怎么办 | `node:vm` 本身不是硬安全边界 | 生产环境外包 OS 级沙箱、独立子进程内存限制或微虚拟机 |
 
 ---
 
 ## 5. 进阶拓展挑战
 
-1. **拓展 A（接一个真实社区 MCP Server）**：用 `StdioMcpTransport` 接入 `@modelcontextprotocol/server-filesystem` 或你自写的 SQLite MCP Server，体验真正的零代码工具扩展！
-2. **拓展 B（为 `cli.ts` 加 `/skill:<name>` 斜杠命令）**：让 `userInvocable: true` 的技能可以直接由人类在终端一键触发！
-3. **拓展 C（PTC 调用跟踪报告）**：在 `NodeVmPtcRuntime` 中记录本次脚本内部调用的每一个工具名、耗时与成功/拦截状态，返回 `trace[]` 给 Web Studio 可视化展示！
-
----
+1. **拓展 A（接一个真实社区 MCP Server）**：用 `StdioMcpTransport` 接入 `@modelcontextprotocol/server-filesystem` 或自写的 SQLite MCP Server，确认无需修改宿主核心代码即可扩展工具。
+2. **拓展 B（为 `cli.ts` 加 `/skill:<name>` 斜杠命令）**：让 `userInvocable: true` 的技能可以直接由人类在终端一键触发，打通模型和人类双入口。
+3. **拓展 C（PTC 子调用追踪与相邻性）**：在 `NodeVmPtcRuntime` 中记录本次脚本内部调用的每个子工具名、耗时与成功/拦截状态，结合[阶段 11.1](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc) 讲解的 `tool/ptc-dispatch` 相邻性约束，设计不插入 `additionalContexts` 的审计事件格式。
 
 ---
 
@@ -1899,7 +1931,7 @@ export async function createDshExtWorkbench(options: DshExtWorkbenchOptions): Pr
   ctx.plugin(createLlmRuntimePlugin())
   ctx.plugin(createLlmRetryPlugin({ maxRetries: 2, baseDelayMs: 20 }))
   ctx.plugin(createToolRegistryPlugin())
-  // 超长工具输出自动溢写至工作区临时目录，防止单个巨型结果炸穿上下文窗口
+  // 超长工具输出自动溢写至工作区临时目录，防止单个巨型结果撑爆上下文窗口
   ctx.plugin(createSpillPolicyPlugin({ spillDir: path.join(workspaceRoot, '.mini-dsh-spills'), maxInlineChars: 2000 }))
   ctx.plugin(createWorkspaceToolsPlugin(workspaceRoot))
   // 对有文件写入副作用的 `ws_edit` 挂载审批门控（默认允许当前会话连续放行）
@@ -2456,3 +2488,9 @@ describe('Stage 6 Capstone: DSH-Ext Workbench (Skills + MCP + PTC)', () => {
 ```
 
 <!-- END FULL-SOURCE:stage6-capstone-all -->
+
+---
+
+## 下一站：从“全能单兵”升级为“持久战小团队”
+
+跑通 `DSH-Ext Workbench` 后，你的 Agent 不仅能按需加载团队 SOP，还能在沙箱里用几行代码一次性编排本地与 MCP 工具，能力半径一下子打开了。但在真实工程里，任务越复杂、对话轮次越长，单 Agent 就越容易撞上上下文窗口上限和“一个人既写又审”的局限。下一站 [阶段 7：压缩、Goal 续跑与 Agent Teams](/stages/stage-07/01-tool-pairing-compaction-and-overflow-recovery)，我们会先给长对话装上安全的压缩与溢出急救机制，再亲手搭起一套由调研员、编码员和审查员协作的 `Mini Agent Team`。

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 450" width="1060" height="450" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2D3732"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1058" height="448" rx="14" fill="#FAF8F4" stroke="#E2DDD3" stroke-width="1.5"/>
+
+  <text x="530" y="36" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700">阶段 11：Typert RPC、连接代次重连状态机与 SessionReference / ReadState</text>
+  <text x="530" y="57" text-anchor="middle" fill="#5F6863" font-size="12">InvocationDescriptor · $events ready 代次 · 物理/逻辑流重连 · ctx.remote.$on() · refCount==0 &amp;&amp; inflight==0 · baseline/changed</text>
+
+  <!-- Top Row: Typert RPC & Connection Generation -->
+  <rect x="28" y="78" width="1004" height="162" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="48" y="103" fill="#0F6E66" font-size="14" font-weight="700">1. Typert RPC 调用与连接代次重连（物理链路 vs 逻辑订阅流）</text>
+
+  <rect x="48" y="122" width="218" height="96" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.3"/>
+  <text x="64" y="146" fill="#2D3732" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">InvocationDescriptor</text>
+  <text x="64" y="167" fill="#1F2421" font-size="11">统一描述远程方法签名：</text>
+  <text x="64" y="185" fill="#5F6863" font-size="10.5">namespace / method / args</text>
+  <text x="64" y="202" fill="#5F6863" font-size="10.5">streaming / cancelToken</text>
+
+  <line x1="266" y1="170" x2="298" y2="170" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="302" y="122" width="232" height="96" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="318" y="146" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">$events opening: ready</text>
+  <text x="318" y="167" fill="#1F2421" font-size="11">每条连接携带递增 generation</text>
+  <text x="318" y="185" fill="#5F6863" font-size="10.5">收到首帧 ready 才标记代次活跃</text>
+  <text x="318" y="202" fill="#0F6E66" font-size="10.5" font-weight="700">丢弃旧代次的迟到事件帧</text>
+
+  <line x1="534" y1="170" x2="566" y2="170" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <rect x="570" y="122" width="228" height="96" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.3"/>
+  <text x="586" y="146" fill="#B45309" font-size="12" font-weight="700">物理 vs 逻辑流重连</text>
+  <text x="586" y="167" fill="#1F2421" font-size="11">• 物理断开：重连 WS / SSE</text>
+  <text x="586" y="185" fill="#1F2421" font-size="11">• 逻辑续订：凭游标补帧重放</text>
+  <text x="586" y="202" fill="#5F6863" font-size="10.5">上层视图无需整页重载状态</text>
+
+  <line x1="798" y1="170" x2="824" y2="170" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="828" y="122" width="186" height="96" rx="8" fill="#0F6E66"/>
+  <text x="844" y="146" fill="#FFFFFF" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">ctx.remote.$on()</text>
+  <text x="844" y="168" fill="#F0F7F6" font-size="11">作用域化 waterfall 监听</text>
+  <text x="844" y="187" fill="#E2DDD3" font-size="10.5">随组件/插件 dispose 自动解绑</text>
+
+  <!-- Bottom Left: SessionReference -->
+  <rect x="28" y="258" width="494" height="162" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="48" y="284" fill="#2D3732" font-size="14" font-weight="700">2. SessionReference 统一驻留判据</text>
+
+  <rect x="48" y="304" width="134" height="58" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="115" y="328" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">refCount == 0</text>
+  <text x="115" y="347" text-anchor="middle" fill="#5F6863" font-size="10">无活跃视图引用</text>
+
+  <text x="196" y="338" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700">&amp;&amp;</text>
+
+  <rect x="210" y="304" width="134" height="58" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="277" y="328" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">inflight == 0</text>
+  <text x="277" y="347" text-anchor="middle" fill="#5F6863" font-size="10">无在途异步请求</text>
+
+  <line x1="344" y1="333" x2="372" y2="333" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="376" y="304" width="126" height="58" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="439" y="328" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">允许安全回收</text>
+  <text x="439" y="347" text-anchor="middle" fill="#5F6863" font-size="10">Evictable</text>
+
+  <rect x="48" y="374" width="454" height="30" rx="6" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1"/>
+  <text x="275" y="393" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700">任一计数 &gt; 0 时必须驻留，防止在途响应回写悬空会话</text>
+
+  <!-- Bottom Right: SessionReadState -->
+  <rect x="542" y="258" width="490" height="162" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <text x="562" y="284" fill="#B45309" font-size="14" font-weight="700">3. SessionReadState 增量变更语义</text>
+
+  <rect x="562" y="304" width="210" height="58" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="667" y="328" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">'baseline'</text>
+  <text x="667" y="347" text-anchor="middle" fill="#5F6863" font-size="10.5">当前会话已同步至最新已读水位</text>
+
+  <line x1="772" y1="322" x2="800" y2="322" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <line x1="800" y1="344" x2="772" y2="344" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="804" y="304" width="208" height="58" rx="8" fill="#FDF6EE" stroke="#B45309" stroke-width="1.3"/>
+  <text x="908" y="328" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">'changed'</text>
+  <text x="908" y="347" text-anchor="middle" fill="#5F6863" font-size="10.5">新事件到达，驱动增量重渲染/未读标记</text>
+
+  <rect x="562" y="374" width="450" height="30" rx="6" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1"/>
+  <text x="787" y="393" text-anchor="middle" fill="#2D3732" font-size="10.8">显式区分基线状态与变更态，避免首次加载误触发“新消息”提示</text>
+</svg>

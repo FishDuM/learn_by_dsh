@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arr-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#0f6e66"/>
+    </marker>
+    <marker id="arr-ochre" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-crimson" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arr-slate" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Warm paper canvas -->
+  <rect x="1" y="1" width="978" height="418" rx="12" fill="#faf8f4" stroke="#ded8cc" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="490" y="34" text-anchor="middle" fill="#1f2328" font-size="18" font-weight="700">阶段 8：前端防御式投影架构（单一读路径 · 兜底冷读 · 统一引用计数淘汰）</text>
+  <text x="490" y="54" text-anchor="middle" fill="#6b7280" font-size="11.5">源自 dsh defensive-patterns：conversation-and-session.zh.md &amp; web-client.zh.md</text>
+
+  <!-- TOP PANEL: Single Read Path -->
+  <rect x="24" y="70" width="932" height="162" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.5"/>
+  <text x="44" y="96" fill="#0f6e66" font-size="14" font-weight="700">1. 单一权威读路径（Single Read Path）— 严禁平行拉取第二份真相源</text>
+
+  <!-- Node 1: Host Session Log -->
+  <rect x="44" y="114" width="180" height="62" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.4"/>
+  <text x="134" y="140" text-anchor="middle" fill="#1f2328" font-size="12.5" font-weight="700">Host Session Log</text>
+  <text x="134" y="159" text-anchor="middle" fill="#4b5563" font-size="10.5">Append-only 事件日志</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="226" y1="145" x2="262" y2="145" stroke="#0f6e66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 2: ProjectionDefinition -->
+  <rect x="266" y="114" width="224" height="62" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.5"/>
+  <text x="378" y="140" text-anchor="middle" fill="#0f6e66" font-size="12.5" font-weight="700">ProjectionDefinition</text>
+  <text x="378" y="159" text-anchor="middle" fill="#1f2328" font-size="10.5">init / apply / wire.view</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="492" y1="145" x2="528" y2="145" stroke="#0f6e66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 3: ctx.sessionProjections -->
+  <rect x="532" y="114" width="198" height="62" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.5"/>
+  <text x="631" y="140" text-anchor="middle" fill="#0f6e66" font-size="12.5" font-weight="700">ctx.sessionProjections</text>
+  <text x="631" y="159" text-anchor="middle" fill="#4b5563" font-size="10.5">单一增量投影注册表</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="732" y1="145" x2="768" y2="145" stroke="#0f6e66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 4: useProjection() -->
+  <rect x="772" y="114" width="164" height="62" rx="8" fill="#0f6e66" stroke="#0f6e66" stroke-width="1.4"/>
+  <text x="854" y="140" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">useProjection()</text>
+  <text x="854" y="159" text-anchor="middle" fill="#e6f2f1" font-size="10.5">UI 唯一订阅入口 ✓</text>
+
+  <!-- Bad second pull path (crossed out) -->
+  <path d="M134,176 L134,204 L760,204" fill="none" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr-crimson)"/>
+  <rect x="310" y="191" width="320" height="26" rx="5" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.2"/>
+  <text x="470" y="208" text-anchor="middle" fill="#b91c1c" font-size="11" font-weight="700">✗ 反模式：平行拉取 fetchSessionPlan() 导致双源漂移</text>
+  <line x1="322" y1="204" x2="618" y2="204" stroke="#b91c1c" stroke-width="1" opacity="0.35"/>
+
+  <!-- BOTTOM LEFT PANEL: Cold-read as last resort -->
+  <rect x="24" y="248" width="458" height="150" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.5"/>
+  <text x="44" y="274" fill="#b45309" font-size="14" font-weight="700">2. 冷读兜底策略（Cold-read as Last Resort）</text>
+  <text x="44" y="292" fill="#6b7280" font-size="11">严禁在缓存未命中时静默拉取全量历史日志（Silent Full-log Load）</text>
+
+  <!-- Decision node -->
+  <rect x="44" y="308" width="128" height="72" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.3"/>
+  <text x="108" y="339" text-anchor="middle" fill="#1f2328" font-size="12" font-weight="700">查询投影缓存</text>
+  <text x="108" y="357" text-anchor="middle" fill="#6b7280" font-size="10">Cache Lookup</text>
+
+  <!-- Branch Hit -->
+  <line x1="172" y1="328" x2="226" y2="328" stroke="#0f6e66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <text x="199" y="321" text-anchor="middle" fill="#0f6e66" font-size="9.5" font-weight="700">Hit</text>
+  <rect x="230" y="308" width="232" height="32" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.3"/>
+  <text x="346" y="328" text-anchor="middle" fill="#0f6e66" font-size="11" font-weight="700">直接渲染视图（Render Immediately）✓</text>
+
+  <!-- Branch Miss -->
+  <line x1="172" y1="362" x2="226" y2="362" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <text x="199" y="355" text-anchor="middle" fill="#b45309" font-size="9.5" font-weight="700">Miss</text>
+  <rect x="230" y="348" width="232" height="32" rx="6" fill="#fef6ec" stroke="#b45309" stroke-width="1.3"/>
+  <text x="346" y="368" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700">显式返回 &apos;unknown&apos;（绝不静默全量冷读）</text>
+
+  <!-- BOTTOM RIGHT PANEL: SessionReference Eviction -->
+  <rect x="498" y="248" width="458" height="150" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.5"/>
+  <text x="518" y="274" fill="#475569" font-size="14" font-weight="700">3. 统一生命周期判据：SessionReference</text>
+  <text x="518" y="292" fill="#6b7280" font-size="11">同时追踪视图订阅数与在途异步请求，避免释放仍被使用的会话</text>
+
+  <!-- Two counters -->
+  <rect x="518" y="308" width="122" height="44" rx="7" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+  <text x="579" y="328" text-anchor="middle" fill="#1f2328" font-size="11.5" font-weight="700">refCount == 0</text>
+  <text x="579" y="343" text-anchor="middle" fill="#6b7280" font-size="9.5">无活跃订阅引用</text>
+
+  <text x="652" y="334" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">&amp;&amp;</text>
+
+  <rect x="664" y="308" width="120" height="44" rx="7" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+  <text x="724" y="328" text-anchor="middle" fill="#1f2328" font-size="11.5" font-weight="700">inflight == 0</text>
+  <text x="724" y="343" text-anchor="middle" fill="#6b7280" font-size="9.5">无在途 I/O 请求</text>
+
+  <line x1="786" y1="330" x2="812" y2="330" stroke="#0f6e66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="816" y="308" width="120" height="44" rx="7" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.5"/>
+  <text x="876" y="328" text-anchor="middle" fill="#0f6e66" font-size="11.5" font-weight="700">可安全淘汰</text>
+  <text x="876" y="343" text-anchor="middle" fill="#4b5563" font-size="9.5">Eligible for Eviction</text>
+
+  <!-- Guard bar -->
+  <rect x="518" y="360" width="418" height="24" rx="5" fill="#fef2f2" stroke="#b91c1c" stroke-width="1"/>
+  <text x="727" y="376" text-anchor="middle" fill="#b91c1c" font-size="10.2">任一计数 &gt; 0 时必须驻留内存，防止在途响应回写悬空会话或破坏共享状态</text>
+</svg>

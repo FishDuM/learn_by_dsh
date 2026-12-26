@@ -1,29 +1,57 @@
-# 8.1 Profile / Bundle 纯插件化总装：让 CLI 与 Web 共用同一宿主
+# 8.1 Profile / Bundle 插件化总装：让 CLI、Web 与评测共用同一宿主
 
-> **本讲目标**：站上全书的建筑学制高点！这一讲我们将亲手把阶段 1～7 的 **14 个独立插件、16 个工具、Skills 目录、MCP 远端服务、PTC 沙箱、安全压缩、Goal 续跑与 Agent Teams** 纯插件化装配到一个统一的 **`StudioHost`** 中，彻底学会 **为什么顶级 AI Agent 产品（如 `deepseek-harness`）绝不会为 CLI 和 Web 各写一套引擎！**
+> **本讲目标**：把阶段 1～7 的 16 个核心插件装配进统一的 `StudioHost`，弄清为什么 CLI、Web Studio 和自动化评测必须共享同一个宿主实例，并用 6 层单向依赖规则守住自己的包边界。
 >
 > **配套实验**：`pnpm stage8:ex1`
 
 ---
 
-## 1. 痛点引入：“CLI 一套代码、Web 另一套代码”的维护地狱
+> **前情衔接与新生直觉**：在阶段 1～7 里，你已经亲手把一个终端版编程助手从微内核一路搭到了多代理协作；到了阶段 8，我们要解决的是一个很朴素的日常问题——**“同一套大脑，能不能同时接上浏览器界面和自动评分器，而不是把代码抄三份？”** 本阶段会首次启动本地 HTTP 服务并用 **端口 `0`**（让操作系统自动分配空闲端口，避免和已有服务冲突）以及 **SSE 流式推送**（服务器像打字机一样逐段把回复推给浏览器）。如果这两个词还觉得陌生，可以先花 3 分钟翻一下[新生起步 2：网络、HTTP、SSE 流式响应与加密常识](/guide/freshman-camp/02-network-http-sse-and-crypto)，再回来读这一讲会顺畅很多。
 
-很多团队做出好用的 CLI 编程助手后，产品经理说：“再做个漂亮的浏览器界面吧！”于是工程师顺手复制一份 `agent-loop.ts` 改成 `web-agent-loop.ts`，把终端 `readline` 审批换成 `Promise` 队列，把 `console.log` 换成 SSE 推流。
+## 1. 一个真实的分叉事故：修好了 CLI，Web 却还留着漏洞
 
-三个月后，灾难降临：
-- CLI 修好了 Read-Before-Edit 越界漏洞，Web 版忘了同步；
-- Web 版支持了 Fork 分支和 Goal 续跑，CLI 版成了二等公民；
-- 写自动化评测脚本（Evals）时，测的居然是第三套“阉割版 Mock 循环”！
+做完能跑在终端里的编程助手之后，团队往往会收到下一个需求：“再加个浏览器界面。”最省事的做法是把 `agent-loop.ts` 复制一份改叫 `web-agent-loop.ts`——把 `readline` 审批换成 `Promise` 队列，把 `console.log` 换成 SSE 推流。
 
-**`deepseek-harness` 的终极解法极其优雅：一切行为差异只由 `Profile` 与注入的交互插件决定，核心 `StudioHost` 永远只有一份！**
+两周之内一切顺畅。三个月后，线上开始出现各种难以解释的不一致：
+
+- CLI 已经修好了 `Read-Before-Edit` 的路径越界问题，Web 端那份拷贝忘了同步，同一份代码在浏览器里仍然能绕过检查；
+- Web 端加了 `fork()` 分支和 Goal 续跑，CLI 成了无人维护的二等公民；
+- 写自动化评测脚本（Evals）时，为了省掉启动终端的麻烦，又抄出第三份简化版循环——CI 全绿，一上线才发现真实宿主的审批钩子和压缩策略根本没被测到。
+
+解决分叉只有一个可靠办法：**核心引擎永远只有一份，运行形态的差异只由 `Profile` 和注入的交互插件决定。**
 
 ![阶段 8：Mini-DSH Studio 全栈架构（CLI 与 Web 共用同一宿主）](/images/stage8-studio-architecture.svg)
 
 ---
 
-## 2. 第一性原理：`createMiniDshStudio()` 的 16 插件全景清单
+## 2. 6 层边界与单向依赖规则
 
-打开 `stages/stage-08-studio-and-evals/capstone/studio-host.ts`，欣赏这 16 行几乎没有一句耦合业务胶水的装配代码：
+在动手看 `studio-host.ts` 之前，先划清桌面/Web 前后端的职责边界。整套 `dsh` 应用被拆成 6 层（其中远端 RPC 网关与 `ui-slots` 组合层会在[阶段 11.3](/stages/stage-11/03-typert-rpc-gateway-and-read-state) 和[阶段 11.4](/stages/stage-11/04-ui-slots-desktop-ipc-and-sdk) 展开）：
+
+| 层 | 主要 owner | 职责 |
+| :--- | :--- | :--- |
+| Host 应用 | 业务 service 与 `packages/api/*-controller` Host entry | 拥有权威状态、持久化、mutation 顺序、访问策略与 stream 生产 |
+| 传输与 API assembly | `client/connection`、`api/gateway`、`api/remotes` | 建立 Client generation，暴露生成的 `ctx.remote` 方法与 stream，转发选定 Cordis 事件，承载取消和结果 |
+| Client model | `api/session-controller/client`、`api/workspace-controller/client` | 维护不依赖 React 的 Host 状态镜像，处理 stream/unary 竞态，拥有对象 identity 与订阅，暴露收窄后的 command service |
+| UI adapter | `client/ui-session`、`client/ui-workspace` | 把 model observable 转换为 Slot source，拥有视图级导航与状态策略 |
+| Conversation 数据 | `client/ui-conversation`、`ui-chat`、`ui-trajectory` | 把标准事件与紧凑的 Assistant 历史批次组装成相互独立的 target snapshot，维护共享壳与输入流程 |
+| 组合与渲染 | `client/ui-slots`、`client/ui-renderer`、`client/ui-layout`、各 UI 功能包 | 声明扩展位置、推导 props、用 `useSyncExternalStore` 绑定 observable 并挂载最终组件树 |
+
+依赖方向被锁死为一条单向链条：
+
+```text
+Host 状态 → Remote 传输 → Client model → UI adapter → Conversation / presentation → Slots → React
+```
+
+用户操作只能通过 callback 反向进入注入的 Client service 或生成的 Remote namespace。展示层组件绝不接收 Cordis `ctx`、传输对象或其他功能插件的实现类。
+
+本仓库的 `Mini-DSH Studio` 是这套分层的小规模可运行版：`StudioHost` 承担 **Host 应用** 这一层的核心职责，`studio-server.ts` 里的 REST + SSE 路由承担精简的 **Remote 传输**，而浏览器端的 `STUDIO_HTML` 则只消费纯 JSON 快照。这样一来，浏览器永远不会长出“第二份业务真相”。
+
+---
+
+## 3. `createMiniDshStudio()` 的 16 插件装配清单
+
+打开 `stages/stage-08-studio-and-evals/capstone/studio-host.ts`，整套能力只靠 16 行插件挂载拼装出来：
 
 ```text
 MiniContext('root')
@@ -45,59 +73,60 @@ MiniContext('root')
  └──16. createAgentTeamPlugin(...)               // 协作：无环 DAG 共享任务板
 ```
 
-这 16 个插件彼此只通过 **Capability Seams（`ctx.sessions`、`ctx.llm`、`ctx.tools`、`ctx.skills`、`ctx.mcp`、`ctx.ptcRuntime`、`ctx.agents`、`ctx.goals`、`ctx.subagents`、`ctx.agentTeam`）** 与 **事件总线** 通信，没有哪怕一个循环依赖！
+这 16 个插件彼此只通过 **Capability Seams**（`ctx.sessions`、`ctx.llm`、`ctx.tools`、`ctx.skills`、`ctx.mcp`、`ctx.ptcRuntime`、`ctx.agents`、`ctx.goals`、`ctx.subagents`、`ctx.agentTeam`）和事件总线协作，没有循环直接导入。
+
+### 为什么 `hostRef` 要用闭包延迟读取？
+
+装配顺序里有一个常见的小鸡生蛋问题：`createApprovalPolicyPlugin` 和 `createAgentTeamPlugin` 必须在 `new StudioHost(...)` **之前**挂载到 `ctx` 上，但它们的回调函数又需要调用宿主实例上的 `requestApproval()` 和 `getPrimarySession()`。
+
+这里没有为了这个需求引入重量级的容器循环解析，而是用了最朴素的 `let hostRef: StudioHost | undefined`：回调执行时一定晚于 `createMiniDshStudio()` 返回，所以闭包读取 `hostRef` 总能拿到已就绪的实例。
+
+**权衡取舍**：这种写法简单、零抽象成本，但在“初始化期间同步触发回调”的场景下会拿到 `undefined`（所以 `askHandler` 里仍显式写了 `if (!hostRef) return 'deny'` 兜底）。如果插件数量继续增长、出现多处相互延迟引用，再把 `ApprovalService` 拆成独立于宿主外壳的 Cordis 服务。
 
 ---
 
-## 3. 三种 `Profile` 如何只靠配置驱动完全不同的运行形态？
+## 4. 三种 `Profile` 与统一的审批挂起队列
 
-注意 `StudioHostOptions` 里的 `profile: 'cli' | 'web' | 'eval'` 与 `autoApprove` 开关：
+`StudioHostOptions` 用 `profile: 'cli' | 'web' | 'eval'` 和 `autoApprove` 控制运行形态，底层工具流水线完全不感知自己正跑在哪里：
 
-| 运行形态（`profile`） | 审批策略（`askHandler`） | 输出消费方 | 典型使用场景 |
+| 运行形态（`profile`） | 审批策略（`askHandler`） | 输出消费方 | 典型场景 |
 | :--- | :--- | :--- | :--- |
-| **`cli`** | 挂起 `requestApproval()`，终端弹出 `[y/a/n]` 提示 | `cli.ts` 订阅 `live-chunk` 实时打印 stdout | 开发者本地终端极客体验 |
-| **`web`** | 挂起 `requestApproval()`，向浏览器推 `approval-changed` 渲染按钮 | `studio-server.ts` 经 SSE 推流给暗黑 UI | 团队可视化工作台与远程操作 |
-| **`eval`** | `autoApprove: true` 确定性放行（仍严守 Stage 4 单调守卫！） | `eval-harness.ts` 读取 `session.events()` 打分 | CI 回归测试与基准评测流水线 |
+| `cli` | 挂起 `requestApproval()`，终端弹出 `[y/a/n]` 提示 | `cli.ts` 订阅 `live-chunk` 实时打印 stdout | 本地终端开发与排障 |
+| `web` | 挂起 `requestApproval()`，推送 `approval-changed` 渲染卡片 | `studio-server.ts` 经 SSE 推给浏览器 UI | 可视化工作台与远程审批 |
+| `eval` | `autoApprove: true` 跳过人工弹窗（单调守卫依然生效） | `eval-harness.ts` 读取 `session.events()` 打分 | CI 回归与基准评测 |
 
-**关键在于审批挂起队列的抽象设计！** `requestApproval()` 只是创建一个挂起 `Promise<ApprovalChoice>` 并广播 `approval-changed` 事件；无论是 CLI 敲下 `y` 回车，还是浏览器点击“允许本次”发出 `POST /api/approvals/:id`，最终都调用同一个 `host.resolveApproval(approvalId, choice)`！
+关键在于**把审批交互抽象成挂起的 `Promise<ApprovalChoice>`**。`requestApproval()` 只做两件事：分配一个 `approvalId` 存进 `pendingApprovals`，然后广播 `approval-changed` 帧。无论用户在终端敲下 `y` 回车，还是在浏览器点击“允许本次”发出 `POST /api/approvals/:id`，最终收敛到同一个入口：`host.resolveApproval(approvalId, choice)`。
 
 ---
 
-## 4. 反面踩坑对比
+## 5. 常见反模式对照
 
-| 反面做法 | 灾难后果 | 正确做法（`studio-host.ts`） |
+| 反面做法 | 后果 | 正确做法（`studio-host.ts`） |
 | :--- | :--- | :--- |
-| 在 `cli.ts` 和 `studio-server.ts` 里各写一份插件挂载清单 | 两个入口的工具集与安全守卫逐渐漂移不一致 | 统一经 `createMiniDshStudio()` 装配 |
-| `eval` 模式为了方便直接关掉整个 `ToolRegistry` 的安全守卫 | 评测全绿，一上线才发现 `.env` 泄漏 | 仅设 `autoApprove: true`，**单调安全守卫 100% 保持开启！** |
-| `dispose()` 直接调用 `ctx.dispose()` 忽略挂起审批 | 仍卡在 `await requestApproval()` 的异步 Promise 永久泄漏 | 先遍历 `pendingApprovals` 统一 `resolve('deny')` 再销毁作用域 |
-
----
-
-## 5. 官方 `deepseek-harness` 源码对照
-
-对照 `reference/deepseek-harness/docs/subsystems/web-client.zh.md`：
-- 官方将架构清晰划分为 `Host 应用`（权威状态、持久化、审批与流生产）→ `API Gateway / Remotes`（传输与取消）→ `Client model`（框架无关镜像）→ `UI`（渲染）四层；
-- `StudioHost` 正是官方 `Host 应用` + `Session/Approval 控制器` 的极简纯净版，确保前端永远不拥有“第二份业务真相”！
+| 在 `cli.ts` 和 `studio-server.ts` 里各维护一份插件挂载清单 | 两个入口的工具集和安全守卫逐渐漂移 | 统一经过 `createMiniDshStudio()` 装配 |
+| `eval` 模式为了图省事直接关掉 `ToolRegistry` 安全守卫 | 评测全绿，上线后 `.env` 泄漏 | 只设 `autoApprove: true`，单调守卫保持开启 |
+| `dispose()` 直接调 `ctx.dispose()`，忽略挂起中的审批 | 卡在 `await requestApproval()` 的 Promise 永久挂起 | 先遍历 `pendingApprovals` 统一 `resolve('deny')` 再销毁作用域 |
+| 把 Cordis `ctx` 或 `StudioHost` 直接塞进前端状态对象 | UI 层可以随意调内部方法，包边界彻底失效 | 只暴露只读快照和明确的命令入口 |
 
 ---
 
 ## 6. 动手实验与思考题
 
-运行配套实验 `pnpm stage8:ex1`，亲眼查看一次性装配完成后的全部 **16 个可见工具**：
-`read_spill, ws_list, ws_read, ws_grep, ws_edit, skill, run_code, goal_set, goal_update, goal_status, team_task_create, team_task_list, mcp_demo_kv_set, mcp_demo_kv_get, mcp_demo_math_stats, mcp_demo_server_info`！
+运行配套实验 `pnpm stage8:ex1`，确认一次性装配后 `root` 作用域可见全部 **16 个工具**：
+`read_spill, ws_list, ws_read, ws_grep, ws_edit, skill, run_code, goal_set, goal_update, goal_status, team_task_create, team_task_list, mcp_demo_kv_set, mcp_demo_kv_get, mcp_demo_math_stats, mcp_demo_server_info`。
 
 **自测思考题：**
-1. 为什么在 `studio-host.ts` 里，当 `options.autoApprove` 为 `true` 时，模型试图读取 `.env` 依然会被拦截？
-2. 如果你要给团队新增第 4 种 `profile: 'slack-bot'`，需要改动 `agent-loop.ts` 或 `tool-pipeline.ts` 吗？需要做什么？
-3. 在 `createMiniDshStudio()` 中，`hostRef` 为什么采用闭包延迟读取而不是在 `createApprovalPolicyPlugin()` 调用时直接传值？
+1. 当 `options.autoApprove` 为 `true` 时，模型尝试读取 `.env` 为什么依然会被拦截？请指出具体经过了哪一层检查。
+2. 如果团队要新增第 4 种形态 `profile: 'slack-bot'`，需要改动 `agent-loop.ts` 或 `tool-pipeline.ts` 吗？真正需要写哪些胶水代码？
+3. 在 `StudioHost.dispose()` 里，如果把 `this.agents.disposeAll()` 放在清理 `pendingApprovals` 之前，会发生什么？
 
 ---
 
-## 7. 2026 前沿拓展实验室
+## 7. 前沿拓展实验室
 
-1. **拓展 A（JSON Profile 声明式配置）**：参照 `dsh` 的 Profile/Bundle/Overlay 设计，从 `studio.profile.json` 动态决定启用哪些插件，无需重新编译 TypeScript；
-2. **拓展 B（多工作区管理）**：把单个 `workspaceRoot` 升级为 `WorkspaceManager`，支持在同一个 Web Studio 里同时打开多个代码仓库；
-3. **拓展 C（远程 RPC / Token 鉴权）**：在 `studio-server.ts` 暴露到局域网前，增加 Bearer Token 校验与 Origin CSRF 防护！
+1. **声明式 Profile 配置**：沿用 Profile/Bundle/Overlay 分层，从 `studio.profile.json` 读取启用的插件列表与参数，做到无需重编译即可裁剪工具集（第 9 阶段会进一步落地 YAML Profile 与热重载）。
+2. **多工作区与独立环境**：把单一 `workspaceRoot` 扩展为类似 `ctx.workspaces` 的模型，每个工作区携带独立环境标识与归档/置顶状态。
+3. **局域网访问与远程鉴权**：当 `studio-server.ts` 不再只监听 `127.0.0.1` 时，补充 Bearer Token 校验、Origin 检查与精确下载路由。
 
 ---
 

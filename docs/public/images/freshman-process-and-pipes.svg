@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="638" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">操作系统进程解剖图：PID / PGID、环境变量、标准流管道与信号阶梯</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">理解 Agent 如何安全地拉起子进程、捕获 stdout/stderr 输出并在超时或取消时彻底清理整棵进程树</text>
+
+  <!-- Left Panel: Standard Input / Parent Process -->
+  <rect x="32" y="114" width="220" height="310" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="130" width="90" height="22" rx="4" fill="#0F6E66"/>
+  <text x="93" y="145" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">父进程 Host</text>
+  <text x="48" y="176" fill="#1F2421" font-size="14" font-weight="700">dsh Agent 宿主</text>
+  <text x="48" y="198" fill="#5A625E" font-size="11.5" font-family="ui-monospace, Menlo, monospace">PID: 4012</text>
+  <text x="48" y="216" fill="#5A625E" font-size="11.5" font-family="ui-monospace, Menlo, monospace">PGID: 4012</text>
+
+  <rect x="48" y="240" width="188" height="72" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="62" y="261" fill="#0F6E66" font-size="12" font-weight="700">spawn() 启动参数</text>
+  <text x="62" y="281" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">detached: true</text>
+  <text x="62" y="298" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">stdio: ['pipe','pipe','pipe']</text>
+
+  <rect x="48" y="328" width="188" height="76" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="62" y="349" fill="#B45309" font-size="12" font-weight="700">回收与超时控制</text>
+  <text x="62" y="369" fill="#5A625E" font-size="11">监听 close 事件读取退出码</text>
+  <text x="62" y="388" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">process.kill(-pgid, sig)</text>
+
+  <!-- Center Panel: Process Group & Child Process Anatomy -->
+  <rect x="338" y="114" width="444" height="310" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <rect x="354" y="126" width="194" height="24" rx="5" fill="#0F6E66"/>
+  <text x="451" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">独立进程组 PGID = 5201</text>
+  <text x="766" y="142" text-anchor="end" fill="#0F6E66" font-size="11" font-weight="600">负号 -5201 可群发信号</text>
+
+  <!-- Child Process Box -->
+  <rect x="358" y="162" width="404" height="176" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="376" y="188" fill="#1F2421" font-size="15" font-weight="700">子进程：node / bash 工具命令</text>
+  <rect x="652" y="170" width="94" height="22" rx="4" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="699" y="185" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">PID: 5201</text>
+
+  <!-- Env Vars -->
+  <rect x="376" y="202" width="176" height="58" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="388" y="221" fill="#1F2421" font-size="11.5" font-weight="700">环境变量 (env 隔离)</text>
+  <text x="388" y="238" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">PATH / HOME / CWD</text>
+  <text x="388" y="252" fill="#B45309" font-size="10" font-weight="600">剥离 API_KEY 等敏感秘钥</text>
+
+  <!-- Memory & Exit Code -->
+  <rect x="568" y="202" width="178" height="58" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="580" y="221" fill="#1F2421" font-size="11.5" font-weight="700">独立地址空间与退出码</text>
+  <text x="580" y="238" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">Heap / Stack / FD 表</text>
+  <text x="580" y="252" fill="#0F6E66" font-size="10" font-weight="600">0 = 成功 · 非 0 = 异常</text>
+
+  <!-- File Descriptor Table -->
+  <rect x="376" y="272" width="370" height="50" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="390" y="293" fill="#1F2421" font-size="11.5" font-weight="700">标准文件描述符 (File Descriptors)</text>
+  <rect x="390" y="301" width="98" height="16" rx="3" fill="#E6F2F0"/>
+  <text x="439" y="313" text-anchor="middle" fill="#0F6E66" font-size="10" font-family="ui-monospace, Menlo, monospace">fd 0: stdin</text>
+  <rect x="506" y="301" width="108" height="16" rx="3" fill="#E6F2F0"/>
+  <text x="560" y="313" text-anchor="middle" fill="#0F6E66" font-size="10" font-family="ui-monospace, Menlo, monospace">fd 1: stdout</text>
+  <rect x="632" y="301" width="102" height="16" rx="3" fill="#FEF3E6"/>
+  <text x="683" y="313" text-anchor="middle" fill="#B45309" font-size="10" font-family="ui-monospace, Menlo, monospace">fd 2: stderr</text>
+
+  <!-- Grandchild Processes -->
+  <rect x="358" y="354" width="194" height="52" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="374" y="376" fill="#1F2421" font-size="12" font-weight="700">孙进程 A (npm test)</text>
+  <text x="374" y="395" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">PID: 5208 · PGID: 5201</text>
+
+  <rect x="568" y="354" width="194" height="52" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="584" y="376" fill="#1F2421" font-size="12" font-weight="700">孙进程 B (vitest worker)</text>
+  <text x="584" y="395" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">PID: 5209 · PGID: 5201</text>
+
+  <line x1="455" y1="338" x2="455" y2="352" stroke="#0F6E66" stroke-width="1.5" marker-end="url(#arr-teal)"/>
+  <line x1="665" y1="338" x2="665" y2="352" stroke="#0F6E66" stroke-width="1.5" marker-end="url(#arr-teal)"/>
+
+  <!-- Pipes between Parent and Child -->
+  <!-- stdin -->
+  <line x1="252" y1="196" x2="354" y2="196" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <text x="303" y="189" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">stdin (fd 0)</text>
+  <!-- stdout -->
+  <line x1="358" y1="242" x2="256" y2="242" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <text x="303" y="235" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">stdout (fd 1)</text>
+  <!-- stderr -->
+  <line x1="358" y1="288" x2="256" y2="288" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <text x="303" y="281" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">stderr (fd 2)</text>
+
+  <!-- Right Panel: Output Destinations & Pipe Tips -->
+  <rect x="868" y="114" width="220" height="310" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="884" y="130" width="102" height="22" rx="4" fill="#B45309"/>
+  <text x="935" y="145" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">管道与缓冲</text>
+
+  <rect x="884" y="168" width="188" height="72" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="898" y="189" fill="#0F6E66" font-size="12" font-weight="700">stdout → 模型上下文</text>
+  <text x="898" y="209" fill="#5A625E" font-size="11">正常输出结果（或协议</text>
+  <text x="898" y="226" fill="#5A625E" font-size="11">帧如 MCP JSON-RPC）</text>
+
+  <rect x="884" y="254" width="188" height="72" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="898" y="275" fill="#B45309" font-size="12" font-weight="700">stderr → 日志与诊断</text>
+  <text x="898" y="295" fill="#5A625E" font-size="11">错误信息、警告与堆栈</text>
+  <text x="898" y="312" fill="#5A625E" font-size="11">不污染 stdout 协议流</text>
+
+  <rect x="884" y="340" width="188" height="68" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="898" y="361" fill="#B45309" font-size="11.5" font-weight="700">避坑：管道背压死锁</text>
+  <text x="898" y="380" fill="#5A625E" font-size="10.5">OS 管道约 64KB，必须</text>
+  <text x="898" y="396" fill="#5A625E" font-size="10.5">持续消费或 Spill 落盘</text>
+
+  <line x1="782" y1="204" x2="864" y2="204" stroke="#0F6E66" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+  <line x1="782" y1="290" x2="864" y2="290" stroke="#B45309" stroke-width="1.6" marker-end="url(#arr-ochre)"/>
+
+  <!-- Bottom Panel: Signal Ladder -->
+  <rect x="32" y="446" width="1056" height="170" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="52" y="476" fill="#1F2421" font-size="15" font-weight="700">优雅退出 → 强制终结：POSIX 信号阶梯 (Signal Escalation Ladder)</text>
+  <text x="1068" y="476" text-anchor="end" fill="#5A625E" font-size="11.5">用户按下 Ctrl+C 或工具超时时触发</text>
+
+  <!-- Step 1: SIGINT -->
+  <rect x="52" y="494" width="296" height="102" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="68" y="508" width="96" height="22" rx="4" fill="#0F6E66"/>
+  <text x="116" y="523" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">1. SIGINT (2)</text>
+  <text x="176" y="524" fill="#1F2421" font-size="13" font-weight="700">礼貌中断（Ctrl+C）</text>
+  <text x="68" y="550" fill="#5A625E" font-size="11.5">• 进程可捕获并自行清理状态</text>
+  <text x="68" y="570" fill="#5A625E" font-size="11.5">• CLI 中止当前模型流 / 保存草稿</text>
+  <text x="68" y="586" fill="#0F6E66" font-size="10.5" font-weight="600">可被捕获 · 可忽略 · 宽限期 ~3s</text>
+
+  <line x1="350" y1="545" x2="380" y2="545" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <!-- Step 2: SIGTERM -->
+  <rect x="384" y="494" width="296" height="102" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="400" y="508" width="110" height="22" rx="4" fill="#B45309"/>
+  <text x="455" y="523" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">2. SIGTERM (15)</text>
+  <text x="522" y="524" fill="#1F2421" font-size="13" font-weight="700">标准终止请求</text>
+  <text x="400" y="550" fill="#5A625E" font-size="11.5">• 通知进程刷盘、释放锁、关闭连接</text>
+  <text x="400" y="570" fill="#5A625E" font-size="11.5">• dsh 超时先发送给 -PGID 整组</text>
+  <text x="400" y="586" fill="#B45309" font-size="10.5" font-weight="600">可被捕获 · 宽限期 2–5s</text>
+
+  <line x1="682" y1="545" x2="712" y2="545" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <!-- Step 3: SIGKILL -->
+  <rect x="716" y="494" width="352" height="102" rx="8" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="732" y="508" width="106" height="22" rx="4" fill="#1F2421"/>
+  <text x="785" y="523" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">3. SIGKILL (9)</text>
+  <text x="850" y="524" fill="#1F2421" font-size="13" font-weight="700">内核直接处决（兜底）</text>
+  <text x="732" y="550" fill="#5A625E" font-size="11.5">• 无法被进程捕获、阻塞或忽略</text>
+  <text x="732" y="570" fill="#5A625E" font-size="11.5">• 防止僵尸/失控死循环子进程常驻</text>
+  <text x="732" y="586" fill="#1F2421" font-size="10.5" font-weight="700">不可捕获 · 立即生效 · 可能留下半写临时文件</text>
+</svg>

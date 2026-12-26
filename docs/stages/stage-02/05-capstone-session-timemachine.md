@@ -1,77 +1,85 @@
-# 2.5 阶段 2 大作业实战：从零构建『Session TimeMachine 时光机会话库 + Web 回放器』
+# 2.5 阶段 2 综合实战：构建 `Session TimeMachine` 会话库与 Web 回放器
 
-> **项目定位**：这是你的**第三个完整独立工程项目**——一套集 **事件溯源日志内核、JSONL 崩溃恢复、`v0 → v1` 排他无损迁移、任意边界 Fork、跨会话全文检索、Markdown 时间线导出与零依赖本地 Web 可视化回放器** 于一体的完整开发者工具！
+> **项目定位**：这是本课程的第三个独立工程项目，把前四讲的事件溯源日志、双视图投影、JSONL 崩溃恢复、`v0 → v1` 排他迁移、任意边界 Fork、跨会话全文检索、Markdown 时间线导出与本地 Web 回放器放进同一套可运行、可测试的开发者工具里。
 >
 > **参考实现目录**：`stages/stage-02-session-log/capstone/`
-> **一键体验**：`pnpm stage2:capstone`（全链路演示） | `pnpm stage2:cli`（交互控制台） | `pnpm stage2:web`（浏览器可视化回放器）
+> **常用命令**：`pnpm stage2:capstone`（全链路演示） | `pnpm stage2:cli`（交互控制台） | `pnpm stage2:web`（浏览器回放器）
 
 ---
 
 ## 1. 产品需求规格与系统架构
 
-在正式敲代码之前，先把 **`Session TimeMachine`** 的 7 大核心能力清单钉死：
+动手前先把 `Session TimeMachine` 的 7 个文件与职责边界定下来：
 
 | 模块 | 文件 | 核心能力 | 对应章节 |
 | :--- | :--- | :--- | :---: |
-| **核心引擎** | `session-engine.ts` | 仅追加 `Session`、`cloneAndFreezeJson` 深冻结、`surfaceNodes`/`deriveMessages`/`transcript` 双视图、`fork` 界碑、`JsonlSessionStore` 崩溃修复、`SessionService` 插件 | 2.1～2.4 |
-| **版本迁移器** | `format-migration.ts` | 纯函数 `v0 → v1` 转换、只读保留源 `.jsonl` 文件、`flag: 'wx'` 排他发布新 `.v1.jsonl` 文件、无法识别记录生成警告绝不静默丢失 | 2.3 |
-| **检索与导出** | `search-index.ts` | 扫描磁盘 `*.v1.jsonl`、生成 `SessionSummary` 统计摘要、跨会话关键词检索（附带 `onSurface` 状态标记）、导出 Markdown 时间线表 | 2.4 |
-| **Web 回放器** | `web-replay-server.ts` | 零依赖 `node:http` 本地服务 + 自包含暗黑 HTML 单页应用（切换会话、一键切换 3 大视图、关键词过滤、紫色虚线标出被压缩遮蔽节点！） | 2.2 / 2.5 |
-| **交互终端** | `cli.ts` | `/list`、`/search`、`/inspect`、`/fork`、`/export-html`、`/export-md` 全套交互管理命令 | 2.5 |
-| **端到端演示** | `demo.ts` | 自动串联创建、Surface Replace、Fork、v0 迁移、全文搜索与离线 HTML 生成 | 2.5 |
-| **验收测试** | `session-engine.test.ts` | 5 组覆盖全部核心不变式与真实 HTTP 回放端点的 Vitest 测试 | 质量门禁 |
+| 核心引擎 | `session-engine.ts` | 仅追加 `Session`、`cloneAndFreezeJson` 深冻结、`surfaceNodes`/`deriveMessages`/`transcript` 双视图、`fork` 界碑、`JsonlSessionStore` 崩溃修复、`SessionService` 插件 | 2.1～2.4 |
+| 版本迁移器 | `format-migration.ts` | 纯函数 `v0 → v1` 转换、只读保留源 `.jsonl` 文件、`flag: 'wx'` 排他发布新 `.v1.jsonl` 文件、降级字段记录到 `warnings` | 2.3 |
+| 检索与导出 | `search-index.ts` | 扫描磁盘 `*.v1.jsonl`、生成 `SessionSummary` 统计摘要、跨会话关键词检索（附带 `onSurface` 状态标记）、导出 Markdown 时间线表 | 2.4 |
+| Web 回放器 | `web-replay-server.ts` | 零依赖 `node:http` 本地服务 + 自包含暗黑 HTML 单页应用（切换会话、对比三大视图、关键词过滤、标出被压缩遮蔽节点） | 2.2 / 2.5 |
+| 交互终端 | `cli.ts` | `/list`、`/search`、`/inspect`、`/fork`、`/export-html`、`/export-md` 管理命令 | 2.5 |
+| 端到端演示 | `demo.ts` | 自动串联创建、Surface Replace、Fork、v0 迁移、全文搜索与离线 HTML 生成 | 2.5 |
+| 验收测试 | `session-engine.test.ts` | 5 组覆盖核心不变式与真实 HTTP 回放端点的 Vitest 测试 | 质量门禁 |
 
-### 架构设计亮眼之处：为什么 `renderReplayHtml()` 设计成纯函数？
+下图把本工具围绕的核心数据流串了起来——日志只追加、视图通过 `surfaceOp` 折叠、落盘遵循相邻世代迁移：
 
-把前端界面封装成 `renderReplayHtml(sessions): string` 纯函数，让你白赚了 **2 种完全不同的交付形态**：
-1. **实时本地服务器（`pnpm stage2:web`）**：浏览器打开 `http://127.0.0.1:4310`，每次刷新都能实时看到磁盘目录里新增的会话文件，并暴露 `/api/sessions` JSON API；
-2. **离线静态 HTML 快照（`/export-html`）**：生成一个只有十几 KB 的单文件 `session-timemachine-replay.html`，不需要装 Node.js，直接发给同事双击浏览器就能交互式回放整段 Agent 调试轨迹！
+![阶段 2：Append-Only 日志、surfaceOp 替换与持久化世代演进](/images/stage2-surface-replace-walkthrough.svg)
+
+### 为什么把 `renderReplayHtml()` 设计成纯函数？
+
+把页面生成收敛为 `renderReplayHtml(sessions): string` 纯函数，同一套 UI 同时支撑两种交付方式：
+
+1. **实时本地服务（`pnpm stage2:web`）**：浏览器打开 `http://127.0.0.1:4310`，刷新即可看到磁盘目录里新增的会话文件，并暴露 `/api/sessions` JSON API。
+2. **离线静态快照（`/export-html`）**：输出单个 `session-timemachine-replay.html`，不需要安装 Node.js，直接发给同事用浏览器打开就能回放调试轨迹。
 
 > [!IMPORTANT]
-> **XSS 防护细节（切勿遗漏！）**：
-> 在 `web-replay-server.ts` 中把会话 JSON 塞进 `<script>` 标签前，务必调用 `escapeJsonForScript(data)` 把 `<` 和 `>` 转义为 `\u003c` 与 `\u003e`！否则如果某条会话消息里正好包含字符串 `</script>`，整个 HTML 页面就会被提前截断甚至引发脚本注入！
+> **XSS 防护**：在 `web-replay-server.ts` 中把会话 JSON 写入 `<script>` 标签前，务必通过 `escapeJsonForScript(data)` 将 `<` 和 `>` 转义为 `\u003c` 与 `\u003e`。否则一旦某条消息里包含 `</script>`，整个 HTML 就会被提前截断，甚至引发脚本注入。
+
+### 演进到第 9 阶段的生产级持久化与投影
+
+本阶段我们先用轻量的单文件 `.v1.jsonl` 把事件溯源、双视图、崩溃补闭合、排他迁移、Fork 和检索全部亲手跑通。到了第 9 阶段，我们会把这套 `Session TimeMachine` 的底座平滑升级到完整生产形态：
+
+- **单一读面与高速列表缓存 → [阶段 9.3（`/stages/stage-09/03-session-projections-and-cache`）](/stages/stage-09/03-session-projections-and-cache)**：引入 `ctx.sessionProjections` 同步折叠、`Object.is` 跳过冗余更新与 checkpoint 缓存；列表页缓存缺失时返回显式 `'unknown'` 状态，不再冷读所有日志文件。
+- **单写者锁与压缩世代 → [阶段 9.2（`/stages/stage-09/02-compressed-generations-and-handles`）](/stages/stage-09/02-compressed-generations-and-handles)**：接入 `SessionHandle` 单写者租约锁、gzip 压缩世代 `session.vN.jsonl.gz`、物理撕裂尾部（torn-tail）恢复，以及 `v0 → v1 → v2` 相邻排他迁移链。
+- **更细的流式与工具事件**：在后续工具流水线与流式网关阶段中，还会进一步把精确带时间戳的 `stream: AssistantStreamRecord[]` 内嵌进 `assistant/message` 与 `assistant/attempt`，并在工具集合增量变化时追加携带 `headerSeq` 的 `developer/message`。
 
 ---
 
 ## 2. 分 6 步从零实现复盘
 
-如果你想亲手敲一遍巩固记忆，建议严格按以下顺序逐文件落地：
+如果打算自己从头敲一遍，建议按下面的顺序推进：
 
-### Step 1：先写核心事件溯源引擎（`session-engine.ts`）
+### Step 1：核心事件溯源引擎（`session-engine.ts`）
 
-核心要点：
-- 定义 `SessionEventMap`、`SurfaceOp` 与 `SURFACE_ELIGIBLE_TYPES`；
-- 实现 `cloneAndFreezeJson()` 与 `deepFreeze()` 入口守门；
-- 在 `append()` 中严格验证 `replace` 的 `startSeq`/`endSeq` 在**当前 `surfaceNodes()` 中真实存在且位置顺序合法**；
-- 在 `fork()` 末尾自动追加 `session/end-seed { inherited: true, parentSessionId }`；
-- 实现 `JsonlSessionStore.open()` 与 `repairInterruptedTurn()`；
-- 通过 `createSessionPlugin(persistDir)` 把 `ctx.sessions` 挂载回阶段 1 的 `MiniCordis` 微内核！
+- 定义 `SessionEventMap`、`SurfaceOp` 与 `SURFACE_ELIGIBLE_TYPES`。
+- 实现 `cloneAndFreezeJson()` 与 `deepFreeze()` 入口守门。
+- 在 `append()` 中校验 `replace` 的 `startSeq`/`endSeq` 在当前 `surfaceNodes()` 中真实存在且位置顺序合法。
+- 在 `fork()` 末尾自动追加 `session/end-seed { inherited: true, parentSessionId }`。
+- 实现 `JsonlSessionStore.open()` 与 `repairInterruptedTurn()`。
+- 通过 `createSessionPlugin(persistDir)` 把 `ctx.sessions` 挂载回阶段 1 的 `MiniCordis` 微内核。
 
-### Step 2：实现 `v0 → v1` 排他无损迁移器（`format-migration.ts`）
+### Step 2：`v0 → v1` 排他无损迁移器（`format-migration.ts`）
 
-核心要点：
-- 把纯内存转换 `migrateV0RecordsToV1Events()` 与磁盘 I/O `migrateV0FileToV1()` 分离，让核心逻辑极易做单元测试；
-- 使用 `fs.writeFileSync(targetPath, payload, { flag: 'wx' })` 防止覆盖已发布的 v1 文件；
-- 任何降级处理都记录进 `warnings[]`，绝不静默丢数据。
+- 把纯内存转换 `migrateV0RecordsToV1Events()` 与磁盘 I/O `migrateV0FileToV1()` 分离，方便单测。
+- 使用 `fs.writeFileSync(targetPath, payload, { flag: 'wx' })` 拒绝覆盖已发布的 v1 文件。
+- 所有降级处理都记录进 `warnings[]`，不静默丢数据。
 
-### Step 3：实现跨会话摘要与检索引擎（`search-index.ts`）
+### Step 3：跨会话摘要与检索引擎（`search-index.ts`）
 
-核心要点：
-- `listStoredSessionIds()` 仅扫描规范的 `*.v1.jsonl` 后缀；
-- `searchSessions()` 先计算出当前会话的 `surfaceSeqs = new Set(...)`，让每条命中记录都精确携带 **`onSurface: boolean`**；
-- `exportSessionTimelineMarkdown()` 对竖线 `|` 进行转义，防止破坏 Markdown 表格。
+- `listStoredSessionIds()` 只扫描规范的 `*.v1.jsonl` 后缀。
+- `searchSessions()` 先算出当前会话的 `surfaceSeqs = new Set(...)`，让每条命中记录带上 `onSurface: boolean`。
+- `exportSessionTimelineMarkdown()` 对竖线 `|` 做转义，避免撑乱 Markdown 表格。
 
-### Step 4：实现自包含 Web 可视化回放服务器（`web-replay-server.ts`）
+### Step 4：自包含 Web 可视化回放服务器（`web-replay-server.ts`）
 
-核心要点：
-- 左侧会话列表显示事件数、Surface 数以及 Fork 血缘信息；
-- 顶部 3 个 Tab 按钮一键对比：① 原始 Append-only 事件流、② 模型可见 `deriveMessages()`、③ 人类完整 `transcript()`；
-- 给已被 `replace` 遮蔽的事件加上 `shadowed` 虚线边框与红色 `已被压缩遮蔽` 标签，直观展现“压缩不删原日志”的魔法！
-- 提供 `buildSampleSessionsForReplay()`：即使数据目录还是空的，启动 `pnpm stage2:web` 也能立刻看到包含 Fork 与 Surface Replace 的精美示例会话。
+- 左侧会话列表展示事件数、Surface 数以及 Fork 血缘信息。
+- 顶部三个 Tab 对比：① 原始 append-only 事件流、② 模型可见 `deriveMessages()`、③ 人类完整 `transcript()`。
+- 给已被 `replace` 遮蔽的事件加上 `shadowed` 虚线边框与 `已被压缩遮蔽` 标签。
+- 提供 `buildSampleSessionsForReplay()`：数据目录为空时启动 `pnpm stage2:web` 也能直接看到包含 Fork 与 Surface Replace 的示例会话。
 
-### Step 5：编写交互式控制台与全链路演示（`cli.ts` & `demo.ts`）
+### Step 5：交互式控制台与全链路演示（`cli.ts` & `demo.ts`）
 
-在 `cli.ts` 中同样使用 `const isEntrypoint = process.argv[1]?.endsWith('cli.ts')` 入口保护（`web-replay-server.ts` 同理），确保被测试或其他脚本 `import` 时绝不会意外占用端口或阻塞终端。
+`cli.ts` 和 `web-replay-server.ts` 都使用 `const isEntrypoint = process.argv[1]?.endsWith(...)` 入口保护，确保被测试或其他脚本 `import` 时不会意外占端口或阻塞终端。
 
 ### Step 6：运行验收演示、Web 回放器与单元测试
 
@@ -79,13 +87,13 @@
 # 1. 运行端到端全链路演示
 pnpm stage2:capstone
 
-# 2. 运行阶段 2 全部 5 组单元测试（含真实本地 HTTP 端点请求验证！）
+# 2. 运行阶段 2 全部 5 组单元测试（含真实本地 HTTP 端点请求验证）
 pnpm test stages/stage-02-session-log
 
 # 3. 启动交互式时光机终端（尝试 /list、/search README、/export-html）
 pnpm stage2:cli
 
-# 4. 启动本地 Web 可视化回放器，浏览器打开 http://127.0.0.1:4310 亲自点一点 3 个 Tab！
+# 4. 启动本地 Web 回放器，打开 http://127.0.0.1:4310 切换 3 个 Tab 对比
 pnpm stage2:web
 ```
 
@@ -93,11 +101,11 @@ pnpm stage2:web
 
 ## 3. 验收自检清单
 
-- [ ] `pnpm stage2:ex1` ～ `pnpm stage2:ex4` 全部跑通并理解设计原因
+- [ ] `pnpm stage2:ex1` ～ `pnpm stage2:ex4` 全部跑通并能解释各自验证的不变式
 - [ ] `pnpm stage2:capstone` 准确打印出 `README` 命中的 `onSurface=false` 与 `onSurface=true` 差异
 - [ ] `pnpm test stages/stage-02-session-log` 显示 `5 passed (5)`
-- [ ] 打开 `pnpm stage2:web` 访问 `http://127.0.0.1:4310`，能清晰看到 `demo-main` 中被紫色虚线标出的已遮蔽消息，并在切换到 `transcript` Tab 时看到它依然完好无损！
-- [ ] 验证对同一 `v0` 文件连续两次调用 `migrateV0FileToV1` 会抛错拒绝覆盖（`EEXIST`）
+- [ ] 打开 `pnpm stage2:web` 访问 `http://127.0.0.1:4310`，能看到 `demo-main` 中被紫色虚线标出的已遮蔽消息，并在 `transcript` Tab 中看到它依然完好
+- [ ] 对同一 `v0` 文件连续两次调用 `migrateV0FileToV1` 会抛 `EEXIST` 拒绝覆盖
 
 ---
 
@@ -106,18 +114,49 @@ pnpm stage2:web
 | 现象 | 原因 | 解决方法 |
 | :--- | :--- | :--- |
 | `pnpm stage2:web` 启动报 `EADDRINUSE` | 默认端口 `4310` 已被占用 | 使用 `PORT=4311 pnpm stage2:web` 指定其他端口 |
-| `migrateV0FileToV1` 报 `EEXIST` | 目标 `.v1.jsonl` 已经存在 | 这是排他写安全保护，如需重跑请先清理临时测试目录或使用新的 `sessionId` |
-| Web 回放页面中某条消息未显示 | 关键词过滤框里还留着搜索词 | 清空右上角搜索框即可恢复全部显示 |
+| `migrateV0FileToV1` 报 `EEXIST` | 目标 `.v1.jsonl` 已经存在 | 这是排他写安全保护，如需重跑请清理临时目录或换新 `sessionId` |
+| Web 回放页面中某条消息未显示 | 关键词过滤框里还留着搜索词 | 清空右上角搜索框即可恢复显示 |
 
 ---
 
-## 5. 进阶拓展挑战（把 Session TimeMachine 打磨成团队神器！）
+## 5. 渐进式手敲三里程碑（V1 最小核心 → V2 核心不变量 → V3 完整实现）
 
-1. **拓展 A：接入阶段 0 的 `dsh-chat-cli`**：把阶段 0 的对话直接写入 `JsonlSessionStore`，让你的真实 DeepSeek 聊天记录立刻可以在 `Session TimeMachine` 浏览器里回放和 Fork！
-2. **拓展 B：增加 `SQLite` 存储后端 Seam**：定义抽象 `SessionPersistence` 接口，再写一个基于 Node.js 22+ 内置 `node:sqlite` 的实现，与 `JsonlSessionStore` 对比 Fork 大会话时的磁盘空间与检索速度！
-3. **拓展 C：在 Web 回放器中加入“可视化分叉树（Fork Tree）”**：根据 `parentSessionId` 把多个平行分支画成一棵缩进树，点击任意事件就能看到当前节点之前的 `deriveMessages()` 快照！
+按下面三个里程碑循序渐进地把 `Session TimeMachine` 敲出来，每一步都先跑一次 `starter/` 红绿测试再进入下一步：
+
+- **V1 最小核心（仅追加事件日志与基础视图）**：实现 `Session` 类的 `append()`、`events()`、`seq` 连续递增校验，以及最简的 `deriveMessages()` 与 `transcript()` 投影，确保控制流与审计事件不会混入发给模型的消息数组。
+- **V2 核心不变量（深冻结、位置跨度 `replace` 与崩溃/分叉安全）**：补齐 `cloneAndFreezeJson()` + `deepFreeze()` 入口守门；实现按 Surface 数组下标定位的 `surfaceOp: { op: 'replace', startSeq, endSeq }` 与 `surfaceGeneration` 递增；实现 `fork()` 的 `{ inherited: true }` 界碑、`JsonlSessionStore` 的 `repairInterruptedTurn()` + `session/end-seed` 收尾，以及 `flag: 'wx'` 排他 `v0 → v1` 迁移。
+- **V3 完整实现（检索、导出与 Web 回放器）**：完成 `search-index.ts`（含 `onSurface` 命中区分与 Markdown 转义导出）、`web-replay-server.ts`（含 `<script>` XSS 转义与三视图对比 UI）以及 `cli.ts` 交互式管理终端。
+
+**`starter/` 红绿测试实操命令**：
+
+```bash
+# 1. 初次运行查看红灯用例清单（按里程碑逐个点亮）
+pnpm test:starter stages/stage-02-session-log/starter
+
+# 2. 每完成一个里程碑，重跑该命令直到对应测试由红转绿
+# 3. 全部变绿后，再跑完整验收测试与端到端演示
+pnpm test stages/stage-02-session-log && pnpm stage2:capstone
+```
 
 ---
+
+## 6. 进阶拓展方向
+
+1. **接入阶段 0 的 `dsh-chat-cli`**：把阶段 0 的对话写入 `JsonlSessionStore`，让真实的 DeepSeek 聊天记录可以直接在 `Session TimeMachine` 里回放与 Fork。
+2. **增加 SQLite 存储后端**：参考 `SessionPersistence` 抽象接口，用 Node.js 22+ 内置 `node:sqlite` 实现共享前缀的存储后端，对比和 JSONL 在大分叉场景下的磁盘占用与检索延迟。
+3. **可视化分叉树（Fork Tree）**：在 Web 回放器里根据 `parentSessionId` 把多个平行分支画成缩进树，点击任意事件查看该节点之前的 `deriveMessages()` 快照。
+
+---
+
+## 7. 下一步启航
+
+到这里，你的 Agent 已经同时拥有了可热插拔的插件微内核（阶段 1）和不可篡改、支持崩溃恢复与时光倒流的事件溯源账本（阶段 2）。但当它真正连上多家大模型厂商时，原始响应格式差异、半途断流、429 限流与配额熔断很快就会成为新的拦路虎。下一站进入 **[阶段 3.1 统一多厂商协议：封闭联合 `StreamChunk` 与交错流式分块设计](/stages/stage-03/01-stream-chunk-protocol)**，一起打造一套提供方无关的流式 LLM 网关。
+
+---
+
+## 8. 完整项目源码清单
+
+以下自动同步块包含 `stages/stage-02-session-log/capstone/` 下全部实现与测试源码：
 
 <!-- BEGIN FULL-SOURCE:stage2-capstone-all -->
 

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" width="920" height="350" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrT" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#0f6e66"/>
+    </marker>
+    <marker id="arrO" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <rect width="920" height="350" rx="12" fill="#faf8f4" stroke="#ded8cc" stroke-width="1.5"/>
+  <text x="460" y="34" text-anchor="middle" fill="#1f2328" font-size="18" font-weight="700">本书最常用的两个 TS 进阶武器：可辨识联合 与 声明合并</text>
+
+  <!-- Left: Discriminated Union -->
+  <rect x="28" y="58" width="420" height="264" rx="10" fill="#ffffff" stroke="#0f6e66" stroke-width="1.5"/>
+  <text x="238" y="84" text-anchor="middle" fill="#0f6e66" font-size="14" font-weight="700">① 可辨识联合 (Discriminated Union)</text>
+  <text x="238" y="105" text-anchor="middle" fill="#6b7280" font-size="11.5">每个变体都有一个固定的字面量 tag 字段（例如 type）</text>
+
+  <rect x="48" y="120" width="380" height="34" rx="6" fill="#f0f7f6" stroke="#0f6e66"/>
+  <text x="238" y="141" text-anchor="middle" fill="#1f2328" font-size="12" font-family="monospace">if (chunk.type === 'text-delta')</text>
+
+  <path d="M140,156 L140,180" stroke="#0f6e66" stroke-width="1.5" marker-end="url(#arrT)"/>
+  <path d="M336,156 L336,180" stroke="#0f6e66" stroke-width="1.5" marker-end="url(#arrT)"/>
+
+  <rect x="48" y="186" width="182" height="72" rx="6" fill="#ffffff" stroke="#0f6e66"/>
+  <text x="139" y="209" text-anchor="middle" fill="#0f6e66" font-size="11.5" font-weight="700">true 分支：自动收窄</text>
+  <text x="139" y="230" text-anchor="middle" fill="#1f2328" font-size="11" font-family="monospace">chunk.text ✓</text>
+  <text x="139" y="248" text-anchor="middle" fill="#6b7280" font-size="10.5">一定是 TextDeltaChunk</text>
+
+  <rect x="246" y="186" width="182" height="72" rx="6" fill="#fef6ec" stroke="#b45309"/>
+  <text x="337" y="209" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="700">else 分支：排除前者</text>
+  <text x="337" y="230" text-anchor="middle" fill="#1f2328" font-size="11" font-family="monospace">reasoning | tool-call ...</text>
+  <text x="337" y="248" text-anchor="middle" fill="#6b7280" font-size="10.5">漏处理新分支时 tsc 会报错</text>
+
+  <text x="238" y="294" text-anchor="middle" fill="#4b5563" font-size="11.5">常见于：StreamChunk · Message · ConversationNode · PreExecuteDecision</text>
+
+  <!-- Right: Declaration Merging -->
+  <rect x="472" y="58" width="420" height="264" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="682" y="84" text-anchor="middle" fill="#b45309" font-size="14" font-weight="700">② 模块声明合并 (declare module)</text>
+  <text x="682" y="105" text-anchor="middle" fill="#6b7280" font-size="11.5">不改核心文件源码，也能给接口追加严格类型</text>
+
+  <rect x="492" y="122" width="176" height="82" rx="6" fill="#f3efe6" stroke="#9ca3af"/>
+  <text x="580" y="143" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="700">阶段 2 核心（不动）</text>
+  <text x="504" y="164" fill="#1f2328" font-size="10.5" font-family="monospace">interface SessionEventMap {</text>
+  <text x="504" y="180" fill="#1f2328" font-size="10.5" font-family="monospace">  'user/message': ...</text>
+  <text x="504" y="196" fill="#1f2328" font-size="10.5" font-family="monospace">}</text>
+
+  <text x="682" y="168" text-anchor="middle" fill="#b45309" font-size="20" font-weight="700">+</text>
+
+  <rect x="696" y="122" width="176" height="82" rx="6" fill="#fef6ec" stroke="#b45309"/>
+  <text x="784" y="143" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="700">阶段 7 插件扩展</text>
+  <text x="706" y="164" fill="#1f2328" font-size="10.5" font-family="monospace">declare module './s.ts' {</text>
+  <text x="706" y="180" fill="#1f2328" font-size="10.5" font-family="monospace">  'goal/change': ...</text>
+  <text x="706" y="196" fill="#1f2328" font-size="10.5" font-family="monospace">}</text>
+
+  <path d="M682,210 L682,232" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrO)"/>
+
+  <rect x="492" y="238" width="380" height="44" rx="6" fill="#f0f7f6" stroke="#0f6e66"/>
+  <text x="682" y="264" text-anchor="middle" fill="#0f6e66" font-size="11.5" font-weight="600">合并后：session.append('goal/change', meta) 获得完整类型提示</text>
+
+  <text x="682" y="303" text-anchor="middle" fill="#4b5563" font-size="11.5">注意：declare module 只改类型，不会生成任何运行时代码</text>
+</svg>

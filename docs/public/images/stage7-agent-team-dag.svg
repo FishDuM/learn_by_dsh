@@ -1,84 +1,84 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" width="980" height="400" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#1e293b"/>
+      <stop offset="0%" stop-color="#faf8f4"/>
+      <stop offset="100%" stop-color="#ffffff"/>
     </linearGradient>
     <marker id="arrP" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-      <path d="M0,0 L8,4 L0,8 Z" fill="#a78bfa"/>
+      <path d="M0,0 L8,4 L0,8 Z" fill="#b45309"/>
     </marker>
     <marker id="arrG" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-      <path d="M0,0 L8,4 L0,8 Z" fill="#34d399"/>
+      <path d="M0,0 L8,4 L0,8 Z" fill="#0f6e66"/>
     </marker>
   </defs>
   <rect width="980" height="400" rx="16" fill="url(#bg)"/>
-  <text x="490" y="38" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700">阶段 7：Subagent 最小权限树 与 Agent Teams 共享 DAG 任务板</text>
+  <text x="490" y="38" text-anchor="middle" fill="#1f2328" font-size="20" font-weight="700">阶段 7：Subagent 最小权限树 与 Agent Teams 共享 DAG 任务板</text>
 
   <!-- Left: Subagent Tree -->
-  <rect x="28" y="64" width="388" height="308" rx="12" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
-  <text x="222" y="92" text-anchor="middle" fill="#c4b5fd" font-size="15" font-weight="700">ctx.subagents：命名树 + 最小权限隔离</text>
+  <rect x="28" y="64" width="388" height="308" rx="12" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="222" y="92" text-anchor="middle" fill="#b45309" font-size="15" font-weight="700">ctx.subagents：命名树 + 最小权限隔离</text>
 
-  <rect x="142" y="114" width="160" height="48" rx="8" fill="#312e81" stroke="#818cf8"/>
-  <text x="222" y="136" text-anchor="middle" fill="#e0e7ff" font-size="13" font-weight="700">lead (depth=0)</text>
-  <text x="222" y="153" text-anchor="middle" fill="#c7d2fe" font-size="10">全工具 + 派发与汇总</text>
+  <rect x="142" y="114" width="160" height="48" rx="8" fill="#f0f7f6" stroke="#0f6e66"/>
+  <text x="222" y="136" text-anchor="middle" fill="#0f6e66" font-size="13" font-weight="700">lead (depth=0)</text>
+  <text x="222" y="153" text-anchor="middle" fill="#4b5563" font-size="10">全工具 + 派发与汇总</text>
 
-  <path d="M180,162 L112,202" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrP)"/>
-  <path d="M222,162 L222,202" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrP)"/>
-  <path d="M264,162 L332,202" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrP)"/>
+  <path d="M180,162 L112,202" stroke="#b45309" stroke-width="2" marker-end="url(#arrP)"/>
+  <path d="M222,162 L222,202" stroke="#b45309" stroke-width="2" marker-end="url(#arrP)"/>
+  <path d="M264,162 L332,202" stroke="#b45309" stroke-width="2" marker-end="url(#arrP)"/>
 
-  <rect x="44" y="208" width="108" height="72" rx="8" fill="#0f172a" stroke="#38bdf8"/>
-  <text x="98" y="232" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700">lead/researcher</text>
-  <text x="98" y="250" text-anchor="middle" fill="#94a3b8" font-size="10">depth=1 · 只读</text>
-  <text x="98" y="266" text-anchor="middle" fill="#7dd3fc" font-size="9">allow: list, read</text>
+  <rect x="44" y="208" width="108" height="72" rx="8" fill="#faf8f4" stroke="#0f6e66"/>
+  <text x="98" y="232" text-anchor="middle" fill="#0f6e66" font-size="11" font-weight="700">lead/researcher</text>
+  <text x="98" y="250" text-anchor="middle" fill="#6b7280" font-size="10">depth=1 · 只读</text>
+  <text x="98" y="266" text-anchor="middle" fill="#0f6e66" font-size="9">allow: list, read</text>
 
-  <rect x="168" y="208" width="108" height="72" rx="8" fill="#0f172a" stroke="#34d399"/>
-  <text x="222" y="232" text-anchor="middle" fill="#34d399" font-size="11" font-weight="700">lead/coder</text>
-  <text x="222" y="250" text-anchor="middle" fill="#94a3b8" font-size="10">depth=1 · 读写</text>
-  <text x="222" y="266" text-anchor="middle" fill="#6ee7b7" font-size="9">allow: list,read,edit</text>
+  <rect x="168" y="208" width="108" height="72" rx="8" fill="#faf8f4" stroke="#0f6e66"/>
+  <text x="222" y="232" text-anchor="middle" fill="#0f6e66" font-size="11" font-weight="700">lead/coder</text>
+  <text x="222" y="250" text-anchor="middle" fill="#6b7280" font-size="10">depth=1 · 读写</text>
+  <text x="222" y="266" text-anchor="middle" fill="#0f6e66" font-size="9">allow: list,read,edit</text>
 
-  <rect x="292" y="208" width="108" height="72" rx="8" fill="#0f172a" stroke="#fbbf24"/>
-  <text x="346" y="232" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">lead/reviewer</text>
-  <text x="346" y="250" text-anchor="middle" fill="#94a3b8" font-size="10">depth=1 · 只读</text>
-  <text x="346" y="266" text-anchor="middle" fill="#fde68a" font-size="9">allow: read, grep</text>
+  <rect x="292" y="208" width="108" height="72" rx="8" fill="#faf8f4" stroke="#b45309"/>
+  <text x="346" y="232" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700">lead/reviewer</text>
+  <text x="346" y="250" text-anchor="middle" fill="#6b7280" font-size="10">depth=1 · 只读</text>
+  <text x="346" y="266" text-anchor="middle" fill="#b45309" font-size="9">allow: read, grep</text>
 
-  <rect x="44" y="300" width="356" height="52" rx="8" fill="#0f172a" stroke="#475569"/>
-  <text x="222" y="322" text-anchor="middle" fill="#e2e8f0" font-size="11">maxDepth 拦截无限套娃 · ToolRestriction 作用域裁剪</text>
-  <text x="222" y="340" text-anchor="middle" fill="#94a3b8" font-size="11">父销毁时先子后父级联清理 · messageAgent() 显式点对点消息</text>
+  <rect x="44" y="300" width="356" height="52" rx="8" fill="#faf8f4" stroke="#c8c0b0"/>
+  <text x="222" y="322" text-anchor="middle" fill="#1f2328" font-size="11">maxDepth 拦截无限套娃 · ToolRestriction 作用域裁剪</text>
+  <text x="222" y="340" text-anchor="middle" fill="#6b7280" font-size="11">父销毁时先子后父级联清理 · messageAgent() 显式点对点消息</text>
 
   <!-- Right: DAG Task Board -->
-  <rect x="442" y="64" width="510" height="308" rx="12" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
-  <text x="697" y="92" text-anchor="middle" fill="#34d399" font-size="15" font-weight="700">ctx.agentTeam：共享无环 DAG 任务板（TeamProjection）</text>
+  <rect x="442" y="64" width="510" height="308" rx="12" fill="#ffffff" stroke="#0f6e66" stroke-width="1.5"/>
+  <text x="697" y="92" text-anchor="middle" fill="#0f6e66" font-size="15" font-weight="700">ctx.agentTeam：共享无环 DAG 任务板（TeamProjection）</text>
 
   <!-- Task 1 -->
-  <rect x="466" y="128" width="132" height="86" rx="8" fill="#064e3b" stroke="#34d399"/>
-  <text x="532" y="150" text-anchor="middle" fill="#d1fae5" font-size="12" font-weight="700">task-1 · completed</text>
-  <text x="532" y="170" text-anchor="middle" fill="#a7f3d0" font-size="11">定位 math.ts Bug</text>
-  <text x="532" y="188" text-anchor="middle" fill="#6ee7b7" font-size="10">owner: researcher</text>
-  <text x="532" y="204" text-anchor="middle" fill="#94a3b8" font-size="9">blockedBy: []</text>
+  <rect x="466" y="128" width="132" height="86" rx="8" fill="#e6f2f1" stroke="#0f6e66"/>
+  <text x="532" y="150" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">task-1 · completed</text>
+  <text x="532" y="170" text-anchor="middle" fill="#0b554f" font-size="11">定位 math.ts Bug</text>
+  <text x="532" y="188" text-anchor="middle" fill="#0f6e66" font-size="10">owner: researcher</text>
+  <text x="532" y="204" text-anchor="middle" fill="#6b7280" font-size="9">blockedBy: []</text>
 
-  <path d="M602,171 L630,171" stroke="#34d399" stroke-width="2" marker-end="url(#arrG)"/>
+  <path d="M602,171 L630,171" stroke="#0f6e66" stroke-width="2" marker-end="url(#arrG)"/>
 
   <!-- Task 2 -->
-  <rect x="634" y="128" width="136" height="86" rx="8" fill="#0c4a6e" stroke="#38bdf8"/>
-  <text x="702" y="150" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">task-2 · in_progress</text>
-  <text x="702" y="170" text-anchor="middle" fill="#bae6fd" font-size="11">修复 add() 函数</text>
-  <text x="702" y="188" text-anchor="middle" fill="#7dd3fc" font-size="10">owner: coder · rev=3</text>
-  <text x="702" y="204" text-anchor="middle" fill="#fde68a" font-size="9">scopes: [src/math.ts]</text>
+  <rect x="634" y="128" width="136" height="86" rx="8" fill="#e6f2f1" stroke="#0f6e66"/>
+  <text x="702" y="150" text-anchor="middle" fill="#0f6e66" font-size="12" font-weight="700">task-2 · in_progress</text>
+  <text x="702" y="170" text-anchor="middle" fill="#334155" font-size="11">修复 add() 函数</text>
+  <text x="702" y="188" text-anchor="middle" fill="#0f6e66" font-size="10">owner: coder · rev=3</text>
+  <text x="702" y="204" text-anchor="middle" fill="#b45309" font-size="9">scopes: [src/math.ts]</text>
 
-  <path d="M774,171 L800,171" stroke="#34d399" stroke-width="2" marker-end="url(#arrG)"/>
+  <path d="M774,171 L800,171" stroke="#0f6e66" stroke-width="2" marker-end="url(#arrG)"/>
 
   <!-- Task 3 -->
-  <rect x="804" y="128" width="128" height="86" rx="8" fill="#451a03" stroke="#fbbf24"/>
-  <text x="868" y="150" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="700">task-3 · pending</text>
-  <text x="868" y="170" text-anchor="middle" fill="#fde68a" font-size="11">独立代码审查</text>
-  <text x="868" y="188" text-anchor="middle" fill="#fcd34d" font-size="10">ready: false</text>
-  <text x="868" y="204" text-anchor="middle" fill="#94a3b8" font-size="9">blockedBy: [task-2]</text>
+  <rect x="804" y="128" width="128" height="86" rx="8" fill="#fef3e2" stroke="#b45309"/>
+  <text x="868" y="150" text-anchor="middle" fill="#92400e" font-size="12" font-weight="700">task-3 · pending</text>
+  <text x="868" y="170" text-anchor="middle" fill="#b45309" font-size="11">独立代码审查</text>
+  <text x="868" y="188" text-anchor="middle" fill="#b45309" font-size="10">ready: false</text>
+  <text x="868" y="204" text-anchor="middle" fill="#6b7280" font-size="9">blockedBy: [task-2]</text>
 
   <!-- Invariants footer -->
-  <rect x="466" y="238" width="466" height="114" rx="8" fill="#0f172a" stroke="#475569"/>
-  <text x="484" y="264" fill="#34d399" font-size="12" font-weight="700">✅ 无环依赖校验（DFS Cycle Detection）：</text>
-  <text x="500" y="284" fill="#cbd5e1" font-size="11">添加 blockedBy 边前做可达性检查，任何成环依赖立刻拒绝！</text>
-  <text x="484" y="308" fill="#fbbf24" font-size="12" font-weight="700">⚠️ 提示性写入范围（Advisory writeScopes）：</text>
-  <text x="500" y="328" fill="#cbd5e1" font-size="11">非硬锁！发现两个并行任务前缀重叠时生成 writeScopeWarnings 提示！</text>
-  <text x="500" y="344" fill="#94a3b8" font-size="10">每次变更递增 revision（CAS 乐观锁），删除保留 deleted 墓碑记录</text>
+  <rect x="466" y="238" width="466" height="114" rx="8" fill="#faf8f4" stroke="#c8c0b0"/>
+  <text x="484" y="264" fill="#0f6e66" font-size="12" font-weight="700">✅ 无环依赖校验（DFS Cycle Detection）：</text>
+  <text x="500" y="284" fill="#4b5563" font-size="11">添加 blockedBy 边前做可达性检查，任何成环依赖立刻拒绝！</text>
+  <text x="484" y="308" fill="#b45309" font-size="12" font-weight="700">⚠️ 提示性写入范围（Advisory writeScopes）：</text>
+  <text x="500" y="328" fill="#4b5563" font-size="11">非硬锁！发现两个并行任务前缀重叠时生成 writeScopeWarnings 提示！</text>
+  <text x="500" y="344" fill="#6b7280" font-size="10">每次变更递增 revision（CAS 乐观锁），删除保留 deleted 墓碑记录</text>
 </svg>

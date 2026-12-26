@@ -1,16 +1,17 @@
 # 3.3 高可用弹性工程：Waterfall 退避重试、三态熔断器与多路由 Failover
 
-> **本讲目标**：真实大模型 API 远没有本地 Demo 那么乖——高峰期 429 限流、上游机房抖动 503、跨国网络丢包天天都在发生。这一讲我们将彻底发挥 `llm/stream` waterfall 的威力，在不改 `LlmRuntime` 一行核心代码的前提下，亲手叠加 **自动退避重试中间件** 和 **三态熔断器（`CLOSED / OPEN / HALF_OPEN`）+ 主备路由自动 Failover 插件**！
+> **本讲目标**：线上大模型 API 经常出现 429 限流、503 抖动和跨国链路丢包。这一讲利用 `llm/stream` waterfall 的洋葱结构，在不改 `LlmRuntime` 一行核心代码的前提下，叠加自动退避重试中间件、三态熔断器（`CLOSED / OPEN / HALF_OPEN`）和主备路由自动 Failover 插件。
 >
 > **配套实验**：`pnpm stage3:ex2` & `pnpm stage3:ex4`
 
 ---
 
-## 1. 为什么“光靠重试”会在上游故障时把系统拖死？
+## 1. 先算一笔重试风暴的账
 
-假设你的主模型提供方 `primary` 突然机房宕机，每次请求都要卡满 10 秒才返回 HTTP 503：
-- **没有熔断器、只开重试（`maxRetries: 3`）**：每个用户请求都会死磕 `primary` 3 次，每次等 10 秒 → 用户白白干等 **30 秒** 后还是报错，同时你的重试流量还把刚刚半死不活的上游彻底打爆（**重试风暴 / Retry Storm**）！
-- **有熔断器 + 自动 Failover**：前 2 次失败后，熔断器立刻跳闸进入 **`OPEN`** 状态！接下来冷却期（如 10 秒）内的所有新请求**连 1 毫秒都不会浪费在故障主路由上，直接秒切到健康的备用路由 `backup`**！等冷却时间一到，再放行 1 笔探活请求（**`HALF_OPEN`**），确认主路由康复就自动无缝切回 **`CLOSED`**！
+假设主路由 `primary` 某个机房出现故障，每次请求都会挂满 10 秒再返回 HTTP 503：
+
+- **只开重试（`maxRetries: 3`）、没有熔断器**：每个用户请求都会死磕 `primary` 三次，每次等 10 秒。用户干等 30 秒后拿到的仍然是报错，与此同时，成倍放大的重试流量还会把刚要恢复的上游再次打垮——这就是典型的重试风暴（Retry Storm）。
+- **加上三态熔断器与自动 Failover**：连续失败达到阈值（例如 2 次）后，熔断器跳闸进入 `OPEN`。接下来冷却期（例如 10 秒）内的所有新请求连 1 毫秒都不会浪费在故障主路由上，直接切到健康的备用路由 `backup`；等冷却期结束，再放行探活请求（`HALF_OPEN`），确认主路由恢复就复位回 `CLOSED`。
 
 ![阶段 3：Mini LLM Gateway —— 熔断器、Failover 故障转移与实时观测台](/images/stage3-gateway-failover.svg)
 
@@ -18,24 +19,22 @@
 
 ## 2. 第一道防线：Waterfall 自动退避重试（`createLlmRetryPlugin`）
 
-在 `stages/stage-03-llm-streaming/capstone/llm-runtime.ts` 中，重试中间件有一个**极其关键的安全约束**：
+在 `stages/stage-03-llm-streaming/capstone/llm-runtime.ts` 中，重试中间件守着一条硬边界：
 
-> **只允许在 `emittedAnyVisible === false`（尚未向上游吐出任何可见 `delta`）且 `failure.retryable === true` 时触发原地重试！**
+> **只在 `emittedAnyVisible === false`（尚未向上游吐出任何可见 delta）且 `failure.retryable === true` 时才允许原地重试。**
 
-为什么？
-想象一下：模型已经向用户流式打印了 `"根据分析，我建议选择方"`，此时网络突然断了。如果你无脑重新发起第 2 次请求并把新流直接拼在后面，用户屏幕上就会出现灾难性的重影错乱：
-`"根据分析，我建议选择方你好！关于你的问题，我认为..."`！
+原因很直接。如果模型已经往终端流式吐出了“根据分析，我建议选择方”，此时网络突然断开，你直接重发第二次请求并把新流拼在后面，用户屏幕上就会出现两段拼错位的话：“根据分析，我建议选择方你好！关于你的问题，我认为……”。
 
-因此我们在生成器里先用一个轻量 `buffered` 缓冲状态与标志位 `emittedAnyVisible` 守住边界：一旦看到可重试错误且还没吐过可见内容，直接丢弃本次尝试、退避等待、再次调用 `next(request, signal)` 即可！
+因此我们在生成器里先通过 `emittedAnyVisible` 守住首帧边界：在尚未吐出可见内容之前收到可重试错误，就直接丢弃这次失败尝试、退避等待，再调用 `next(request, signal)`；一旦可见内容已经开始输出，就停止原地重试，把终态如实交给上层处理。
 
 > [!TIP]
-> **进阶思考**：对于真实的长文本流，如果不想等整段回复全部生成完才开始向终端吐字，可以把策略优化为 **“只在收到第 1 个可见 delta 之前缓冲，一旦拿到第 1 个可见 delta 就立刻放行并关掉原地重试开关！”** 这样既享有零 TTFT 损耗的真流式体验，又能在最常见的“首包 429/503”场景下做到完美无感重试！
+> **工程权衡**：全量缓冲虽然简单，但会牺牲首字延迟（TTFT）。在真实长文本服务里，更合适的做法是只在收到第一个可见 delta 之前缓冲，拿到首个可见 delta 就立即放行并关掉原地重试开关。这样既能无感消化最常见的首包 429/503，又不拖慢正常请求的 TTFT。
 
 ---
 
 ## 3. 第二道防线：三态熔断器 `ProviderCircuitBreaker`
 
-打开 `stages/stage-03-llm-streaming/capstone/circuit-breaker.ts`，看清三态状态机的精确流转规则：
+打开 `stages/stage-03-llm-streaming/capstone/circuit-breaker.ts`，状态机的转换关系如下：
 
 ```text
          连续失败 >= failureThreshold
@@ -50,7 +49,7 @@
          探活失败 -> 立即重新 OPEN ──────┘
 ```
 
-### 逐行检查 `canAttempt()`、`recordSuccess()`、`recordFailure()`
+### 逐行检查三个核心方法
 
 ```ts
 // 判断当前时刻是否允许尝试请求该路由（支持显式注入 now 时间戳便于确定性单测）
@@ -87,19 +86,19 @@ recordFailure(reason: string, now = Date.now()): void {
 }
 ```
 
-请留意一个**方便做单元测试的好习惯**：`canAttempt(now = Date.now())`、`recordFailure(reason, now = Date.now())` 和 `snapshot(now = Date.now())` 都支持显式注入时间戳 `now`！
-这意味着在 Vitest 单元测试里，我们可以直接传 `100`、`110`、`120`、`130`、`200` 在 **1 毫秒内** 精确验证完整个 `CLOSED → OPEN → HALF_OPEN → CLOSED` 生命周期，绝不用写脆弱的 `sleep(10000)`！
+这里有一个写测试很省心的细节：`canAttempt(now = Date.now())`、`recordFailure(reason, now = Date.now())` 和 `snapshot(now = Date.now())` 都允许显式注入时间戳 `now`。在 Vitest 里可以直接传 `100`、`110`、`120`、`130`、`200`，在 1 毫秒内确定性地验证完 `CLOSED → OPEN → HALF_OPEN → CLOSED`，不需要写容易抖动的 `sleep(10000)`。
 
 ---
 
-## 4. 关键协作：重试中间件和熔断器中间件的“内外顺序”怎么排？
+## 4. 中间件内外顺序为什么不能反
 
-在阶段 3 的 `gateway-server.ts` 中，我们依次挂载了：
+在阶段 3 的 `gateway-server.ts` 中，挂载顺序如下：
+
 1. `createLlmRetryPlugin`（内层：贴近单个适配器）
 2. `createFailoverCircuitBreakerPlugin`（外层：包裹主备路由切换）
-3. `createQuotaMeterPlugin`（最外层 `{ prepend: true }`：控制总预算与观测全局 TTFT）
+3. `createQuotaMeterPlugin`（最外层 `{ prepend: true }`：控制总预算并观测全局 TTFT）
 
-于是真实请求流变成这样一条极其漂亮的洋葱管道：
+请求经过的洋葱链路是：
 
 ```text
 请求进入 -> QuotaMeter (查预算/起表计时)
@@ -108,20 +107,21 @@ recordFailure(reason: string, now = Date.now()): void {
          -> 真实适配器 (Mock / DeepSeek SSE)
 ```
 
-为什么这样排最合理？
-- **如果 `Retry` 在 `Failover` 外面**：每切一次备路由，外层又会把已经熔断的逻辑重走一遍；
-- **如果 `QuotaMeter` 在最里面**：用户只发了 1 次请求，内部重试了 2 次、切了 1 次备路由，观测台就会误报成 3 次失败请求，甚至把已经拦截掉的 `BUDGET_EXCEEDED` 计错！
+把顺序倒过来会产生明显 Bug：
+
+- 如果 `Retry` 套在 `Failover` 外面，备路由切换逻辑会被外层重试反复包裹，很容易出现重复探测甚至把已经熔断的路由再次拖进来。
+- 如果 `QuotaMeter` 放在最里面，用户明明只发了 1 次请求，内部重试了 2 次、切了 1 次备路由，观测台就会统计成 3 次失败请求，而且超预算拦截也不再能拦在所有下游动作之前。
 
 ---
 
-## 5. 反面踩坑对比：切备路由时的 `routedReq` 不可变拷贝
+## 5. 反面踩坑：切换备路由时的 `routedReq` 不可变拷贝
 
 ```ts
-// ❌ 糟糕做法：直接原地修改传入的 request.config.provider
+// 反例：原地修改传入的 request.config.provider
 request.config.provider = candidateProvider
-// 后果：破坏了调用方传进来的只读对象！日志里再也查不出用户原本请求的是哪个主路由！
+// 后果：破坏了调用方的只读对象，事后日志再也查不出用户最初请求的是哪条主路由
 
-// ✅ 正确做法（见 circuit-breaker.ts）：仅在切换至备用路由时浅拷贝创建新的 routedReq
+// 正例（见 circuit-breaker.ts）：仅在切到备用路由时浅拷贝出新的 routedReq
 const routedReq: LlmRequest =
   candidateProvider === request.config.provider
     ? request
@@ -130,28 +130,29 @@ const routedReq: LlmRequest =
 
 ---
 
-## 6. 对照 `deepseek-harness` 官方源码
+## 6. 两类重试的分工与策略解耦
 
-打开 `reference/deepseek-harness/packages/llm/llm-retry/` 与 `packages/llm/llm/README.zh.md`：
-- 官方将重试策略严格独立为插件包 **`dsh-llm-retry`**（`ctx.llm` 同样完全不知道什么是重试！）；
-- 同时 `packages/llm/llm/src/retry-policy.ts` 将“错误分类 + 退避曲线（含随机抖动 Jitter 防惊群效应）”抽成纯函数，并尊重服务端返回的 `Retry-After` 响应头；
-- 官方还特别注意区分“请求未成功发出前的传输重试”与“拿到 `context-overflow` 后交给压缩插件在开放步骤内执行的恢复重试”（后者走 `agent/request-finish` 而不是 `llm/stream`！）。
+随着系统演进，重试逻辑可以进一步从核心运行时中解耦出来：
+
+- 重试策略本身作为独立插件挂载在 `llm/stream` waterfall 上，`ctx.llm` 运行时本身始终不关心具体重试策略。
+- 错误分类和退避曲线（含随机抖动 Jitter）抽成纯函数，并尊重服务端返回的 `Retry-After` 响应头。
+- 最重要的是严格区分两类重试：“请求成功发出前的传输重试”放在 `llm/stream` 中间件里处理；而“拿到 `context-overflow` 后需要压缩上下文再重发”的恢复重试则交给压缩插件在开放步骤内走 `agent/request-finish` 处理（见 [阶段 5.4](/stages/stage-05/04-cancellation-and-turn-stopping) 与后续上下文压缩章节）。两类重试的触发条件和状态作用域不同，混在一起会导致死循环。
 
 ---
 
 ## 7. 动手实验与思考题
 
-依次运行本讲的两份实验脚本，亲眼见证重试恢复与熔断器三态切换：
+运行本讲的两份实验脚本，观察退避重试恢复和熔断器三态切换：
 
 ```bash
 pnpm stage3:ex2   # 模拟两次 429 限流 -> 第 3 次自动成功
-pnpm stage3:ex4   # 模拟主节点故障 -> 熔断 OPEN 秒切备路由 -> 冷却探活恢复 CLOSED！
+pnpm stage3:ex4   # 模拟主节点故障 -> 熔断 OPEN 秒切备路由 -> 冷却探活恢复 CLOSED
 ```
 
 **思考题：**
-1. 如果 100 个并发请求在 `OPEN` 冷却期刚结束的那一毫秒同时到达 `HALF_OPEN`，我们目前的 `canAttempt()` 会放行 1 个还是 100 个？如果要做到严格“只放行 1 笔探活请求（单飞探活）”，需要加一个什么布尔状态字段？
-2. 为什么退避重试延迟通常要加上随机抖动（Exponential Backoff + Full Jitter），而不是固定写死 `delay = 1000ms * attempt`？
-3. 当 `emittedVisible === true` 后主路由突然断流，为什么我们选择**停止切换备路由**并把错误透传出去？
+1. 如果 100 个并发请求在 `OPEN` 冷却期刚结束的那一毫秒同时到达 `HALF_OPEN`，目前的 `canAttempt()` 会放行 1 个还是 100 个？如果要实现“单飞探活（只放行 1 笔）”，需要加什么状态字段？
+2. 为什么退避延迟通常要叠加随机抖动（Exponential Backoff + Full Jitter），而不是固定写 `delay = 1000ms * attempt`？
+3. 当 `emittedVisible === true` 后主路由突然断流，为什么应该停止切换备路由并把错误透传出去？
 
 ---
 
@@ -605,6 +606,6 @@ export function createFailoverCircuitBreakerPlugin(options: CircuitBreakerOption
 
 ## 8. 2026 前沿拓展实验室
 
-1. **多级模型降级（Semantic / Cost Failover）**：在 2026 年的网关架构中，Failover 不只是“DeepSeek 官方 API → 第三方托管 DeepSeek”，还支持**智能降级链**——例如 `deepseek-reasoner` 超时或限流时自动降级到响应更快的 `deepseek-chat`（或本机 Ollama 模型），在高峰期保住核心产品可用率！
-2. **动手挑战**：给 `ProviderCircuitBreaker` 增加一个 `halfOpenProbeInFlight: boolean` 字段，实现严格的“半开单飞探活”，并补一条并发探活测试验证不会同时放行多笔请求！
-3. **下一讲预告**：**[3.4 适配器 Seam 与预算护栏：离线 Mock、DeepSeek SSE 与实时计量插件](/stages/stage-03/04-multi-provider-adapter-and-quota)**！
+1. **多级模型降级（Semantic / Cost Failover）**：Failover 不只是“DeepSeek 官方 API → 第三方托管 DeepSeek”，还可以配置降级链——例如 `deepseek-reasoner` 超时或限流时自动切到响应更快的 `deepseek-chat`（或本地 Ollama 模型），高峰期优先保住可用率。
+2. **动手挑战**：给 `ProviderCircuitBreaker` 增加一个 `halfOpenProbeInFlight: boolean` 字段，实现严格的“半开单飞探活”，并补一条并发探活测试验证不会同时放行多笔请求。
+3. **下一讲预告**：[3.4 适配器 Seam 与预算护栏：离线 Mock、DeepSeek SSE 与实时计量插件](/stages/stage-03/04-multi-provider-adapter-and-quota)。

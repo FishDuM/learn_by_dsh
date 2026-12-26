@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arr-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#0f6e66"/>
+    </marker>
+    <marker id="arr-ochre" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-crimson" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arr-slate" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Warm paper canvas -->
+  <rect x="1" y="1" width="978" height="418" rx="12" fill="#faf8f4" stroke="#ded8cc" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="490" y="34" text-anchor="middle" fill="#1f2328" font-size="18" font-weight="700">阶段 7：Compaction 安全切点重试门控 与 Goal 状态/激活分离 CAS</text>
+  <text x="490" y="54" text-anchor="middle" fill="#6b7280" font-size="11.5">左侧：事务化压缩与代次推进重试门控 · 右侧：持久化 GoalPhase vs 进程内 GoalActivation 与 TeamProjection 降级</text>
+
+  <!-- LEFT PANEL: Compaction -->
+  <rect x="24" y="70" width="460" height="328" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.5"/>
+  <text x="44" y="96" fill="#0f6e66" font-size="14" font-weight="700">A. Compaction 安全切点与重试门控</text>
+
+  <!-- Step 1: toolPairingBalancedBefore -->
+  <rect x="44" y="110" width="420" height="72" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.3"/>
+  <text x="58" y="130" fill="#0f6e66" font-size="12" font-weight="700">1. toolPairingBalancedBefore(cutIdx) 切点搜索</text>
+  <!-- Mini message pills -->
+  <rect x="58" y="142" width="52" height="24" rx="4" fill="#ffffff" stroke="#d6cfc2"/>
+  <text x="84" y="158" text-anchor="middle" fill="#4b5563" font-size="9.5">user</text>
+  <rect x="116" y="142" width="66" height="24" rx="4" fill="#fef2f2" stroke="#b91c1c"/>
+  <text x="149" y="158" text-anchor="middle" fill="#b91c1c" font-size="9.5">tool_call</text>
+  <line x1="186" y1="138" x2="186" y2="172" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="186" y="179" text-anchor="middle" fill="#b91c1c" font-size="8">✗ 拆散</text>
+  <rect x="190" y="142" width="76" height="24" rx="4" fill="#fef2f2" stroke="#b91c1c"/>
+  <text x="228" y="158" text-anchor="middle" fill="#b91c1c" font-size="9.5">tool_result</text>
+  <line x1="276" y1="138" x2="276" y2="172" stroke="#0f6e66" stroke-width="2"/>
+  <text x="276" y="179" text-anchor="middle" fill="#0f6e66" font-size="8" font-weight="700">✓ 安全切点</text>
+  <rect x="286" y="142" width="62" height="24" rx="4" fill="#ffffff" stroke="#0f6e66"/>
+  <text x="317" y="158" text-anchor="middle" fill="#0f6e66" font-size="9.5">assistant</text>
+  <rect x="354" y="142" width="96" height="24" rx="4" fill="#ffffff" stroke="#d6cfc2"/>
+  <text x="402" y="158" text-anchor="middle" fill="#4b5563" font-size="9.5">保留最近窗口</text>
+
+  <!-- Arrow down -->
+  <line x1="254" y1="184" x2="254" y2="202" stroke="#0f6e66" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+  <!-- Step 2: Transactional compaction events -->
+  <rect x="44" y="206" width="420" height="66" rx="8" fill="#faf8f4" stroke="#475569" stroke-width="1.2"/>
+  <text x="58" y="226" fill="#1f2328" font-size="12" font-weight="700">2. 事务化日志事件（Transactional Compaction）</text>
+  <rect x="58" y="236" width="118" height="26" rx="5" fill="#f1f5f9" stroke="#475569"/>
+  <text x="117" y="253" text-anchor="middle" fill="#1f2328" font-size="10.5" font-weight="600">compaction/start</text>
+  <line x1="178" y1="249" x2="192" y2="249" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-slate)"/>
+  <rect x="195" y="236" width="124" height="26" rx="5" fill="#fef6ec" stroke="#b45309"/>
+  <text x="257" y="253" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="600">compaction/summary</text>
+  <line x1="321" y1="249" x2="335" y2="249" stroke="#0f6e66" stroke-width="1.5" marker-end="url(#arr-teal)"/>
+  <rect x="338" y="236" width="112" height="26" rx="5" fill="#f0f7f6" stroke="#0f6e66"/>
+  <text x="394" y="253" text-anchor="middle" fill="#0f6e66" font-size="10.5" font-weight="600">compaction/end</text>
+
+  <!-- Arrow down -->
+  <line x1="254" y1="274" x2="254" y2="292" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-ochre)"/>
+
+  <!-- Step 3: surfaceReplacementGeneration gate -->
+  <rect x="44" y="296" width="420" height="86" rx="8" fill="#fef6ec" stroke="#b45309" stroke-width="1.3"/>
+  <text x="58" y="317" fill="#b45309" font-size="12" font-weight="700">3. Overflow 重试门控：surfaceReplacementGeneration</text>
+  <text x="58" y="334" fill="#4b5563" font-size="10.5">仅当 pruning 或 summary 真实推进了表面替换代次时才允许重试：</text>
+
+  <rect x="58" y="344" width="188" height="28" rx="5" fill="#f0f7f6" stroke="#0f6e66"/>
+  <text x="152" y="362" text-anchor="middle" fill="#0f6e66" font-size="10.5" font-weight="700">nextGen &gt; prevGen → 重试 ✓</text>
+
+  <rect x="260" y="344" width="190" height="28" rx="5" fill="#fef2f2" stroke="#b91c1c"/>
+  <text x="355" y="362" text-anchor="middle" fill="#b91c1c" font-size="10.5" font-weight="700">nextGen == prevGen → 立即停止 ✗</text>
+
+  <!-- RIGHT PANEL: Goal CAS + Activation + TeamProjection fallback -->
+  <rect x="498" y="70" width="458" height="328" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.5"/>
+  <text x="518" y="96" fill="#b45309" font-size="14" font-weight="700">B. Goal 持久相位 vs 进程内激活 &amp; 投影降级</text>
+
+  <!-- Durable GoalPhase box -->
+  <rect x="518" y="110" width="212" height="162" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.4"/>
+  <text x="624" y="132" text-anchor="middle" fill="#0f6e66" font-size="12.5" font-weight="700">GoalPhase（持久化）</text>
+  <text x="624" y="150" text-anchor="middle" fill="#4b5563" font-size="10">写入 Session Log：goal/change</text>
+
+  <!-- Phase badges -->
+  <rect x="532" y="162" width="84" height="24" rx="4" fill="#ffffff" stroke="#0f6e66"/>
+  <text x="574" y="178" text-anchor="middle" fill="#0f6e66" font-size="10.5" font-weight="600">active</text>
+  <rect x="628" y="162" width="88" height="24" rx="4" fill="#ffffff" stroke="#b45309"/>
+  <text x="672" y="178" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="600">paused</text>
+  <rect x="532" y="192" width="84" height="24" rx="4" fill="#ffffff" stroke="#b91c1c"/>
+  <text x="574" y="208" text-anchor="middle" fill="#b91c1c" font-size="10.5" font-weight="600">blocked</text>
+  <rect x="628" y="192" width="88" height="24" rx="4" fill="#ffffff" stroke="#475569"/>
+  <text x="672" y="208" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="600">complete</text>
+
+  <!-- CAS check -->
+  <rect x="532" y="226" width="184" height="34" rx="5" fill="#ffffff" stroke="#0f6e66" stroke-width="1.2"/>
+  <text x="624" y="241" text-anchor="middle" fill="#1f2328" font-size="10" font-weight="700">revision CAS 乐观锁</text>
+  <text x="624" y="254" text-anchor="middle" fill="#6b7280" font-size="9">expectedRevision == current</text>
+
+  <!-- Process-local GoalActivation box -->
+  <rect x="742" y="110" width="194" height="162" rx="8" fill="#fef6ec" stroke="#b45309" stroke-width="1.4" stroke-dasharray="5 3"/>
+  <text x="839" y="132" text-anchor="middle" fill="#b45309" font-size="12.5" font-weight="700">GoalActivation（内存）</text>
+  <text x="839" y="150" text-anchor="middle" fill="#b45309" font-size="10">进程局部状态 · 不持久化</text>
+
+  <rect x="756" y="164" width="166" height="48" rx="6" fill="#ffffff" stroke="#d6cfc2"/>
+  <text x="839" y="184" text-anchor="middle" fill="#1f2328" font-size="10.5" font-weight="600">当前进程是否持有</text>
+  <text x="839" y="200" text-anchor="middle" fill="#4b5563" font-size="10">自动推进循环的运行权</text>
+
+  <rect x="756" y="222" width="166" height="38" rx="6" fill="#fef2f2" stroke="#b91c1c"/>
+  <text x="839" y="238" text-anchor="middle" fill="#b91c1c" font-size="10" font-weight="700">重启后自动归零</text>
+  <text x="839" y="252" text-anchor="middle" fill="#4b5563" font-size="9">避免崩溃重启静默偷跑</text>
+
+  <!-- Bottom: TeamProjection.failure graceful fallback -->
+  <rect x="518" y="290" width="418" height="92" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.3"/>
+  <text x="534" y="312" fill="#1f2328" font-size="12" font-weight="700">TeamProjection.failure 优雅降级（Graceful Fallback）</text>
+
+  <rect x="534" y="324" width="122" height="44" rx="6" fill="#ffffff" stroke="#475569"/>
+  <text x="595" y="343" text-anchor="middle" fill="#1f2328" font-size="10.5" font-weight="600">新帧投影异常</text>
+  <text x="595" y="359" text-anchor="middle" fill="#b91c1c" font-size="9.5">TeamProjection.failure</text>
+
+  <line x1="658" y1="346" x2="682" y2="346" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-ochre)"/>
+
+  <rect x="686" y="324" width="126" height="44" rx="6" fill="#f0f7f6" stroke="#0f6e66"/>
+  <text x="749" y="343" text-anchor="middle" fill="#0f6e66" font-size="10.5" font-weight="700">回退上一次有效态</text>
+  <text x="749" y="359" text-anchor="middle" fill="#4b5563" font-size="9.5">last valid state</text>
+
+  <line x1="814" y1="346" x2="834" y2="346" stroke="#0f6e66" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+  <rect x="838" y="324" width="84" height="44" rx="6" fill="#fef6ec" stroke="#b45309"/>
+  <text x="880" y="343" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="700">带错误告警</text>
+  <text x="880" y="359" text-anchor="middle" fill="#4b5563" font-size="9.5">不白屏不崩</text>
+</svg>

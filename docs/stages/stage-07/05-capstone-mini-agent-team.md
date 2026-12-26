@@ -1,6 +1,6 @@
-# 7.5 阶段 7 大作业实战：从零构建『Mini Agent Team』
+# 7.5 阶段 7 大作业实战：从零构建 `Mini Agent Team`
 
-> **项目定位**：这是你的**第八个完整独立工程项目**——一套真正能够自主续跑、安全压缩长上下文、并按 **共享无环 DAG 任务板** 调度 **只读调研员（`lead/researcher`）、编码员（`lead/coder`）与独立只读审查员（`lead/reviewer`）** 协作完成真实代码修复的 **多智能体研发小队系统 `Mini Agent Team`**！
+> **项目定位**：本阶段的完整工程项目——一套能够自主续跑、安全压缩长上下文，并按 **共享无环 DAG 任务板** 调度只读调研员（`lead/researcher`）、编码员（`lead/coder`）与独立只读审查员（`lead/reviewer`）协作完成真实代码修复的多智能体系统 `Mini Agent Team`。
 >
 > **参考实现目录**：`stages/stage-07-teams-and-goals/capstone/`
 > **一键体验**：`pnpm stage7:capstone`（Goal 续跑 + `writeScopes` 告警 + 三人 DAG 修复演示）｜ `pnpm stage7:cli`（团队交互控制台）
@@ -11,16 +11,23 @@
 
 | 模块 | 文件名 | 核心职责 | 对应章节 |
 | :--- | :--- | :--- | :---: |
-| **安全压缩层** | `compaction.ts` | `ctx.compaction`：工具配对平衡检查、`pruneOldToolResults()`、`agent/pre-step` 预防触发 + `agent/request-finish` 溢出急救原地重试 | 7.1 |
-| **长期目标层** | `goal-engine.ts` | `ctx.goals`：事件溯源 `goal/change`、`revision` CAS、`maxGoalRounds` 护栏与 `agent/turn-stopping` 自动续跑 | 7.2 |
-| **子代理管理层** | `subagent.ts` | `ctx.subagents`：父子命名树、`maxDepth` 防套娃、`ToolRestriction` 最小权限、`messageAgent()` 与先子后父清理 | 7.3 |
-| **共享 DAG 任务板** | `agent-team.ts` | `ctx.agentTeam`：`TeamTaskSnapshot`、DFS 无环依赖校验、CAS 认领/完成、`writeScopes` 提示性重叠告警与 `TeamProjection` | 7.4 |
-| **研发小队总装器** | `team-app.ts` | `createMiniAgentTeam()` 纯插件装配 Stage 1～7 全部核心插件，提供 `runTeamWorkflow()` 三人协作流水线 | 7.5 |
-| **交互式控制台** | `cli.ts` | 提供 `/run-team`、`/tasks`、`/goal <目标>`、`/compact` 命令行交互 | 7.5 |
-| **全链路演示** | `demo.ts` | 自动演示 Goal 续跑至 `blocked`、`writeScopes` 重叠告警与三人小队把 `calc.ts` 从 `a + b` 修复为 `a * b` | 7.5 |
-| **验收测试** | `team-and-goals.test.ts` | 5 组 Vitest 自动化测试完整覆盖压缩配对、溢出重试、Goal CAS、子代理深度与 DAG 团队端到端修复 | 质量门禁 |
+| 安全压缩层 | `compaction.ts` | `ctx.compaction`：工具配对平衡检查、`pruneOldToolResults()`、`agent/pre-step` 预防触发与 `agent/request-finish` 溢出急救原地重试 | 7.1 |
+| 长期目标层 | `goal-engine.ts` | `ctx.goals`：事件溯源 `goal/change`、`revision` CAS、`maxGoalRounds` 护栏与 `agent/turn-stopping` 自动续跑 | 7.2 |
+| 子代理管理层 | `subagent.ts` | `ctx.subagents`：父子命名树、`maxDepth` 防套娃、`ToolRestriction` 最小权限、`messageAgent()` 与先子后父清理 | 7.3 |
+| 共享 DAG 任务板 | `agent-team.ts` | `ctx.agentTeam`：`TeamTaskSnapshot`、DFS 无环依赖校验、CAS 认领/完成、`writeScopes` 提示性重叠告警与 `TeamProjection` | 7.4 |
+| 研发小队总装器 | `team-app.ts` | `createMiniAgentTeam()` 装配 Stage 1～7 核心插件，提供 `runTeamWorkflow()` 三人协作流水线 | 7.5 |
+| 交互式控制台 | `cli.ts` | 提供 `/run-team`、`/tasks`、`/goal <目标>`、`/compact` 命令行交互 | 7.5 |
+| 全链路演示 | `demo.ts` | 自动演示 Goal 续跑至 `blocked`、`writeScopes` 重叠告警与三人小队把 `calc.ts` 从 `a + b` 修复为 `a * b` | 7.5 |
+| 验收测试 | `team-and-goals.test.ts` | 5 组 Vitest 自动化测试覆盖压缩配对、溢出重试、Goal CAS、子代理深度与 DAG 团队端到端修复 | 质量门禁 |
 
 ![阶段 7：Subagent 最小权限树 与 Agent Teams 共享 DAG 任务板](/images/stage7-agent-team-dag.svg)
+
+![阶段 7：Compaction 安全切点重试门控 与 Goal 状态/激活分离 CAS](/images/stage7-compaction-region-and-goal-cas.svg)
+
+在将四个子系统装配进同一个工程之前，有三条关键边界约束值得再确认一遍：
+1. **压缩重试门控**：溢出恢复只有在剪枝或摘要确实推进了 `surfaceReplacementGeneration` 时才允许在当前打开的步骤内重试；若无可压缩空间，原始请求错误必须照常结束该步骤。
+2. **目标激活分离**：持久化的 `GoalPhase` 只记录目标阶段，不代表进程崩溃重启后就自动续跑；进程级 `GoalActivation` 必须留在内存中，且日志回放要严格拒绝 Round 跳号、陈旧 `revision` 与超限轮次。
+3. **团队授权与降级边界**：任务变更不会自动唤醒空闲成员，历史名册和邮箱记录不携带权限；投影遇到异常记录时应通过 `TeamProjection.failure` 报告错误并保留最后一次有效状态，避免整个看板不可用。
 
 ---
 
@@ -28,11 +35,11 @@
 
 ### Step 1：先筑牢双触发压缩引擎（`compaction.ts`）
 
-先实现 `isToolPairingBalancedAt()` 与 `pruneOldToolResults()`，确保任何切割动作都遵守工具配对不变式；再挂上 `agent/pre-step`（压力预防）与 `agent/request-finish`（`CONTEXT_OVERFLOW` 急救原地重试，记得检查 `assembled.finishReason.failure.code === 'CONTEXT_OVERFLOW'`！）。
+先实现 `isToolPairingBalancedAt()` 与 `pruneOldToolResults()`，确保任何切割动作都遵守工具配对不变式；再挂上 `agent/pre-step`（压力预防）与 `agent/request-finish`（`CONTEXT_OVERFLOW` 急救原地重试，注意失败码位于 `assembled.finishReason.failure.code`）。如果真实压缩没有改变表面视图（即 `surfaceReplacementGeneration` 未递增），不要返回重试动作，而是让原始失败透出。
 
 ### Step 2：用 `declare module` 无损扩展 `Goal` 引擎（`goal-engine.ts`）
 
-不修改阶段 2 已冻结的 `session-engine.ts` 一行代码，直接通过 TypeScript `declare module` 合并 `'goal/change'` 事件类型；在 `agent/turn-stopping` 中判断 `active` 且未超 `maxGoalRounds` 时自动 `advanceRound()` + `agent.inject(..., 'context')`，超限立刻切入 `blocked`！
+不修改阶段 2 已冻结的 `session-engine.ts`，直接通过 TypeScript `declare module` 合并 `'goal/change'` 事件类型；在 `agent/turn-stopping` 中判断 `active` 且未超 `maxGoalRounds` 时自动 `advanceRound()` 并通过 `agent.inject(..., 'context')` 写入续跑指令，超限立即切入 `blocked` 并附带结构化 `blockedReason`。
 
 ### Step 3：升级子代理管理器支持显式团队消息（`subagent.ts`）
 
@@ -40,15 +47,15 @@
 
 ### Step 4：实现无环共享 DAG 任务板（`agent-team.ts`）
 
-用 `declare module` 添加 `'team/mode'` 与 `'team/task'`，每次 `createTask()` 与 `addDependency()` 必跑 `wouldCreateCycle()` DFS 环检测；所有 `claimTask()` / `completeTask()` / `deleteTask()` 强制校验 `expectedRevision` CAS；由 `deriveTeamProjection()` 纯函数派生 `ready` 与 `writeScopeWarnings`。
+用 `declare module` 添加 `'team/mode'` 与 `'team/task'`，每次 `createTask()` 与 `addDependency()` 都执行 `wouldCreateCycle()` DFS 环检测；所有 `claimTask()` / `completeTask()` / `deleteTask()` 强制校验 `expectedRevision` CAS；由 `deriveTeamProjection()` 纯函数派生 `ready` 与 `writeScopeWarnings`。
 
 ### Step 5：编写研发小队总装器（`team-app.ts`）
 
-在 `runTeamWorkflow()` 中欣赏多智能体权限与依赖的完美协同：
-1. 创建 `task-1`（调研）→ `task-2`（修复，`blockedBy: [task-1]`，`writeScopes: ['calc.ts']`）→ `task-3`（审查，`blockedBy: [task-2]`）；
-2. `lead/researcher`（`allowedTools: ['ws_list', 'ws_read', 'ws_grep']` 只读！）认领并完成 `task-1`；
-3. `task-2` 自动解锁 `ready: true`，`lead/coder`（`allowedTools: ['ws_list', 'ws_read', 'ws_edit']`）修复 `calc.ts` 并完成 `task-2`；
-4. `task-3` 自动解锁 `ready: true`，`lead/reviewer`（`allowedTools: ['ws_read', 'ws_grep']` 独立只读！）读取磁盘文件验证 `return a * b` 并输出 `审查通过 ✅`！
+在 `runTeamWorkflow()` 中串联权限隔离与 DAG 依赖：
+1. 创建 `task-1`（调研）-> `task-2`（修复，`blockedBy: [task-1]`，`writeScopes: ['calc.ts']`）-> `task-3`（审查，`blockedBy: [task-2]`）；
+2. `lead/researcher`（`allowedTools: ['ws_list', 'ws_read', 'ws_grep']` 只读）认领并完成 `task-1`；
+3. `task-2` 解锁为 `ready: true`，`lead/coder`（`allowedTools: ['ws_list', 'ws_read', 'ws_edit']`）修复 `calc.ts` 并完成 `task-2`；
+4. `task-3` 解锁为 `ready: true`，`lead/reviewer`（`allowedTools: ['ws_read', 'ws_grep']` 独立只读）读取磁盘文件确认 `return a * b` 并输出审查结论。
 
 ### Step 6：运行验收演示、交互控制台与全部单元测试
 
@@ -71,12 +78,36 @@ pnpm stage7:cli
 
 ---
 
+### 渐进式手敲三里程碑（V1 最小核心 → V2 核心不变量 → V3 完整实现）
+
+这四个子系统正交性极强，建议按下面三个里程碑循序手敲，每过一关立刻跑测试锁定成果：
+
+| 里程碑 | 本步只做什么 | 完成判定标准 |
+| :--- | :--- | :--- |
+| **V1 最小核心** | 实现 `isToolPairingBalancedAt()` 与 `pruneOldToolResults()`（`compaction.ts`），以及基于 `goal/change` 的 `deriveGoalView()`（`goal-engine.ts`） | 能识别不安全切割点 `index=3`；创建 Goal 后能从事件日志重放出 `revision=1, phase='active'` |
+| **V2 核心不变量** | 补齐 `CONTEXT_OVERFLOW` 溢出恢复重试、`Goal` `revision` CAS 与 `maxGoalRounds` 护栏、`SubagentManager` 深度与 `ToolRestriction` 隔离，以及 `wouldCreateCycle()` DFS 环检测 | 陈旧 `revision=99` 被拒；超限自动进入 `blocked`；只读子代理看不到写工具；循环依赖报 `DAG_CYCLE_DETECTED` |
+| **V3 完整实现** | 实现 `agent-team.ts` 的 `writeScopes` 重叠告警与 `TeamProjection`，完成 `createMiniAgentTeam()`、`runTeamWorkflow()` 三人 DAG 修复流水线、`cli.ts` 与 `demo.ts` | 三人小队端到端把 `calc.ts` 从 `a + b` 修复为 `a * b`，3 个任务全部变为 `completed` |
+
+#### `starter/` 红绿测试实操命令
+
+推荐采用测试驱动方式推进——先跑一次 starter 测试看清红灯，再按里程碑补齐实现直至全绿：
+
+```bash
+# 运行阶段 7 starter 骨架测试（红 → 绿）
+pnpm test:starter stages/stage-07-teams-and-goals/starter
+
+# 完整参考实现验收测试
+pnpm test stages/stage-07-teams-and-goals
+```
+
+---
+
 ## 3. 验收自检清单
 
-- [ ] `pnpm stage7:ex1` 验证配对切割线 `index=3` 为 `false`、`index=4` 为 `true`，压缩后审计日志完整保留且 Surface 显著收缩
+- [ ] `pnpm stage7:ex1` 验证配对切割线 `index=3` 为 `false`、`index=4` 为 `true`，压缩后审计日志完整保留且 Surface 收缩
 - [ ] `pnpm stage7:ex2` 拦截陈旧 `revision=99` 冲突并在 2 轮自主续跑后进入 `blocked (max-rounds-reached)`
 - [ ] `pnpm stage7:ex3` 验证 `lead/researcher` 只能看到 1 个只读工具 `read_doc`，看不到 `drop_db`
-- [ ] `pnpm stage7:ex4` 正确输出 `writeScopeWarnings` 并拦下 `DAG_CYCLE_DETECTED` 循环依赖
+- [ ] `pnpm stage7:ex4` 输出 `writeScopeWarnings` 并拦下 `DAG_CYCLE_DETECTED` 循环依赖
 - [ ] `pnpm stage7:capstone` 完整跑通 `calc.ts` 从 `a + b` 到 `a * b` 的三人协作修复，3 个任务全部变为 `completed`
 - [ ] `pnpm test stages/stage-07-teams-and-goals` 显示 `5 passed (5)`
 
@@ -95,11 +126,9 @@ pnpm stage7:cli
 
 ## 5. 进阶拓展挑战
 
-1. **拓展 A（自动并发调度器）**：写一个 `runReadyTasks(session)` 调度循环，每轮扫描所有 `ready === true` 的任务并按 `writeScopeWarnings` 分组，无重叠的任务直接 `Promise.all` 并行执行！
-2. **拓展 B（Goal + Team 联动）**：让 Lead 把用户的长期 Goal 自动拆解成 3～5 个 DAG 任务并挂在 `agent/turn-stopping` 上，只有任务板全部 `completed` 时才允许标记 Goal 完成！
-3. **拓展 C（Git Worktree 真并行）**：为重叠写入范围的两个 `coder` 子代理各自创建独立的临时 Worktree 分支，结束后自动生成对比 Diff 交由 `reviewer` 合并审阅！
-
----
+1. **拓展 A（自动并发调度器）**：编写 `runReadyTasks(session)` 调度循环，每轮扫描所有 `ready === true` 的任务并按 `writeScopeWarnings` 分组，无重叠的任务直接 `Promise.all` 并行执行；
+2. **拓展 B（Goal + Team 联动）**：让 Lead 把用户的长期 Goal 拆解成 3～5 个 DAG 任务并挂在 `agent/turn-stopping` 上，只有任务板全部 `completed` 时才允许标记 Goal 完成；
+3. **拓展 C（Git Worktree 并行隔离）**：为写入范围重叠的两个 `coder` 子代理各自创建独立的临时 Worktree 分支，结束后自动生成对比 Diff 交由 `reviewer` 审阅。
 
 ---
 
@@ -2309,3 +2338,9 @@ describe('Stage 7 Capstone: Compaction, Goal, Subagents & Agent Teams', () => {
 ```
 
 <!-- END FULL-SOURCE:stage7-capstone-all -->
+
+---
+
+## 下一站：把内核总装成 CLI 与 Web 共用的完整应用
+
+至此，单兵引擎、安全工具管线、生态扩展、上下文压缩和多智能体协作的核心拼图已经全部齐备。接下来我们将进入“应用层总装”（阶段 8），把这些能力接成实时 Web Studio 与评测台；之后还有生产内核加固（阶段 9）、本地 OS 运行时（阶段 10）、全协议多端平台（阶段 11）与终极总装（阶段 12）：怎么让终端 CLI、浏览器界面和自动化评测脚本共用同一套宿主内核，而不会各自复制粘贴出分叉的 Bug？让我们进入 [阶段 8：Studio 总装、实时流与评测](/stages/stage-08/01-profile-bundle-and-host-assembly)，亲手把这台引擎装进 `Mini-DSH Studio` 里跑起来。

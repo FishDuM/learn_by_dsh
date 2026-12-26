@@ -1,27 +1,38 @@
 # 4.1 声明式 Tool Schema DSL、严格参数校验与白名单投影
 
-> **本讲目标**：彻底理解为什么不能把一个裸 JavaScript 函数直接塞给大模型。读完本讲，你将掌握 `defineTool` 声明式契约、`projectToolSchema()` 显式白名单防泄漏原则，以及 `validateToolArgs()` 如何把“模型乱传参数”优雅转化成结构化 `INVALID_ARGS` 错误回传自愈，而不是让整个 Agent 当场崩溃！
+> **本讲目标**：弄清为什么不能把一个裸 JavaScript 函数直接暴露给大模型。读完本讲，你将掌握 `defineTool` 声明式契约、`projectToolSchema()` 显式白名单防泄漏原则、`validateToolArgs()` 如何把模型传错的参数转化为结构化 `INVALID_ARGS` 错误回传自愈，以及 `projectContent` 与 `finalizeContent` 两段式内容钩子的职责边界。
 >
 > **配套实验**：`pnpm stage4:ex1`
 
+> **前情衔接与新生直觉**：在阶段 3 里，你的程序已经能稳稳地和大模型流式对话、在网络抖动时自动重试了——但它还只是个“只能动口、不能动手”的顾问。阶段 4 要给它接上真正能读写文件、跑命令的“双手”。不过，一旦程序能碰你的磁盘，第一步就得学会看住门：模型吐出来的参数可能拼错、路径可能偷偷指到项目外面。如果对相对路径、符号链接和文件权限还有点陌生，可以先翻一眼 [新生起步 1：终端、文件系统与操作系统进程](/guide/freshman-camp/01-terminal-files-and-processes)，再往下看就会特别顺畅。
+
 ---
 
-## 1. 为什么直接执行模型吐出的 `JSON.parse(args)` 极其危险？
+## 1. 一次线上崩溃：裸 `JSON.parse(args)` 为什么挡不住模型输出
 
-在阶段 0 我们看到，大模型返回的 `tool_calls[i].function.arguments` 只是一段**它自己预测出来的原始 JSON 字符串**。即使是最顶尖的 2026 模型，在长上下文、多工具或复杂嵌套参数下也难免犯这 5 类错误：
-1. **漏传必填字段**：Schema 要求 `city` 必填，模型却只传了 `{ "unit": "celsius" }`；
+某次值班时，一个刚接入天气查询工具的 Agent 在生产环境突然进程退出。翻日志发现，大模型在长对话的第 18 轮吐出了一段看似正常的调用：
+
+```json
+{ "city": "上海", "unit": "kelvin" }
+```
+
+工具函数假设 `unit` 一定是 `'celsius' | 'fahrenheit'`，没有做运行时校验；更早一天，另一个工具因为模型返回了半截未闭合的 JSON 字符串，直接在 `JSON.parse(call.arguments)` 处抛出未捕获的 `SyntaxError`，整轮会话当场中断。
+
+`tool_calls[i].function.arguments` 本质上只是模型**逐 Token 预测出来的文本**，不是经过类型检查的 RPC 载荷。哪怕是目前能力很强的模型，在长上下文、多工具或嵌套对象场景下，仍会稳定复现 5 类错误：
+
+1. **漏传必填字段**：Schema 标明 `city` 必填，模型只传了 `{ "unit": "celsius" }`；
 2. **类型错位**：要求 `integer` 却传了 `1.5` 或字符串 `"3"`；
 3. **枚举越界**：要求 `enum: ['celsius', 'fahrenheit']` 却自创了 `"kelvin"`；
-4. **JSON 语法损坏**：半截引号未闭合或多余逗号，直接 `JSON.parse()` 抛 `SyntaxError`；
-5. **内部字段泄漏**：如果粗暴把整份 `ToolDefinition` 对象 `JSON.stringify` 发给模型，连宿主的 `timeoutMs`、`isConcurrencySafe`、`execute` 回调等敏感元信息都会被塞进请求体！
+4. **JSON 语法损坏**：引号未闭合或末尾多出逗号，直接 `JSON.parse()` 抛 `SyntaxError`；
+5. **内部字段泄漏**：如果粗暴把整份 `ToolDefinition` 对象序列化后发给模型，宿主私有的 `timeoutMs`、`isConcurrencySafe`、`execute`、甚至未来新增的安全配置都会进入请求体。
 
-**工程铁律：永远把大模型当作“不可信的外部 API 调用方”！** 每一份发出去的 Schema 必须经由白名单投影，每一份收回来的参数必须经过严格运行时校验！
+处理工具边界的基本原则很简单：**把大模型当成不可信的外部 API 调用方**。发出去的每一份 Schema 都经由白名单投影，收回来的每一份参数都经过运行时校验。
 
 ---
 
 ## 2. 拆解 `ToolDefinition` 与 `projectToolSchema()` 白名单投影
 
-打开 `stages/stage-04-tool-pipeline/capstone/tool-pipeline.ts`，看清工具的两张面孔：
+打开 `stages/stage-04-tool-pipeline/capstone/tool-pipeline.ts`，可以看到工具定义同时承载了两类字段：
 
 ```ts
 /**
@@ -34,7 +45,7 @@ export interface ToolDefinition<TArgs extends Record<string, unknown> = Record<s
   readonly description: string
   /** 面向模型：参数结构约束（会被投影为 JSON Schema） */
   readonly parameters: ParameterSchemaSpec
-  /** 仅宿主可见：是否允许与同批次的其他并发安全工具并行执行（默认 false，保守串行！） */
+  /** 仅宿主可见：是否允许与同批次的其他并发安全工具并行执行（默认 false，保守串行） */
   readonly isConcurrencySafe?: boolean
   /** 仅宿主可见：协作式超时时间（毫秒） */
   readonly timeoutMs?: number
@@ -45,13 +56,15 @@ export interface ToolDefinition<TArgs extends Record<string, unknown> = Record<s
 }
 ```
 
-### 绝不使用“黑名单剔除”，而要使用“显式白名单投影”！
+### 用显式白名单投影替代黑名单剔除
+
+写过配置序列化的人都知道，黑名单最容易在半年后出事——只要有同事给 `ToolDefinition` 加了一个 `costLimit`、`sandboxProfile` 或内部标签字段，又忘了同步更新解构黑名单，这个字段就会静默泄漏到模型请求里。
 
 ```ts
-// ❌ 危险的黑名单做法：未来只要有人给 ToolDefinition 加一个 secretKey 或 costLimit 字段，就会直接泄漏给模型！
+// 危险的黑名单做法：未来新增任何私有字段都会直接泄漏给模型
 const { execute, timeoutMs, ...rest } = def
 
-// ✅ 安全的白名单投影（见 deepseek-harness 的 projectToolSchema()）：
+// 安全的白名单投影（对应 deepseek-harness 的 projectToolSchema()）：
 export function projectToolSchema(def: ToolDefinition): ToolSchema {
   const properties: Record<string, Record<string, unknown>> = {}
   const required: string[] = []
@@ -69,7 +82,7 @@ export function projectToolSchema(def: ToolDefinition): ToolSchema {
     }
   }
 
-  // 3. 返回结果只包含 name / description / parameters，彻底隔离宿主私有字段
+  // 3. 返回结果只包含 name / description / parameters，隔离宿主私有字段
   return {
     name: def.name,
     description: def.description,
@@ -82,66 +95,73 @@ export function projectToolSchema(def: ToolDefinition): ToolSchema {
 }
 ```
 
-这个白名单设计保证了：无论将来宿主在 `ToolDefinition` 上扩展多少内部调度元数据、UI 渲染函数、安全标签或沙箱配置，**面向模型的 `ToolSchema` 永远只有极其纯净的 `name`、`description`、`parameters` 三个字段！**
+白名单投影的代价是每次给模型协议新增字段（例如 `examples` 或 `default`）时都要显式修改 `projectToolSchema()`，换来的确定性是：**无论宿主侧在 `ToolDefinition` 上挂多少内部元数据，发给模型的永远只有 `name`、`description` 和 `parameters` 三个字段**。
 
 ---
 
-## 3. 运行时参数校验与“自愈错误反馈”艺术
+## 3. 运行时参数校验与结构化自愈反馈
 
-看看 `validateToolArgs(def, rawArgs)` 如何把每一类非法输入精准拦下来：
-- 不是普通对象（例如传了 `null` 或数组 `[]`）→ 返回清晰错误 `"工具参数必须是一个 JSON 对象"`；
+`validateToolArgs(def, rawArgs)` 逐项检查每一类非法输入：
+- 不是普通对象（例如传了 `null` 或数组 `[]`）→ 返回 `"工具参数必须是一个 JSON 对象"`；
 - 缺少 `required: true` 字段 → `"缺少必填参数 \"city\""`；
-- 区分 `number` 与 `integer` → 校验 `Number.isInteger(val)`，拒绝 `1.5`！
-- 校验 `enum` 白名单 → `"参数 \"unit\" 的值 \"kelvin\" 不在允许列表 [celsius, fahrenheit] 中"`！
+- 区分 `number` 与 `integer` → 校验 `Number.isInteger(val)`，拒绝 `1.5`；
+- 校验 `enum` 白名单 → `"参数 \"unit\" 的值 \"kelvin\" 不在允许列表 [celsius, fahrenheit] 中"`。
 
-### 关键认知：参数校验失败绝不能 `throw` 搞崩整个 Agent！
+### 参数校验失败不能 `throw` 中断整个 Agent
 
-在 `ToolRegistry.executeSingle()` 里，无论遇到 `INVALID_JSON_ARGS`、`INVALID_ARGS` 还是 `TOOL_NOT_FOUND`，我们都把它包装成一条标准的 **`tool/result` 错误消息（`isError: true`）** 发回给大模型：
+在 `ToolRegistry.executeSingle()` 里，无论遇到 `INVALID_JSON_ARGS`、`INVALID_ARGS` 还是 `TOOL_NOT_FOUND`，我们都不让异常冒出循环，而是包装成一条标准的 **`tool/result` 错误消息（`isError: true`）** 回传给模型：
 
 ```text
 [错误 INVALID_ARGS] 参数 "unit" 的值 "kelvin" 不在允许列表 [celsius, fahrenheit] 中
 ```
 
-**神奇的事情发生了**：大模型在下一轮（Step 2）看到这条极其清晰的错误提示后，会立刻自己道歉并纠正参数重新发起 `get_weather({ city: "上海", unit: "celsius" })`——**一次优雅的自愈，用户甚至毫无感知！**
+这样做有一个很实际的工程权衡：它把“参数错误”变成了模型可以消费的观测信号。下一轮模型看到具体的字段名和合法枚举值，通常会直接修正参数重新发起 `get_weather({ city: "上海", unit: "celsius" })`。但反过来也要注意，错误文案不能把宿主堆栈、绝对路径或内部密钥带进去，否则等于给模型和潜在的提示词注入开了信息泄漏口。
 
 ---
 
-## 4. 写好面向大模型的工具说明书的 4 条黄金法则
+## 4. 写面向模型的工具说明书的 4 条经验
 
-1. **描述“何时使用”比“代码怎么实现”更重要**：模型选错工具 80% 是因为 `description` 太含糊；
-2. **默认 `isConcurrencySafe: false`（保守安全）**：只有确认工具是纯只读、无共享可变状态副作用时，才显式声明 `true`；
-3. **参数扁平胜过深层嵌套**：3 个清晰顶层参数远比 4 层嵌套对象更容易一次传对；
-4. **给 `timeoutMs` 设合理上限**：防止某个网络或搜索工具永远卡死整轮 Agent。
+1. **写清“什么时候用”比写“代码怎么实现”更有用**：模型选错工具，多数时候是因为 `description` 没有划清与其他相似工具的边界；
+2. **默认 `isConcurrencySafe: false`**：不确定某个工具是否无副作用时，宁可保守串行，也不要为了省几十毫秒引入竞态；
+3. **参数尽量扁平**：3 个含义明确的顶层参数，比 4 层嵌套对象更容易被模型一次传对；
+4. **给 `timeoutMs` 设合理上限**：防止一个卡住的外部请求拖死整轮批次调度。
 
 ---
 
-## 5. 对照 `deepseek-harness` 官方源码
+## 5. 双向 Schema 与两段式内容钩子：`projectContent` 与 `finalizeContent`
 
-打开 `reference/deepseek-harness/docs/subsystems/tools.zh.md` 与 `packages/core/tools/src/schema.ts`：
-- 官方不仅对**输入参数**做严格 Schema 校验，甚至对工具自己的**规范输出**也要求强制声明 `output.schema`（返回值不合规抛出 `ToolOutputError`）；
-- 官方用 TypeScript 高级类型 `InferArgs<P>` 与 `InferValue<S>`（最多精确推导 16 层容器深度，防止耗尽 TS 编译器实例化栈！）实现了“写一份 Schema 同时获得编译期类型推导与运行时校验”！
-- 明确列出禁止泄漏到模型协议的宿主字段：`output` / `execute` / `projectContent` / `finalizeContent` / `timeoutMs` / `guidance` / `isConcurrencySafe` / `presentCall` / `presentResult`。
+在完整的工具执行管线设计中，定义与输出契约还会进一步细化为四层约束：
+
+- **输入与输出双向 Schema**：不仅校验输入参数，还要求工具声明 `output.schema`；返回值不符合契约时会抛出 `ToolOutputError`。
+- **编译期推导**：使用 TypeScript 高级类型 `InferArgs<P>` 与 `InferValue<S>`（最多推导 16 层容器深度，避免耗尽编译器实例化栈），做到写一份 Schema 同时获得编译期类型提示与运行时校验。
+- **严禁泄漏的宿主字段清单**：`output`、`execute`、`projectContent`、`finalizeContent`、`timeoutMs`、`guidance`、`isConcurrencySafe`、`presentCall`、`presentResult` 都只存在于宿主侧。
+- **两段式内容钩子 `projectContent` 与 `finalizeContent`**：
+  - `projectContent` 位于 `tools/execute`（或拒绝分支）之后、`tools/post-execute` **之前**，负责把工具执行产生的结构化结果或拒绝原因安装成准备好的文本和图片内容；
+  - 经过 `tools/post-execute` 后，流水线会对候选结果做**无损 JSON 快照（normalization）**，如果快照失败会直接转成 `isError`；
+  - `finalizeContent` 则位于规范化**之后**、`tools/result` **之前**，并且是随快照固定的可见定义上的回调。它必须强制执行**同步且仅限内容（content-only）的不变式**——它不能做异步 I/O，不能把失败改回成功，也不能篡改结果元信息，只允许做最后一道内容层面的确定性规整（比如兜底清理非法内容块或统一空文本表示）。
+
+把这两步拆开的好处很清晰：`tools/post-execute` 插件可以自由改写、截断或溢写结果，但最后依然有一道不可绕过的同步闸门兜底模型真正看到的内容形状。
 
 ---
 
 ## 6. 动手实验与思考题
 
-运行本讲实验脚本，亲眼查看白名单剥离效果与参数校验输出：
+运行本讲实验脚本，观察白名单投影的输出和参数校验的错误信息：
 
 ```bash
 pnpm stage4:ex1
 ```
 
 **思考题：**
-1. 如果某个工具的参数允许传任意额外字段（`additionalProperties: true`） vs 严格拒绝未知字段（`additionalProperties: false`），在 Agent 场景下各有什么利弊？
-2. 为什么我们在 `validateToolArgs()` 之前必须先检查 `JSON.parse(call.arguments || '{}')` 并捕获 `SyntaxError`？
-3. 假设模型把一个不存在的工具名 `"readFile"`（驼峰）当成了 `"read_file"`（下划线）发起调用，应该返回什么错误信息最有助于它下轮自我纠正？
+1. 在 Agent 场景下，参数校验采用 `additionalProperties: true`（允许额外未知字段）和 `additionalProperties: false`（严格拒绝未知字段）各有什么利弊？如果某工具处于快速演进期，你会选哪种？
+2. 为什么我们在调用 `validateToolArgs()` 之前必须先做 `JSON.parse(call.arguments || '{}')` 并捕获 `SyntaxError`？如果上游把 `arguments` 传成空字符串 `""`，回退为 `{}` 会不会掩盖某些缺陷？
+3. 假设模型把不存在的工具名 `"readFile"`（驼峰）当成了 `"read_file"`（下划线）发起调用，返回什么样的错误信息既有助于它下轮自我纠正，又不会把当前作用域禁止它看到的隐藏工具名泄漏出去？
 
 ---
 
 ## 7. 源码附录说明
 
-下方自动同步块嵌入了完整的 `stages/stage-04-tool-pipeline/examples/01-define-tool-and-validation.ts` 实验脚本，零省略可直接跟着敲运行。
+下方自动同步块嵌入了完整的 `stages/stage-04-tool-pipeline/examples/01-define-tool-and-validation.ts` 实验脚本，可以直接运行并对照修改。
 
 <!-- BEGIN FULL-SOURCE:stage4-ex1 -->
 

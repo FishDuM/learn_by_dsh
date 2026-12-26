@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 440" width="1060" height="440" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1058" height="438" rx="14" fill="#FAF8F4" stroke="#E2DDD3" stroke-width="1.5"/>
+
+  <text x="530" y="36" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700">阶段 10：ctx.shell、持久 ctx.terminals 与后台 ctx.jobs 生命周期</text>
+  <text x="530" y="57" text-anchor="middle" fill="#5F6863" font-size="12">三层执行抽象：一次性命令（融合 timeout/abort） · 精确归属 Agent 的交互 PTY · 后台长任务注册表</text>
+
+  <!-- Column 1: ctx.shell -->
+  <rect x="28" y="78" width="324" height="334" rx="10" fill="#FFFFFF" stroke="#E2DDD3" stroke-width="1.4"/>
+  <rect x="46" y="96" width="110" height="24" rx="5" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="101" y="112" text-anchor="middle" fill="#2D3732" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">ctx.shell</text>
+  <text x="166" y="113" fill="#1F2421" font-size="13" font-weight="700">一次性执行</text>
+
+  <rect x="46" y="136" width="288" height="66" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.1"/>
+  <text x="60" y="159" fill="#2D3732" font-size="12" font-weight="700">1. resolve(executable, args)</text>
+  <text x="60" y="179" fill="#5F6863" font-size="11">统一解析 Shell 路径、cwd 与沙箱包装</text>
+  <text x="60" y="194" fill="#5F6863" font-size="10.5">避免硬编码 /bin/sh 与平台差异</text>
+
+  <line x1="190" y1="202" x2="190" y2="222" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="46" y="224" width="288" height="90" rx="8" fill="#F0F7F6" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="60" y="247" fill="#0F6E66" font-size="12" font-weight="700">2. 融合 timeout / abort 互斥</text>
+  <text x="60" y="268" fill="#1F2421" font-size="11">• timer 与 AbortSignal 共享单一终止门</text>
+  <text x="60" y="286" fill="#1F2421" font-size="11">• 先到达者锁定唯一终止原因</text>
+  <text x="60" y="303" fill="#0F6E66" font-size="10.5" font-weight="700">✓ 杜绝 timeout 与 cancel 双重回调竞态</text>
+
+  <rect x="46" y="330" width="288" height="64" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.1"/>
+  <text x="60" y="353" fill="#B45309" font-size="11.5" font-weight="700">输出收敛</text>
+  <text x="60" y="372" fill="#5F6863" font-size="10.5">收集 stdout/stderr · exitCode · 终止原因</text>
+  <text x="60" y="387" fill="#5F6863" font-size="10.5">超长输出交由 Spill 机制落盘截断</text>
+
+  <!-- Column 2: ctx.terminals -->
+  <rect x="368" y="78" width="324" height="334" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="386" y="96" width="134" height="24" rx="5" fill="#0F6E66"/>
+  <text x="453" y="112" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">ctx.terminals</text>
+  <text x="530" y="113" fill="#1F2421" font-size="13" font-weight="700">持久交互 PTY</text>
+
+  <rect x="386" y="136" width="288" height="66" rx="8" fill="#F0F7F6" stroke="#B8DCD8" stroke-width="1.2"/>
+  <text x="400" y="159" fill="#0F6E66" font-size="12" font-weight="700">精确归属权（Exact-Agent Owner）</text>
+  <text x="400" y="179" fill="#1F2421" font-size="11">每个终端绑定唯一 ownerAgentId</text>
+  <text x="400" y="194" fill="#5F6863" font-size="10.5">禁止子代理 / 其他会话越权读写或销毁</text>
+
+  <rect x="386" y="216" width="288" height="98" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="400" y="239" fill="#2D3732" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">TerminalWaitReason</text>
+  <text x="400" y="261" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">exited</tspan> — 进程自然退出</text>
+  <text x="400" y="280" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">idle</tspan> / <tspan font-family="ui-monospace, Menlo, monospace">pattern</tspan> — 提示符或静默就绪</text>
+  <text x="400" y="299" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">timeout</tspan> / <tspan font-family="ui-monospace, Menlo, monospace">aborted</tspan> — 等待边界到达</text>
+
+  <rect x="386" y="330" width="288" height="64" rx="8" fill="#F0F7F6" stroke="#B8DCD8" stroke-width="1.1"/>
+  <text x="400" y="353" fill="#0F6E66" font-size="11.5" font-weight="700">生命周期回收</text>
+  <text x="400" y="372" fill="#5F6863" font-size="10.5">维护增量游标 · 支持跨轮次 send_input</text>
+  <text x="400" y="387" fill="#5F6863" font-size="10.5">owner 销毁时自动级联 SIGTERM → SIGKILL</text>
+
+  <!-- Column 3: ctx.jobs -->
+  <rect x="708" y="78" width="324" height="334" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <rect x="726" y="96" width="106" height="24" rx="5" fill="#B45309"/>
+  <text x="779" y="112" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">ctx.jobs</text>
+  <text x="842" y="113" fill="#1F2421" font-size="13" font-weight="700">后台任务注册表</text>
+
+  <rect x="726" y="136" width="288" height="66" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.2"/>
+  <text x="740" y="159" fill="#B45309" font-size="12" font-weight="700">注册与状态追踪</text>
+  <text x="740" y="179" fill="#1F2421" font-size="11">统一登记 build / server / watch 等长任务</text>
+  <text x="740" y="194" fill="#5F6863" font-size="10.5">status: running → succeeded | failed | killed</text>
+
+  <line x1="870" y1="202" x2="870" y2="222" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <rect x="726" y="224" width="288" height="90" rx="8" fill="#F5F1E8" stroke="#E2DDD3" stroke-width="1.2"/>
+  <text x="740" y="247" fill="#2D3732" font-size="12" font-weight="700">非阻塞交互原语</text>
+  <text x="740" y="268" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">list()</tspan> — 查询全局运行中任务</text>
+  <text x="740" y="286" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">tail(id)</tspan> — 增量拉取日志窗口</text>
+  <text x="740" y="303" fill="#1F2421" font-size="11">• <tspan font-family="ui-monospace, Menlo, monospace">stop(id)</tspan> — 幂等优雅终止</text>
+
+  <rect x="726" y="330" width="288" height="64" rx="8" fill="#FDF6EE" stroke="#EBD2B4" stroke-width="1.1"/>
+  <text x="740" y="353" fill="#B45309" font-size="11.5" font-weight="700">防孤儿进程保护</text>
+  <text x="740" y="372" fill="#5F6863" font-size="10.5">进程组追踪 · 宿主关闭前统一清场</text>
+  <text x="740" y="387" fill="#5F6863" font-size="10.5">完成事件可回注 Agent inbox 唤醒续跑</text>
+</svg>

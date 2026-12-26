@@ -1,40 +1,37 @@
-# 4.4 2026 上下文减负利器：Spill 大输出溢写与 Read-Before-Edit 先读后改防线
+# 4.4 上下文减负与边界归因：Spill 大输出溢写、Read-Before-Edit 与 Landlock 事故复盘
 
-> **本讲目标**：彻底告别 2023 年粗暴的 `output.slice(0, 2000)` 截断！这一讲我们将深入学习 `deepseek-harness` 的两大现代工程绝技：**Spill 大输出溢写存储（落盘返句柄 + 按行按需回读）** 与 **Read-Before-Edit 先读后改不变式 + 路径穿越防线 + Compact Diff 返回**。
+> **本讲目标**：告别粗暴的 `output.slice(0, 2000)` 截断。这一讲会拆解 `deepseek-harness` 的三项关键工程设计：**Spill 大输出溢写存储（落盘返句柄 + 按行回读）**、**Read-Before-Edit 先读后改不变式与路径边界校验**，以及 **Postmortem 0004**——一次由 Landlock 部分强制执行通知引发的真实误归因事故。
 >
 > **配套实验**：`pnpm stage4:ex4`
 
 ---
 
-## 1. 为什么“粗暴截断工具大输出”是隐形智商杀手？
+## 1. 一次“没看到报错”的调试循环：为什么粗暴截断很伤模型判断
 
-几乎所有刚写编程助手的人都会遇到这个场景：Agent 执行了一次测试或构建命令，结果输出了 1,200 行日志。
-- **不截断**：50,000 字符直塞进 `messages[]` → 一轮吃掉 20,000 Token，不仅烧爆预算，还把后面的对话直接顶出上下文窗口！
-- **粗暴截断 `text.slice(0, 1500)`**：前 1,500 字符全是 `compiling module 1... compiling module 2...`，真正的致命报错 `ERROR: 数据库连接池耗尽!` 躺在 **第 50 行 / 第 850 行**，被一刀砍没了！模型只能睁着眼睛瞎猜！
+跑一次构建或测试命令输出 1,200 行日志，在编程助手里太常见了。早期实现只有两种极端：
+- **不截断**：50,000 字符直接塞进 `messages[]`，一轮就吃掉 20,000 Token，很快把之前的对话和指令顶出上下文窗口；
+- **粗暴截断 `text.slice(0, 1500)`**：前 1,500 字符全是 `compiling module 1...`，真正的 `ERROR: 数据库连接池耗尽!` 躺在 **第 50 行或第 850 行**，被一刀切没了，模型只能反复重跑同一条命令或者凭感觉猜原因。
 
-### 2026 年的优雅解法：Spill（溢写存储 Seam）
+### 换个思路：Spill（溢写存储 Seam）
 
-把操作系统里的 **Virtual Memory / Swap** 思维搬进 Context Engineering：
-1. **无损落盘**：当任意工具输出超过 `maxInlineChars`（例如 800/4000 字符），`tools/post-execute` 自动把**完整原文**原样保存进 `ctx.spillStore` 磁盘文件；
-2. **返回紧凑预览 + 不透明句柄（`locator`）**：塞给模型的不再是几万字垃圾日志，而是一份干净的：
-   - 头部预览（前 160 字符）
-   - 尾部预览（后 160 字符）
-   - **定位句柄 `locator`**（如 `spill_1_ws_read_c1.txt`）与精确行号提示
-3. **模型按需分页精准查阅**：模型调用 `read_spill({ locator, startLine: 48, maxLines: 5 })` 只把真正有用的 5 行读进上下文！——**省下 95% Token，且信息丢失率 = 0%！**
+做法和操作系统里的 Swap / 缺页按需加载很像：
+1. **无损落盘**：任意工具输出超过 `maxInlineChars` 时，`tools/post-execute` 把**完整原文**写进 `ctx.spillStore`；
+2. **返回头尾预览 + 不透明句柄（`locator`）**：放进上下文的是头部预览、尾部预览、`locator`（如 `spill_1_ws_read_c1.txt`）和按行回读提示；
+3. **按需回读**：模型调用 `read_spill({ locator, startLine: 48, maxLines: 5 })`，只把关心的 5 行读进上下文，节省大量 Token 且原始信息不丢失。
 
-![阶段 4：2026 工具安全护城河 —— Spill 溢写、Read-Before-Edit 与审批缓存](/images/stage4-spill-and-sandbox.svg)
+![阶段 4：Spill 溢写、Read-Before-Edit 与审批缓存](/images/stage4-spill-and-sandbox.svg)
 
 ---
 
-## 2. 逐行剖析 `spill-store.ts` 的两个精妙细节
+## 2. `spill-store.ts` 里的两个关键细节
 
-### 2.1 绝不让 `read_spill` 自己触发递归溢写！
+### 2.1 `read_spill` 必须跳过后置溢写判定
 
-看看 `createSpillPolicyPlugin()` 中挂载 `tools/post-execute` 的这行保护：
+看 `createSpillPolicyPlugin()` 中挂载 `tools/post-execute` 的这段保护：
 
 ```ts
 const applySpill = (res: ToolExecutionOutcome): ToolExecutionOutcome => {
-  // 1. 关键防御：read_spill 本身绝不能再次触发溢写，否则会陷入“溢写套娃死循环”！
+  // 1. 关键防御：read_spill 本身绝不能再次触发溢写，否则会陷入递归死循环
   if (env.name === 'read_spill') return res
   // 2. 仅对首块为 text 且字符数超出内联上限的结果执行落盘溢写
   const first = res.content[0]
@@ -50,30 +47,32 @@ const applySpill = (res: ToolExecutionOutcome): ToolExecutionOutcome => {
   ...
 ```
 
-请想象一下如果没有 `if (env.name === 'read_spill') return res`：模型调用 `read_spill` 想读一段 1,000 字符的代码，结果又被当成大输出存成了 `spill_2_...` 要求模型再去调 `read_spill`……**无限套娃直到把磁盘写满！**
+如果没有 `if (env.name === 'read_spill') return res`，模型调用 `read_spill` 读一段超过阈值的结果时，输出又会被当成新的大输出存成 `spill_2_...` 再提示模型继续调 `read_spill`，直到磁盘被无意义副本填满。
 
-### 2.2 为什么 `locator` 是“不透明句柄”，而不是直接让模型传绝对路径？
+### 2.2 为什么 `locator` 是不透明句柄而不是绝对路径
 
-在 `SpillStoreService` 中，我们维护一张 `this.records: Map<string, { filePath, bytes, totalLines, toolName }>`：
-- 模型拿到的只是一个安全编号 `spill_1_ws_read_c1.txt`；
-- 回读时只能查 `this.records.get(locator)`——**即使模型被 Prompt 注入诱惑去传 `locator: "../../../etc/passwd"`，也会直接因为查不到记录而安全拒读！**
-- 未来把本地文件后端换成 S3/SQLite/内存 Redis 时，上层工具与模型提示词一行都不用改！
+`SpillStoreService` 内部维护 `this.records: Map<string, { filePath, bytes, totalLines, toolName }>`：
+- 模型拿到的只是一个内部编号 `spill_1_ws_read_c1.txt`；
+- 回读时只查 `this.records.get(locator)`——即便模型被提示词注入诱导去传 `locator: "../../../etc/passwd"`，也会因为查不到记录而拒读；
+- 以后把本地目录换成 SQLite 或对象存储时，上层工具契约和 `retrievalHint` 渲染方式不用跟着改。
+
+在 `spill-local` 的生产级实现中，落盘细节还会再加三道保险：目录设置为 `0700` 私有权限，会话子目录采用 `sha256(sessionId)` 避免特殊字符污染路径，写入使用排他且仅所有者可读写的 `open(path, 'wx', 0o600)` 防止预先植入的符号链接重定向写入。同时策略消费方（`spill-policy`）遵循**尽力而为（best-effort）**原则：如果磁盘满或权限异常导致保存失败，会保留原始内联结果，而不会把一次原本成功的工具调用改成 `isError`。
 
 ---
 
-## 3. 文件系统工具三大防线（`workspace-tools.ts`）
+## 3. 文件系统工具的三道防线（`workspace-tools.ts`）
 
-### 防线 1：严密的路径边界校验（别忘了 `startsWith` 经典漏洞！）
+### 防线 1：路径边界校验（避开 `startsWith` 前缀撞名漏洞）
 
-很多新手写目录防穿越时是这样写的：
+新手写目录穿越防护最容易踩这个坑：
 
 ```ts
-// ❌ 经典安全漏洞：prefix 撞名绕过！
-// 如果 workspaceRoot = "/tmp/app"，恶意路径 = "/tmp/app-secret/.env"
-// "/tmp/app-secret/.env".startsWith("/tmp/app") === true !!
+// 经典漏洞：prefix 撞名绕过
+// 若 workspaceRoot = "/tmp/app"，恶意路径 = "/tmp/app-secret/.env"
+// "/tmp/app-secret/.env".startsWith("/tmp/app") === true
 if (!full.startsWith(workspaceRoot)) throw new Error('越界')
 
-// ✅ 正确写法（见 workspace-tools.ts）：务必补齐路径分隔符 path.sep！
+// 正确写法（见 workspace-tools.ts）：补齐路径分隔符 path.sep
 function resolveSafePath(workspaceRoot: string, relPath: string): string {
   // 1. 先解析为绝对路径，消除相对片段与 `..`
   const full = path.resolve(workspaceRoot, relPath)
@@ -86,27 +85,23 @@ function resolveSafePath(workspaceRoot: string, relPath: string): string {
 }
 ```
 
-> [!CAUTION]
-> **`startsWith('/tmp/app')` 漏洞在真实安全审计中屡见不鲜！** 永远记住：检查目录归属时必须先判断 `full === root` 或 `full.startsWith(root + path.sep)`！
-
 ### 防线 2：Read-Before-Edit（先读后改不变式）
 
-AI 编程助手最令人崩溃的翻车行为就是：**根本没看过文件里现在写了什么，全凭记忆“盲改”或覆盖写文件！**
-
-我们在 `createWorkspaceToolsPlugin` 闭包里维护一个 `observedFiles = new Set<string>()`：
-- 每当 `ws_read` 成功读取某个文件，登记 `observedFiles.add(full)`；
-- 当 `ws_edit` 尝试编辑某个文件时，第一行立刻检查：
+没看过文件现状就凭记忆覆写，是编程 Agent 最常见的翻车方式。`createWorkspaceToolsPlugin` 在闭包里维护 `observedFiles = new Set<string>()`：
+- `ws_read` 成功读取文件后登记 `observedFiles.add(full)`；
+- `ws_edit` 入口立刻检查：
   ```ts
-  // Read-Before-Edit 守卫：full 已由 resolveSafePath 规整为绝对路径，不在 observedFiles 中一律拒绝盲改
   if (!observedFiles.has(full)) {
     throw new Error(`READ_BEFORE_EDIT: 严禁盲改未读取的文件 "${args.path}"！请先调用 ws_read。`)
   }
   ```
-- **同时要求 `findText` 必须精确匹配原文件片段！** 只要模型出现一丝幻觉记错了代码，替换会安全失败并反馈给模型重新 `ws_read`，绝不会默默把你的源码改烂！
+- 同时要求 `findText` 必须精确匹配当前文件内容。只要模型记错了某一行，编辑就会失败并返回提示让它重新 `ws_read`，而不是悄悄改坏源码。
 
-### 防线 3：返回紧凑 Unified Diff 预览
+在完整的 `dsh` 事件模型里，这一机制通过 `fs/observed` 会话事件持久化（重启恢复后依然保留已读记录），并在真正写/改文件前发出 `fs/write-intent` 或 `fs/edit-intent` 供安全策略拦截。
 
-成功修改后不返整份大文件（省 Token + 方便人类一眼审查！），而是返回清晰的行级 Diff：
+### 防线 3：返回紧凑 Unified Diff
+
+编辑成功后不返回整份大文件，而是只返回变更行：
 
 ```diff
 --- a/app.ts
@@ -117,37 +112,66 @@ AI 编程助手最令人崩溃的翻车行为就是：**根本没看过文件里
 
 ---
 
-## 4. 对照 `deepseek-harness` 官方源码
+## 4. 真实事故复盘：Postmortem 0004（Landlock 通知误归类）
 
-打开 `reference/deepseek-harness/docs/subsystems/spill.zh.md` 与 `docs/tool-execution-pipeline.zh.md`：
-- 官方将 `Spill` 设计为标准能力 Seam（`ctx.spillStore` + `dsh-spill-local` 提供方 + `dsh-spill-policy` 消费策略），`SpillLocator` 使用品牌类型避免与普通路径混淆；
-- 官方 `tool-fs` 同样严格实现了 **先读后编辑检查**（通过 `fs/observed` 会话事件持久记录观察事实——哪怕进程重启恢复，Agent 依然记得它读过哪些文件！）；
-- `fs/write-intent` 与 `fs/edit-intent` 能力事件还允许安全插件在真正落盘前拦截文件写入！
+讲完文件系统守卫和沙箱边界，有必要认真复盘 **Postmortem 0004（Landlock partial notice misclassified child failures）**。这次事故没有削弱沙箱约束，但把“可用性和诊断完整性”坑得很惨。
+
+### 发生了什么
+
+在 Landlock ABI 较旧的 Linux 内核上，原生 launcher `landlock-run` 的约定区分了两类 stderr 输出：
+- **部分强制执行（非致命）**：先精确打印一行 `landlock-run: partial enforcement (older Landlock ABI)`，然后继续正常执行子进程；
+- **launcher 自身失败（致命）**：打印另一行 `landlock-run:` 诊断，**不执行子进程**，直接以退出码 **125** 退出。
+
+问题在于，harness 最初只用一个不区分大小写的子串 `runnerFailureSignatures: ['landlock-run: ']` 来表达这两种情况。消费方只要看到“进程非零退出 **且** stderr 里包含 `landlock-run: `”，就判定为 `SANDBOX_UNAVAILABLE`，还把 stderr 的第一行当成错误信息上报。
+
+结果在旧内核主机上，**完全正常的子进程非零退出全部被误归类为沙箱故障**：
+- `false`（退出码 1）；
+- ripgrep 搜索**无匹配结果**时的退出码 `1`（本来是一次成功的空搜索！）；
+- ripgrep 遇到无效正则时的退出码 `2`；
+- 甚至子进程主动选择的退出码 `125`。
+
+当时由 bash 支撑的 `dsh-tool-fs-search` 还叠加了第二处归因错误：`runRipgrep()` 捕获了 bash 执行器除中止外的所有错误，统一替换成关于 cwd 或 shell 启动的通用 `SEARCH_FAILED`——也就是说，当真的发生 `SandboxUnavailableError` 时，调用方反而丢失了结构化错误码。
+
+### 为什么会漏过测试
+
+- 模拟测试要么不输出 runner 行，要么只输出明确的致命前缀，从未构造过“先打印无害通知、随后子进程非零退出”的组合；
+- 真实 Landlock 测试依赖主机内核 ABI，在完整 ABI 主机上不会打印部分强制执行通知，没有内核时又会自行跳过。
+
+### 修复与更深一层的边界
+
+1. **结构化分类规则 `RunnerFailureRule`**：不再用裸子串列表，而是携带可选的允许退出码（Landlock 限定为 `125`）、不区分大小写的逐行致命签名，以及按整行精确匹配排除的信息性行；
+2. **先排除再判定，前后台共用同一分类器**：`bash-sandbox` 的前台和后台执行共用一个返回证据的分类函数；致命证据优先于拒绝，报告的是匹配到的那一行致命诊断而不是盲取第一行；
+3. **保留下层结构化错误**：`tool-fs-search` 改为通过 `ctx.subprocess` 直接运行打包的 ripgrep，绕开沙箱化 bash seam；
+4. **原生边界确定性回归**：用一个打印该通知再 `exec` 负载的最小 POSIX 包装脚本固定回归测试（`partial-landlock.spec.ts`），不再依赖主机内核是否凑巧是旧 ABI。
+
+这次复盘还指出了一个**未彻底消除的限制**：stderr 依然是**带内（in-band）**归因通道。一个被约束的子进程仍然可以故意打印致命行并以 125 退出，制造可用性误归因。更严格的“多项证据同时成立”能挡住偶然撞车，但要真正验证写入者身份，需要独立的带外状态协议。
+
+**这条复盘最值得记住的结论是：进程失败归因需要多项独立证据（如 `exit 125` + 非信息性致命行）；共享前缀不是协议。** 真实的 `ctx.subprocess` seam、OS Seatbelt/bwrap 沙箱以及 `RunnerFailureRule` 实现会在 [阶段 10.1](/stages/stage-10/01-subprocess-seam-and-os-sandbox) 亲手落地，持久终端与后台任务则在 [阶段 10.2](/stages/stage-10/02-shell-persistent-terminals-and-jobs) 继续展开。
 
 ---
 
 ## 5. 动手实验与思考题
 
-运行本讲实验脚本，亲眼见证 80 行日志被自动 Spill 落盘后又被精准回读出第 50 行报错，以及未读盲改被拦下：
+运行本讲实验脚本，观察 80 行日志被自动 Spill 落盘后按需回读第 50 行报错，以及未读盲改被拦截：
 
 ```bash
 pnpm stage4:ex4
 ```
 
 **思考题：**
-1. 如果你把 `workspaceRoot` 设为 `/Users/demo/project`，且工作区里存在一个**软链接（symlink）**指向 `/etc/hosts`，仅仅靠 `path.resolve()` 能防住越界吗？（提示：思考 `fs.realpathSync()`！）
-2. 在 `ws_edit` 中，如果一个文件被**外部编辑器**改过内容，而 Agent 仍以为自己 5 分钟前读过（还在 `observedFiles` 里），怎么升级成“乐观锁防覆盖”？（提示：在 `observedFiles` 中同时记录文件读取时的 `mtimeMs` 或内容 `SHA-256` 哈希！）
-3. 当 `ws_read` 读取 80 行触发 Spill 后，如果模型连续调了 3 次 `read_spill` 读同一份文件，会不会出现并发安全问题？为什么？
+1. 如果 `workspaceRoot` 设为 `/Users/demo/project`，且目录里存在一个**软链接（symlink）**指向 `/etc/hosts`，仅靠 `path.resolve()` 能防住越界吗？改用 `fs.realpathSync()` 时又要如何处理“待创建的新文件还不存在”的情况？
+2. 在 `ws_edit` 里，如果文件在 `ws_read` 后被外部编辑器改过了，如何把 `observedFiles` 升级成基于 `SHA-256` 哈希或 `mtimeMs` 的乐观锁检查？
+3. 结合 Postmortem 0004：如果你自己包装了一个 CLI 子进程工具，应该用什么规则区分“包装器本身启动失败”和“被包装的子命令返回了非零退出码”？
 
 ---
 
 ## 6. 源码附录说明
 
-下方自动同步块完整嵌入了 `04-spill-and-read-before-edit.ts`、`spill-store.ts` 与 `workspace-tools.ts` 全部 3 个源文件，零省略可直接跟着敲出完整功能！
+下方自动同步块完整嵌入了 `04-spill-and-read-before-edit.ts`、`spill-store.ts` 与 `workspace-tools.ts` 全部 3 个源文件。
 
 ## 7. 源码阅读引导
 
-建议重点对照 `spill-store.ts` 中的 `applySpill` 对异步/同步 `next()` 返回值的兼容处理——无论下游工具返回的是普通对象还是 `Promise`，middleware 都能稳定生效。
+阅读 `spill-store.ts` 时可以重点看 `applySpill` 对异步与同步 `next()` 返回值的兼容处理——无论下游工具返回普通对象还是 `Promise`，`tools/post-execute` 中间件都能保持一致行为。
 
 <!-- BEGIN FULL-SOURCE:stage4-ex4-spill -->
 

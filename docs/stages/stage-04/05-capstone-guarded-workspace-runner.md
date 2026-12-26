@@ -1,6 +1,6 @@
 # 4.5 阶段 4 大作业实战：从零构建『Guarded Workspace Runner』
 
-> **项目定位**：这是你的**第五个完整独立工程项目**——一套可直接作为任何 AI 编程助手安全执行底座的 **受守卫本地工具运行时**，完整集成了 6 步流水线、单调守卫、`y/a/n` 三态交互审批、并发安全池/独占屏障、作用域工具隔离、**Spill 大输出自动溢写** 与 **Read-Before-Edit 先读后改防线**！
+> **项目定位**：这是你的第五个完整独立工程项目——一套可作为 AI 编程助手安全执行底座的**受守卫本地工具运行时**。它集成了 6 步流水线、单调守卫、`y/a/n` 三态交互审批、并发安全池与独占屏障、作用域工具隔离、Spill 大输出自动溢写，以及 Read-Before-Edit 先读后改防线。
 >
 > **参考实现目录**：`stages/stage-04-tool-pipeline/capstone/`
 > **一键体验**：`pnpm stage4:capstone`（全链路演示） | `pnpm stage4:cli`（交互式工具执行器）
@@ -9,48 +9,84 @@
 
 ## 1. 产品需求规格与系统架构
 
+在给真实仓库接入 Agent 之前，哪怕是最轻量的本地工具运行器，也得先回答四个工程问题：谁能拦住模型误读 `.env` 或越界路径？谁能防止它没读过文件就直接覆写？多个只读查询和写操作混在同一批时怎么调度才既快又不竞态？工具返回几万字符日志时怎么不撑爆上下文？
+
+下面的模块划分就是对这四个问题的直接回应：
+
 | 模块 | 文件 | 核心职责 | 对应章节 |
 | :--- | :--- | :--- | :---: |
-| **工具流水线内核** | `tool-pipeline.ts` | `defineTool`、`projectToolSchema`、`validateToolArgs`、6 步流水线、单调守卫、并发池+独占屏障、作用域 `ToolRestriction` | 4.1～4.3 |
-| **Spill 溢写存储** | `spill-store.ts` | `ctx.spillStore` 无损落盘、不透明 `locator` 句柄、`tools/post-execute` 自动溢写策略、`read_spill` 分页回读工具 | 4.4 |
-| **交互审批策略** | `approval-policy.ts` | `ctx.approval` 服务 + `tools/pre-execute` 询问策略，支持 `allow-once` / `allow-session` / `deny` | 4.2 |
-| **工作区工具集** | `workspace-tools.ts` | `ws_list` / `ws_read` / `ws_grep`（并行安全）+ `ws_edit`（独占写+Read-Before-Edit+Diff）+ 防越界与 `.env*` 单调守卫 | 4.4 |
-| **交互控制台** | `cli.ts` | 提供 `/tools`、`/spills`、`/call <工具> <JSON>` 与终端交互 `y/a/n` 审批 | 4.5 |
-| **全链路演示** | `demo.ts` | 自动创建临时工作区跑完越界拦截、盲改拦截、读后 Diff、Spill 溢写回读与只读子作用域过滤 | 4.5 |
-| **验收测试** | `tool-pipeline.test.ts` | 5 组 Vitest 单元测试完整覆盖全部核心安全与调度不变式 | 质量门禁 |
+| 工具流水线内核 | `tool-pipeline.ts` | `defineTool`、`projectToolSchema`、`validateToolArgs`、6 步流水线、单调守卫、并发池+独占屏障、作用域 `ToolRestriction` | 4.1～4.3 |
+| Spill 溢写存储 | `spill-store.ts` | `ctx.spillStore` 无损落盘、不透明 `locator` 句柄、`tools/post-execute` 自动溢写策略、`read_spill` 分页回读工具 | 4.4 |
+| 交互审批策略 | `approval-policy.ts` | `ctx.approval` 服务 + `tools/pre-execute` 询问策略，支持 `allow-once` / `allow-session` / `deny` | 4.2 |
+| 工作区工具集 | `workspace-tools.ts` | `ws_list` / `ws_read` / `ws_grep`（并行安全）+ `ws_edit`（独占写+Read-Before-Edit+Diff）+ 防越界与 `.env*` 单调守卫 | 4.4 |
+| 交互控制台 | `cli.ts` | 提供 `/tools`、`/spills`、`/call <工具> <JSON>` 与终端交互 `y/a/n` 审批 | 4.5 |
+| 全链路演示 | `demo.ts` | 自动创建临时工作区跑完越界拦截、盲改拦截、读后 Diff、Spill 溢写回读与只读子作用域过滤 | 4.5 |
+| 验收测试 | `tool-pipeline.test.ts` | 5 组 Vitest 单元测试覆盖全部核心安全与调度不变式 | 质量门禁 |
 
-![阶段 4：2026 工具安全护城河 —— Spill 溢写、Read-Before-Edit 与审批缓存](/images/stage4-spill-and-sandbox.svg)
+![阶段 4：Spill 溢写、Read-Before-Edit 与审批缓存](/images/stage4-spill-and-sandbox.svg)
+
+本运行器跑通了工具执行的最小闭环内核；在后续演进中，它会在此基础上继续接入 `projectContent` → 快照规范化 → `finalizeContent` 的两段内容不变式、`fs/write-intent` / `fs/edit-intent` / `fs/observed` 事件层、同步冻结的 `tools/result` 通知，以及整批结算后的 `additionalContexts` FIFO 追加（真实 `ctx.subprocess` 与 OS 沙箱见 [阶段 10.1](/stages/stage-10/01-subprocess-seam-and-os-sandbox)，持久终端与后台任务见 [阶段 10.2](/stages/stage-10/02-shell-persistent-terminals-and-jobs)）：
+
+![完整 deepseek-harness 工具执行流水线](/images/stage4-official-dsh-tool-pipeline.svg)
 
 ---
 
-## 2. 分 6 步从零实现复盘
+## 2. 渐进式手敲三里程碑（V1 → V2 → V3）
 
-### Step 1：先筑牢工具注册表与 6 步流水线（`tool-pipeline.ts`）
+从空白目录亲手实现本阶段时，推荐按下面三个里程碑逐层推进，用红绿测试锁住每一步的不变量：
 
-确保每一条调用都严格执行：`tool/call` 落盘 → JSON 与 Schema 校验 → `pre-execute`（含 `approval` fail-closed）→ **单调守卫** → `execute`（含可选超时）→ `post-execute` → `tool/result` 落盘与 `tools/result` 广播。
+| 里程碑 | 目标与关键文件 | 核心通过标准 |
+| :--- | :--- | :--- |
+| **V1 最小核心** | 实现 `defineTool`、`projectToolSchema`、`validateToolArgs` 与单条调用流水线（`tool-pipeline.ts`） | 宿主机私有字段不泄漏到投影 Schema；非法参数稳定转为 `INVALID_ARGS` 错误回传而不是抛异常 |
+| **V2 核心不变量** | 补齐 `pre-execute` 审批（fail-closed）、`MonotonicGuard`、冻结 `envelope`、并发池与独占屏障、取消配对 `ABORTED_BEFORE_DISPATCH` | 审批服务缺席时返回 `APPROVAL_UNAVAILABLE`；`.env*` 与越界路径被单调守卫拦截；只读工具并行提速且结果仍按模型原序提交 |
+| **V3 完整实现** | 接入 `spill-store.ts`、`approval-policy.ts`、`workspace-tools.ts`（Read-Before-Edit + Unified Diff）与交互 `cli.ts` | `read_spill` 不触发递归溢写；盲改被 `READ_BEFORE_EDIT` 拦截；`demo.ts` 跑通完整 Diff 与 Spill 按行回读闭环 |
+
+**`starter/` 红绿测试实操命令**：
+
+```bash
+# 运行本阶段 starter 脚手架红绿测试，按 V1 -> V2 -> V3 逐个把红灯变绿
+pnpm test:starter stages/stage-04-tool-pipeline/starter
+
+# 全部手写完成后，运行 capstone 全量验收测试
+pnpm test stages/stage-04-tool-pipeline
+```
+
+---
+
+## 3. 分 6 步从零实现复盘
+
+### Step 1：筑牢工具注册表与 6 步流水线（`tool-pipeline.ts`）
+
+确保每一条调用都按顺序经过：`tool/call` 落盘 → JSON 与 Schema 校验 → `pre-execute`（含 `approval` fail-closed）→ 单调守卫 → `execute`（含可选超时）→ `post-execute` → `tool/result` 落盘与 `tools/result` 广播。
+
+实现时最容易忽略的两处：一是传给 `pre-execute` 与守卫的 `envelope` 必须深冻结关键字段，防止监听器在检查后篡改参数；二是批次中途取消时要为尚未派发的调用补齐成对的 `tool/call` 与 `ABORTED_BEFORE_DISPATCH` 结果。
 
 ### Step 2：挂载 Spill 大输出溢写策略（`spill-store.ts`）
 
 重点检查两件事：
-1. `read_spill` 自身必须跳过后置溢写判定，绝不陷入死循环；
-2. 仅通过 `this.records.get(locator)` 查找磁盘路径，杜绝模型伪造路径穿越。
+1. `read_spill` 自身必须跳过后置溢写判定，避免“回读 → 又被溢写 → 再回读”的死循环；
+2. 仅通过 `this.records.get(locator)` 查找磁盘路径，不接受模型传入的任意路径。
+
+工程权衡：本阶段为了保持核心路径聚焦，把 `records` 索引放在内存里，重启后旧 `locator` 会失效；生产实现（如 `spill-local`）需要配合 `0700` 私有目录、`sha256(sessionId)` 命名空间和 `open(path, 'wx', 0o600)` 排他写入，并把保存失败处理为保留原内联结果的尽力而为降级。
 
 ### Step 3：实现三态会话审批策略（`approval-policy.ts`）
 
 把 `askHandler` 设计成可注入回调，这样：
 - 在 `cli.ts` 里可以弹出交互式 `[y]仅本次 / [a]本会话总是允许 / [n]拒绝`；
-- 在 `tool-pipeline.test.ts` 与 `demo.ts` 里可以注入确定性函数实现 100% 自动化测试！
+- 在 `tool-pipeline.test.ts` 与 `demo.ts` 里可以注入确定性函数实现自动化测试。
+
+记住在非高风险工具路径上必须调用 `return next()` 而不是 `return { action: 'allow' }`，否则会把更内层其他策略插件的拦截直接吞掉。
 
 ### Step 4：实现真实工作区工具集（`workspace-tools.ts`）
 
-4 个工具职责分工极其鲜明：
-- 只读 3 剑客（`ws_list` / `ws_read` / `ws_grep`）全部标 `isConcurrencySafe: true`，享受并发池提速；
-- 写操作（`ws_edit`）标 `isConcurrencySafe: false` 形成独占屏障，同时强制检查 `observedFiles.has(full)`；
-- 单调守卫同时守住 `path.sep` 目录边界和 `.env*` 文件名红线！
+4 个工具的分工明确：
+- 只读 3 个工具（`ws_list` / `ws_read` / `ws_grep`）全部标 `isConcurrencySafe: true`，进入有界并发池；
+- 写操作（`ws_edit`）标 `isConcurrencySafe: false` 形成独占屏障，同时强制检查 `observedFiles.has(full)` 并要求 `findText` 精确匹配；
+- 单调守卫同时守住 `path.sep` 目录边界和 `.env*` 文件名红线。
 
 ### Step 5：组装交互式终端与自动化演示（`cli.ts` & `demo.ts`）
 
-在 `cli.ts` 中，你可以像模拟大模型一样亲自手工敲入 `/call` 体验每一条工具调用穿过 6 道关卡的真实手感！
+在 `cli.ts` 里，你可以像大模型一样手动输入 `/call` 体验每一条工具调用穿过 6 道关卡的反馈；在 `demo.ts` 里，同一个脚本会构造临时工作区把越界拦截、盲改拦截、审批复用、Spill 回读和只读子作用域过滤一次跑完。
 
 ### Step 6：运行验收演示、交互终端与全部单元测试
 
@@ -61,7 +97,7 @@ pnpm stage4:capstone
 # 2. 运行阶段 4 全部 5 组单元测试
 pnpm test stages/stage-04-tool-pipeline
 
-# 3. 启动交互式 Guarded Workspace Runner！
+# 3. 启动交互式 Guarded Workspace Runner
 pnpm stage4:cli
 ```
 
@@ -77,30 +113,31 @@ runner > /spills
 
 ---
 
-## 3. 验收自检清单
+## 4. 验收自检清单
 
-- [ ] `pnpm stage4:ex1` ～ `pnpm stage4:ex4` 全部跑通并理解设计原因
+- [ ] `pnpm stage4:ex1` ～ `pnpm stage4:ex4` 全部跑通并能说明设计原因
 - [ ] `pnpm stage4:capstone` 清晰打印：`c2` 被 `GUARD_DENIED` 拦截、`c3` 被 `READ_BEFORE_EDIT` 拦截、`c5` 复用 `allow-session` 产出 Unified Diff、`c7` 从 Spill 文件精准读出第 41 行 `FATAL` 错误
 - [ ] `pnpm test stages/stage-04-tool-pipeline` 显示 `5 passed (5)`
 - [ ] 确认只读子作用域看不到 `ws_edit` 与 `read_spill`
 
 ---
 
-## 4. 常见排雷指南
+## 5. 常见排雷指南
 
 | 现象 | 原因 | 解决方法 |
 | :--- | :--- | :--- |
-| 调用 `ws_edit` 报 `APPROVAL_UNAVAILABLE` | 挂了要求 `ask` 的策略插件，但忘记挂载 `approval` 服务 | 检查是否调用了 `ctx.plugin(createApprovalPolicyPlugin(...))`（这是刻意设计的 fail-closed 安全保护！） |
+| 调用 `ws_edit` 报 `APPROVAL_UNAVAILABLE` | 挂了要求 `ask` 的策略插件，但忘记挂载 `approval` 服务 | 检查是否调用了 `ctx.plugin(createApprovalPolicyPlugin(...))`（刻意设计的 fail-closed 行为） |
 | `ws_edit` 提示 `READ_BEFORE_EDIT` | 当前会话尚未对目标文件执行 `ws_read` | 先调用 `ws_read` 读取该文件再编辑 |
-| `read_spill` 提示找不到定位符 | `locator` 拼写错误或进程重启后未持久化索引 | 用 `/spills` 查看当前有效定位符列表 |
+| `read_spill` 提示找不到定位符 | `locator` 拼写错误或进程重启后内存索引已清空 | 用 `/spills` 查看当前有效定位符列表 |
+| 子进程工具正常无匹配却误报沙箱故障 | 类似 Postmortem 0004：仅凭共享 stderr 前缀 + 非零退出码做了过宽归因 | 按多证据合取归因（先精确排除信息性通知，再检查退出码与致命行），并保留下层结构化错误码 |
 
 ---
 
-## 5. 进阶拓展挑战
+## 6. 进阶拓展挑战
 
-1. **拓展 A：添加 `ws_create` 与 `ws_shell` 工具**：给 `ws_shell` 强制加上 `isConcurrencySafe: false`、命令超时 `timeoutMs`、危险命令单调守卫（拒绝 `rm -rf /` 等）和审批保护！
-2. **拓展 B：把 `Spill` 溢写索引持久化到磁盘 JSON**：重启进程后依然能通过 `read_spill` 读回上一轮会话溢写的大输出文件！
-3. **拓展 C：把 `ws_read` 的 `observedFiles` 升级为 `Session` 事件 `fs/observed`**：完美对齐 `deepseek-harness` 官方架构，让跨重启恢复的会话也保留“已读文件”证据！
+1. **拓展 A：添加 `ws_create` 与 `ws_shell` 工具**：给 `ws_shell` 强制加上 `isConcurrencySafe: false`、命令超时 `timeoutMs`、危险命令单调守卫和审批保护；真实 `ctx.subprocess`、OS 沙箱与 `RunnerFailureRule` 会在 [阶段 10.1](/stages/stage-10/01-subprocess-seam-and-os-sandbox) 展开，持久终端与后台任务见 [阶段 10.2](/stages/stage-10/02-shell-persistent-terminals-and-jobs)。
+2. **拓展 B：把 `Spill` 溢写索引持久化到磁盘 JSON**：重启进程后依然能通过 `read_spill` 读回上一轮会话溢写的大输出文件。
+3. **拓展 C：把 `ws_read` 的 `observedFiles` 升级为 `Session` 事件 `fs/observed`**：并补齐 `fs/write-intent` / `fs/edit-intent` 拦截点，让跨重启恢复的会话也保留已读证据。
 
 ---
 
@@ -2122,3 +2159,9 @@ describe('Stage 4 Capstone: Guarded Workspace Runner', () => {
 ```
 
 <!-- END FULL-SOURCE:stage4-capstone-all -->
+
+---
+
+## 下一站：让这双“安全的手”自己思考和循环
+
+到这里，你已经亲手打造了一个带着参数校验、六段式审批守卫、并发池和路径边界保护的 `GuardedWorkspaceRunner`。不过现在它还只是被动等待你逐条下达工具调用；在 [阶段 5：Agent 主循环](/stages/stage-05/01-context-engineering-and-prompt-assembly) 里，我们会把大模型、上下文组装和双队列收件箱接进来，驱动这双手真正自主地“思考 → 调用 → 观察 → 修正”，进化成你的第一版 `Mini-Claude-Code`。

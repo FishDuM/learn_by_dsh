@@ -1,28 +1,30 @@
 # 7.1 长时会话生存术：工具配对平衡压缩与 `CONTEXT_OVERFLOW` 原地恢复
 
-> **本讲目标**：让你的 Agent 跑满 50 轮、读取上百个文件依然稳如老狗！这一讲我们将从第一性原理拆解 **为什么“随便 `slice()` 截断旧消息”会立刻炸穿大模型 API**，并亲手构建 `deepseek-harness` 同源的 **工具配对平衡检测（`isToolPairingBalancedAt`）、低成本旧工具结果剪枝（`pruneOldToolResults`）、压力预防 + 溢出急救双触发机制与事务锁事件对**。
+> **本讲目标**：让 Agent 跑过 50 轮、读取上百个文件依然能正常收尾，既不把预算耗在旧日志上，也不因为粗暴截断触发协议报错。本讲拆解 `isToolPairingBalancedAt` 工具配对平衡检测、`pruneOldToolResults` 低成本剪枝、压力预防与溢出急救双触发机制，以及官方 `deepseek-harness` 用 `surfaceReplacementGeneration` 门控溢出重试的工程逻辑。
 >
 > **配套实验**：`pnpm stage7:ex1`
 
+> **前情衔接与新生直觉**：有了阶段 6 的扩展工作台，Agent 已经能按需查规范、调外部工具了。可一旦让它独自跑一个动辄半小时的大任务，很快就会遇到两道新坎：一是聊天记录越滚越长，脑容量（上下文窗口）装不下；二是一个人既调研又写代码又审查，容易顾此失彼。阶段 7 就是帮它升级成“能打持久战的小团队”——先学会在不弄丢记忆线索的前提下给历史瘦身，再把大活拆成有先后依赖的任务图（DAG），交给多个并发协作的角色分工完成。如果你对事件循环里的并发调度与崩溃恢复还没建立直觉，可以先看一眼 [新生起步 4：事件循环、闭包回收与崩溃一致性](/guide/freshman-camp/04-event-loop-closures-and-crash-safety)。
+
 ---
 
-## 1. 痛点引入：当会话跑过第 15 轮，最常发生的两种崩溃
+## 1. 长会话第 15 轮最常见的两种故障
 
-长时自主任务（比如重构一个大型模块）几乎必然会撞上两面墙：
-1. **静默费用爆炸与注意力坍塌**：几十步前的巨型日志输出仍留在上下文里，每发一次请求都要重复付钱；
-2. **粗暴截断导致的 `400 Bad Request`**：新手一急就写 `messages.slice(-10)`，结果刚好把 `assistant(tool-call #5)` 切掉了，却把孤零零的 `tool/result(#5)` 留在窗口开头——大模型服务商当场拒绝请求！
+只要 Agent 开始跑真实的长时任务（比如跨模块重构、连续排查构建失败），上下文很快就会撞上两面墙：
+
+第一面墙是**账单上涨和注意力稀释**。第 3 轮执行测试时打印的 4,000 行堆栈日志、第 6 轮读取的整份依赖文件，到了第 18 轮依然每发一次请求就原样重传一遍。你不仅在为过期的证据反复付钱，模型也更容易在长噪声里遗忘当前轮次真正要修的那个函数。
+
+第二面墙更直接：**粗暴截断引发的 `400 Bad Request`**。很多实现遇到超窗时的本能反应是 `messages.slice(-10)`，结果切割线恰好落在某次工具调用中间——`assistant(tool-call #5)` 被切掉了，而紧随其后的 `tool/result(#5)` 还留在窗口开头。大模型服务商收到一个“没有调用方的工具结果”，直接返回协议错误并中断整个任务。
 
 ![阶段 7：工具配对安全压缩、溢出原地恢复 与 Goal 自主续跑](/images/stage7-goal-and-compaction.svg)
 
 ---
 
-## 2. 第一性原理：工具配对不变式（Tool Pairing Invariant）
+## 2. 工具配对不变式（Tool Pairing Invariant）
 
-大模型协议对工具消息有一条铁打的契约：
+各大模型 API 对工具消息都有一条硬性约束：发送给模型的历史序列里，每一个 `tool/result(toolCallId)` 都必须在它前面找到同 ID 的 `assistant(tool-call)`；每一个被保留的 `assistant(tool-call)` 也必须在后面找到匹配的 `tool/result`。
 
-> 在发送给模型的历史序列里，**每一个 `tool/result(toolCallId)` 都必须在它前面找到同 ID 的 `assistant(tool-call)`；每一个 `assistant(tool-call)` 都必须在后面紧跟匹配的 `tool/result`！**
-
-在 `stages/stage-07-teams-and-goals/capstone/compaction.ts` 中，我们在选定替换区间 `[startSeq, endSeq]` 之前，必须沿着候选边界 `cutIndex` 执行 `isToolPairingBalancedAt()` 检查：
+在 `stages/stage-07-teams-and-goals/capstone/compaction.ts` 中，选定替换区间 `[startSeq, endSeq]` 之前，必须沿着候选切割点 `cutIndex` 执行 `isToolPairingBalancedAt()` 校验：
 
 ```ts
 // 校验候选切割边界 cutIndex 左侧的 tool-call 与 tool/result 是否完全成对闭合
@@ -47,71 +49,85 @@ export function isToolPairingBalancedAt(nodes: readonly SessionEvent[], cutIndex
 }
 ```
 
-如果 `pendingCalls.size !== 0`，说明切割线刚好把一对 `tool-call` 和 `tool/result` 拦腰斩断！我们只需要不断把 `cutIdx` 往前挪（`cutIdx -= 1`），直到找到**最大的一个完全平衡的安全边界**；如果始终找不到，宁可返回 `null` 也不做危险切割！
+只要 `pendingCalls.size !== 0`，说明候选切点把一对 `tool-call` 和 `tool/result` 拦腰拆开了。处理办法非常朴素：把 `cutIdx` 不断向前挪（`cutIdx -= 1`），直到找到最大的一个平衡切点；如果一路退回起点仍找不到合法边界，宁可返回 `null` 放弃本次切割，也不制造一条必然报错的畸形请求。
+
+这种保守策略的代价很明确：极端情况下（比如单步并行发起了 20 个大工具调用且紧贴当前轮），可压缩区域会比预期更小。但在长会话里，“少压一点”永远优于“把协议打崩”。
 
 ---
 
-## 3. 两段式省钱漏斗：先剪枝（Pruning），再摘要（Compaction）
+## 3. 两段式压缩策略：先剪枝（Pruning），再摘要（Compaction）
 
-直接把所有历史扔给 LLM 生成摘要其实很贵，而且容易丢失精确细节。生产级压缩往往采用**两段式漏斗**：
+直接把所有旧消息丢给 LLM 做摘要其实并不划算：一是摘要本身要消耗 Token 和延迟，二是模型做总结时很容易把精确的报错行号、文件路径或参数名“意译”丢掉。生产里更稳妥的做法是拆成两段：
 
-1. **第一段：`pruneOldToolResults()` 低成本精准瘦身**
-   - 保留最近 `keepRecentNodes` 个节点完全不动（模型当下正在推理的证据绝不碰！）；
-   - 对更早的超长 `tool/result`（例如超过 `600` 字符的旧日志），用阶段 2 的 `surfaceOp: { op: 'replace', startSeq: ev.seq, endSeq: ev.seq }` 原地替换为紧凑预览 + 剪枝提示。
-   - **最关键**：`toolCallId` 完好保留，工具配对不变式 100% 不受影响，且零 LLM 调用成本！
+1. **第一段：`pruneOldToolResults()` 低成本原地剪枝**
+   - 最近 `keepRecentNodes` 个节点保持原样（模型当前推理正在依赖的证据不能动）；
+   - 对更早的超长 `tool/result`（例如超过 `600` 字符的旧日志），用阶段 2 的 `surfaceOp: { op: 'replace', startSeq: ev.seq, endSeq: ev.seq }` 原地替换为紧凑预览和剪枝说明；
+   - `toolCallId` 完好保留，工具配对不变式不受影响，而且整个过程**零 LLM 调用成本**。
 2. **第二段：区间摘要替换（`compactNow()`）**
-   - 跳过最开头的 `system/message`（静态系统人设与安全规则永不压进普通摘要！）；
-   - 写入严格的事务锁事件对：
-     - `compaction/start`（加锁标记）
-     - `user/message` + `surfaceOp: { op: 'replace', startSeq, endSeq }`（**无损遮蔽旧视图，原审计历史永久保留！**）
-     - `compaction/summary`（记录被遮蔽序号与前后 Token 对比）
-     - `compaction/end`（释放锁或记录错误）
+   - 跳过最开头的 `system/message`，静态人设与安全规则不能压进普通对话摘要；
+   - 按顺序写入事务锁事件对：
+     - `compaction/start`（标记开始压缩）
+     - `user/message` + `surfaceOp: { op: 'replace', startSeq, endSeq }`（无损遮蔽旧视图，原始审计日志完整保留）
+     - `compaction/summary`（记录被遮蔽的序号范围与前后 Token 统计）
+     - `compaction/end`（标记结束，或在失败时记录错误信息）
+
+这里有一个现实取舍：使用 `surfaceOp: replace` 会让底层日志字节数只增不减，存储空间会略微变大。换来的收益是可回放、可审计、可随时 Fork——排查一次线上误压缩时，你能准确看到“到底压掉了哪几条消息”。
 
 ---
 
-## 4. 双触发闭环：预防性 `pre-step` + 急救性 `request-finish` 原地重试
+## 4. 双触发闭环与 `surfaceReplacementGeneration` 重试门控
 
-还记得我们在阶段 5 埋下的伏笔吗？**为什么 `CONTEXT_OVERFLOW` 恢复必须挂载在 `agent/request-finish` 而不是阶段 3 的 `llm-retry`？**
+为什么 `CONTEXT_OVERFLOW` 恢复必须挂在 `agent/request-finish`，而不是阶段 3 的通用重试层 `llm-retry`？因为 `llm-retry` 只负责网络抖动和 `429` 限流，重试时发出的请求字节完全不变；而上下文溢出如果不改变请求体，原地重发多少次都会得到同样的错误。
 
-看看 `createCompactionPlugin()` 中那段堪称教科书的双触发代码：
-- **① 预防性触发（`agent/pre-step`）**：每次准备发请求前，如果估算 Token ≥ `tokenThreshold`，先默默压缩再继续；
-- **② 急救性触发（`agent/request-finish`）**：就算本地估算有误差（例如某种代码或生僻字符真实 Tokenizer 密度高于估算值），真撞上了服务商返回的 `CONTEXT_OVERFLOW` 错误，本插件会：
-  1. 检查 `overflowRetryCount` 是否超过 `maxOverflowRetries`（默认 `1`，防止死循环！）；
-  2. 以更激进的 `keepRecentOverride = 1` 立刻执行一次安全压缩；
-  3. 返回 **`{ kind: 'retry' }`**——`AgentLoop` 会在当前**已经打开的 Step 内**重新调用 `session.deriveMessages()` 再发一次请求，**既不报错中断用户，也绝不重复写入 `user/message`！**
+在 `createCompactionPlugin()` 中，压缩通过两条路径触发：
+- **预防性触发（`agent/pre-step`）**：每次准备构造请求前，若估算 Token 达到 `tokenThreshold`，先做剪枝和必要的摘要再继续；
+- **急救性触发（`agent/request-finish`）**：本地 Token 估算总会有误差（尤其遇到密集代码或生僻字符），真撞上服务商返回的规范 `CONTEXT_OVERFLOW` 时，插件会：
+  1. 检查重试计数是否超过 `maxOverflowRetries`（默认 `1`），防止反复失败；
+  2. 先尝试可选的工具结果剪枝，必要时再以更激进的 `keepRecentOverride = 1` 执行摘要；
+  3. 仅当确实腾出了空间时，才返回 **`{ kind: 'retry' }`**，让 `AgentLoop` 在当前**已经打开的步骤内**重新派生请求并重试——不重复执行 `system-prompt/assemble`、`agent/pre-step` 或 `user/message` 准入。
+
+![阶段 7：Compaction 安全切点重试门控 与 Goal 状态/激活分离 CAS](/images/stage7-compaction-region-and-goal-cas.svg)
+
+在 `dsh` 的生命周期契约里，这里还有一条极其关键的门控规则：**`surfaceReplacementGeneration` 推进检查**。
+
+每一次真正生效的 `replace`（无论是剪枝还是摘要）都会让表面替换代次 `surfaceReplacementGeneration` 递增。当 `CONTEXT_OVERFLOW` 发生时，驱动器只有确认 `nextGen > prevGen`——也就是剪枝或摘要确实改变了发送给模型的表面视图——才允许发起重试；如果 `nextGen === prevGen`（例如所有历史都在不可压缩的 `system/message` 或单条超大新消息里，压无可压），就**不重试，让原始请求错误直接生效并结束当前步骤**。
+
+这个门控把“可能无限空转的自动恢复”变成了有严格单调进展保证的确定性逻辑：要么历史确实变短了再试一次，要么立刻把真实的溢出错误抛给上层处理。
 
 ---
 
-## 5. 反面踩坑对比
+## 5. 常见错误做法对比
 
-| 反面做法 | 灾难后果 | 正确做法（`compaction.ts`） |
+| 错误做法 | 实际后果 | 本实现做法（`compaction.ts`） |
 | :--- | :--- | :--- |
-| 直接从数组里 `splice()` 删掉旧消息 | 破坏不可变审计日志，无法回放排障与 Fork | 使用 Stage 2 `surfaceOp: replace` 无损遮蔽 |
-| 按固定消息条数 `slice(-6)` 截断 | 经常切断 `tool-call` 与 `tool/result`，API 直接 400 崩溃 | 必经 `isToolPairingBalancedAt()` 边界平衡检验 |
-| `CONTEXT_OVERFLOW` 不设 `maxOverflowRetries` | 如果单条新消息本身超窗，触发无限压缩重试死循环 | 按 `agentId:turn:step` 严格计数，默认最多急救 1 次 |
-| 压缩时把开头的 `system/message` 一并摘要掉 | 模型彻底忘记自己是谁、忘记全部安全红线 | `firstCompactableIdx` 显式跳过 `system/message` |
+| 直接对消息数组执行 `splice()` 删除旧消息 | 破坏不可变审计日志，无法回放与 Fork | 使用 Stage 2 `surfaceOp: replace` 无损遮蔽 |
+| 按固定条数 `slice(-6)` 截断历史 | 容易切断 `tool-call` 与 `tool/result`，触发 API 400 | 必经 `isToolPairingBalancedAt()` 边界平衡检验 |
+| `CONTEXT_OVERFLOW` 不判断表面是否有实质变化就重试 | 单条消息本身超窗时反复空转重试，浪费时间与额度 | 检查 `maxOverflowRetries` 并严格执行 `surfaceReplacementGeneration` 推进门控 |
+| 把开头的 `system/message` 一并压进摘要 | 丢失核心指令、权限边界与输出格式要求 | `firstCompactableIdx` 显式跳过 `system/message` |
 
 ---
 
-## 6. 官方 `deepseek-harness` 源码对照
+## 6. 核心契约总览与后续扩展
 
-对照 `reference/deepseek-harness/`：
-- `packages/compaction/compaction-basic/src/region.ts`：完整实现了 `toolPairingBalancedBefore` 与可压缩区域划分算法；
-- `packages/compaction/compaction-basic/src/index.ts`：压力触发与溢出恢复双路径、`compaction/start|summary|end` 锁事件对；
-- `docs/subsystems/compaction.zh.md`：还介绍了图片卸载（Image Offload）与 `surfaceGeneration` 重建机制——每次 `replace` 后系统提示词代数递增，让上层 UI 与缓存策略清晰感知历史已重排。
+本讲落地的压缩引擎守住了长时会话的三条底线：
+- **配对安全切点**：`isToolPairingBalancedAt()` 与可压缩区域划分算法，确保永不拆断 `tool-call` / `tool/result`；
+- **双触发事务闭环**：`agent/pre-step` 压力预防与 `agent/request-finish` 溢出恢复共用 `compaction/start|summary|end` 事务事件；
+- **严格单调门控**：溢出恢复发生在仍打开的步骤内，**只有剪枝或摘要推进了 `surfaceReplacementGeneration` 才重试，否则仍以原始请求错误为准**，且重试不重复组装提示词、不重复执行 pre-step 或用户消息准入。
+
+在第 9 阶段的存储压缩世代与会话投影缓存中，我们会继续把表面代次推进与持久化压缩世代打通。
 
 ---
 
 ## 7. 动手实验与思考题
 
-运行配套实验 `pnpm stage7:ex1`，对照输出确认：
+运行配套实验 `pnpm stage7:ex1`，对照输出确认两件事：
 1. `isToolPairingBalancedAt(nodes, 3)` 返回 `false`（刚好拆开 `call#1` 和 `res#1`），而 `index=4` 返回 `true`；
-2. 压缩后 `s.length`（总审计事件数）不仅没减少反而增加到了 `11`（记录了完整压缩事务与替换节点），但模型真正看到的 `surfaceNodes().length` 精准缩减为 `4`！
+2. 压缩后 `s.length`（总审计事件数）不仅没减少反而增加到了 `11`（保留了完整压缩事务与替换节点），但模型实际看到的 `surfaceNodes().length` 收缩到了 `4`。
 
 **自测思考题：**
-1. 为什么我们在 `pruneOldToolResults()` 中需要通过 `session.append(..., { op: 'replace', startSeq: ev.seq, endSeq: ev.seq })` 而不是直接修改 `ev.data.message.content`？
-2. 当发生 `CONTEXT_OVERFLOW` 时，如果 `compactNow(agent.session, meta.turn, 1)` 返回了 `null`（没有可压缩区域），`agent/request-finish` 应该返回什么？
-3. 如果某一次真实调用 LLM 生成摘要的过程中网络断了，`compaction/end` 里的 `error` 字段起到了什么关键作用？
+1. 为什么 `pruneOldToolResults()` 要通过 `session.append(..., { op: 'replace', startSeq: ev.seq, endSeq: ev.seq })` 记录剪枝，而不是直接原地修改 `ev.data.message.content`？
+2. 当发生 `CONTEXT_OVERFLOW` 时，如果 `compactNow(agent.session, meta.turn, 1)` 返回 `null`（没有推进 `surfaceReplacementGeneration`），`agent/request-finish` 应该怎么处理？
+3. 在调用真实 LLM 生成摘要的途中如果网络中断，`compaction/end` 里的 `error` 字段能为排障和回放提供什么依据？
 
 ---
 
@@ -591,8 +607,8 @@ export function createCompactionPlugin(options: CompactionOptions = {}): PluginD
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 进阶拓展方向
 
-1. **拓展 A（LLM 驱动结构化摘要器）**：给 `CompactionOptions.summarizer` 传入一个专门的廉价快速模型（如 `deepseek-chat`），要求它按 `[已完成事实 / 待办清单 / 关键文件路径 / 用户偏好]` 四段式结构输出摘要；
-2. **拓展 B（Image Offload 图片卸载）**：当历史中存在多模态图片块且超出保留窗口时，将其替换为 `[已卸载历史图片: img_01.png，需要查看请重新读取]`，大幅节省视觉 Token；
-3. **拓展 C（Spill 联动无损剪枝）**：把 `pruneOldToolResults()` 剪枝掉的原文自动存进阶段 4 的 `ctx.spillStore` 并附上 `locator`，让模型万一后悔还可以随时用 `read_spill` 找回完整证据！
+1. **拓展 A（LLM 驱动结构化摘要器）**：给 `CompactionOptions.summarizer` 传入一个专门的低成本模型（如 `deepseek-chat`），要求它按 `[已完成事实 / 待办清单 / 关键文件路径 / 用户偏好]` 四段式结构输出摘要；
+2. **拓展 B（Image Offload 图片卸载）**：当历史中存在多模态图片块且超出保留窗口时，将其替换为 `[已卸载历史图片: img_01.png，需要查看请重新读取]`，降低视觉 Token 开销；
+3. **拓展 C（Spill 联动无损剪枝）**：把 `pruneOldToolResults()` 剪枝掉的原文自动存进阶段 4 的 `ctx.spillStore` 并附上 `locator`，模型确有需要时仍可通过 `read_spill` 找回完整证据。

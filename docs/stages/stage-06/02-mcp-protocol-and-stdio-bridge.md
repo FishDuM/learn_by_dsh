@@ -1,116 +1,132 @@
 # 6.2 MCP（Model Context Protocol）协议原理与零依赖 Stdio 桥接器
 
-> **本讲目标**：撕开 **MCP** 的神秘面纱！不需要任何第三方重型 SDK，这一讲我们只用 Node.js 内置的 `node:child_process` 与 `node:readline`，从零写出完整的 **JSON-RPC 2.0 换行分隔协议、`initialize` → `tools/list` → `tools/call` 三步握手、`StdioMcpTransport` 与 `LoopbackMcpTransport` 双传输层，以及与 Stage 1/4 深度联动的自动工具注册与断连回收机制**。
+> **本讲范围**：不引入任何第三方重型 SDK，只用 Node.js 内置的 `node:child_process` 和 `node:readline`，从零写完 JSON-RPC 2.0 换行分隔协议、`initialize` -> `tools/list` -> `tools/call` 三步握手、`StdioMcpTransport` 与 `LoopbackMcpTransport` 双传输层，以及与 Stage 1/4 联动的工具注册和断连回收。
 >
 > **配套实验**：`pnpm stage6:ex2`
 
 ---
 
-## 1. 痛点引入：没有统一协议时，接 10 个外部工具要写 10 套胶水代码
+## 1. 一句 `console.log()` 引发的握手超时
 
-想象你的编程助手要接入 GitHub、PostgreSQL、Jira、Figma、内部监控平台和公司文档库。
+写第一个 MCP Stdio Server 时，很多人遇到的第一个 bug 根本不是协议格式写错，而是在服务端启动函数里顺手加了一句调试日志：
 
-在 MCP 普及之前，每接一个系统都要干三件极其重复的苦差事：
-1. 手写一份符合大模型格式的 `ToolDefinition`（参数类型、描述、校验逻辑）；
-2. 处理不同语言（Python / Go / Rust / Node）工具库的运行依赖与进程隔离；
-3. 当一个外部服务升级新增了 5 个工具时，你还得改自己的 Agent 源代码重新发布！
+```ts
+console.log('sample mcp server ready')
+```
 
-**MCP（Model Context Protocol）** 本质上就是 AI Agent 世界的 **“USB-C 接口”**：任何语言写的工具服务端只需实现一套极简的 JSON-RPC 2.0 协议，任何 Agent 宿主插上就能自动发现并安全调用它的全部工具！
+跑起来之后，Host 端死活等不到 `initialize` 响应，最后直接超时。抓一下管道流才发现，这行文本原封不动混进了 `stdout`，`readline` 把它当成一条 JSON-RPC 响应交给 `JSON.parse()`，解析失败后被当成损坏帧丢掉——或者更糟，直接让解析循环崩溃退出。
+
+这就是为什么这一讲要剥开 SDK 的黑盒，自己写一遍 Stdio 桥接器。你在没有理解底层管道约定之前接 10 个外部系统，只会得到 10 套互相打架的胶水代码：每接一个系统都要手写 `ToolDefinition`、处理多语言子进程隔离，对方一升级新增工具还得改自己代码重发。MCP（Model Context Protocol）解决的正是这个接口碎片化问题：服务端实现同一套极简 JSON-RPC 2.0 协议，宿主插上就能自动发现并调用工具。
+
+![阶段 6：Agent Skills 渐进式披露 与 MCP JSON-RPC stdio 桥接](/images/stage6-skills-and-mcp.svg)
 
 ---
 
-## 2. 第一性原理：MCP 的三步握手与换行分隔 JSON-RPC 2.0
+## 2. 三步握手与换行分隔 JSON-RPC 2.0
 
-剥离掉所有文档术语，一次完整的 MCP Stdio 会话在底层管道（`stdin` / `stdout`）里流动的就是**一行一条 JSON**（newline-delimited JSON-RPC 2.0）：
+在 `stdio` 模式下，Host 和子进程之间流动的就是“一行一条 JSON”（newline-delimited JSON-RPC 2.0），没有 HTTP 头，没有二进制长度前缀：
 
 ```text
 Host (Client)                                 MCP Server (子进程)
-  │                                               │
-  │── {"jsonrpc":"2.0","id":1,"method":"initialize",...} ──>│
-  │<── {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","serverInfo":{...}}}
-  │                                               │
-  │── {"jsonrpc":"2.0","id":2,"method":"tools/list"} ──────>│
-  │<── {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"kv_set",...}]}}
-  │                                               │
-  │   (Host 自动将远端工具以 mcp_<server>_<tool> 注册进 ctx.tools)
-  │                                               │
-  │── {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kv_set","arguments":{...}}} ──>│
-  │<── {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{...}"}]}}
+  |                                               |
+  |-- {"jsonrpc":"2.0","id":1,"method":"initialize",...} -->|
+  |<-- {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","serverInfo":{...}}}
+  |                                               |
+  |-- {"jsonrpc":"2.0","id":2,"method":"tools/list"} ------>|
+  |<-- {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"kv_set",...}]}}
+  |                                               |
+  |   (Host 将远端工具以 mcp_<server>_<tool> 注册进 ctx.tools)
+  |                                               |
+  |-- {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"kv_set","arguments":{...}}} -->|
+  |<-- {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{...}"}]}}
 ```
 
-### 为什么 `stdout` 是神圣不可侵犯的协议通道？
+### `stdout` 是协议通道，不是日志通道
 
-新手写第一个 MCP Server 时**十有八九会踩这个致命坑**：在服务端代码里随手写了一句 `console.log("server started!")`！
+在 Stdio 传输下，`stdout` 的每一行都必须是合法的 JSON-RPC 报文。启动日志、调试信息、异常堆栈全部只能写 `stderr`（比如 `console.error(...)`）。如果你要接入社区的第三方 MCP Server，启动前最好先单独跑一遍确认它没有往 `stdout` 打 banner；遇到会乱打日志的旧脚本，只能在外层包一层过滤或换用远程 HTTP 传输。
 
-> [!CAUTION]
-> **铁律**：在 Stdio 传输模式下，`stdout` 每一行都必须是合法的 JSON-RPC 响应报文！任何启动日志、调试信息或报错堆栈**只能写入 `stderr`**（例如 `console.error(...)`），否则 Host 端的 `JSON.parse()` 会立刻把你的日志当成损坏报文丢弃，导致整个握手永远超时挂起！
+### 为什么用 `dispatchMcpRequest()` 抽离协议状态机
+
+在 `mcp-bridge.ts` 里，我们把请求分发逻辑抽成了纯函数 `dispatchMcpRequest()`。好处很现实：`LoopbackMcpTransport`（内存零开销测试）和 `StdioMcpTransport`（真实子进程管道）复用同一份协议代码。单元测试不需要为了验证一个参数校验分支去反复 fork 子进程，而集成演示和 `demo.ts` 又确实跑在真实 OS 管道之上。
 
 ---
 
-## 3. 工程级细节：如何在 `mcp-bridge.ts` 中处理并发请求与孤儿进程？
+## 3. 并发回包乱序、子进程崩溃与孤儿进程回收
 
-在真实运行时，同一个 MCP 连接可能同时发出 3 个并发只读工具调用（`id=3`, `id=4`, `id=5`）。因为服务端响应速度不同，**回包顺序未必等于请求顺序**（可能 `id=5` 先回来！）。
+把协议跑通只是前半段，真正在宿主里常驻运行时会碰到三类工程问题。
 
-因此 `StdioMcpTransport` 必须维护一张挂起表：
+### 3.1 乱序回包：用 `id -> pending Map`，不用 FIFO 队列
+
+同一个 MCP 连接可能同时发出 3 个并发只读工具调用（`id=3`, `id=4`, `id=5`）。不同工具耗时差几个数量级，服务端完全可能先把 `id=5` 写回来。按先进先出队列匹配会直接张冠李戴。
+
+`StdioMcpTransport` 维护一张挂起表：
 
 ```ts
-// 键为递增请求 id，值为该请求对应的 Promise settle 回调，用于乱序回包时精准配对
+// 键为递增请求 id，值为 Promise settle 回调，用于乱序回包时精准配对
 private readonly pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>()
 ```
 
-1. **发请求时**：递增生成唯一 `id`，把 Promise 的 `resolve`/`reject` 存进 `pending`，再把 JSON + `\n` 写入 `child.stdin`；
-2. **收响应时**：`readline` 逐行读取 `child.stdout`，解析 `msg.id`，精准唤醒对应的 waiter 并立刻 `pending.delete(msg.id)`；
-3. **子进程意外退出时**：在 `child.on('exit')` 中遍历并 reject **全部** 仍在等待的 Promise，避免调用方永久悬空卡死；
-4. **优雅关闭时**：先关闭 `stdin` 并发送 `SIGTERM`，如果 1.5 秒内子进程仍未退出，兜底发送 `SIGKILL`，绝不留下僵尸/孤儿进程！
+1. **发请求**：递增生成唯一 `id`，把 `resolve`/`reject` 放进 `pending`，再把 `JSON.stringify(req) + '\n'` 写入 `child.stdin`；
+2. **收响应**：`readline` 逐行读取 `child.stdout`，解析 `msg.id`，找到对应 waiter 并立即 `pending.delete(msg.id)`，防止内存泄漏；
+3. **子进程异常退出**：在 `child.on('exit')` 里遍历并 reject 全部仍在等待的 Promise。漏掉这一步，上游 `await` 会永久挂起。
 
-另外还有一个非常贴心的跨版本工程细节：**如何用 `node` 可靠拉起 `.ts` 服务端脚本？**
+### 3.2 优雅关闭与兜底强杀
 
-我们刻意没有使用容易在部分环境失效的 `npx tsx`（它还会多套一层 shell 与下载检查），而是直接定位本地 `node_modules/tsx/dist/cli.mjs` 并通过 `spawn(process.execPath, [tsxCliPath, serverScript])` 启动——这让同一个代码在 macOS、Linux、Node 20、Node 22 与 Node 24 下都能在 **200ms 内**完成子进程拉起与握手！
+调用 `close()` 时，先结束 `child.stdin` 并发送 `SIGTERM`，给服务端留出刷新缓冲和关闭文件句柄的时间；如果 1.5 秒内仍未退出，兜底发送 `SIGKILL`。这个取舍很明确：正常退出时保持数据完整，卡死时绝不往宿主机里留孤儿进程。
+
+### 3.3 拉起 `.ts` 服务端脚本的跨平台坑
+
+教程环境里很多人习惯写 `spawn('npx', ['tsx', serverScript])`。问题是 `npx` 会多套一层 shell、受网络和缓存检查影响，在某些 macOS/Linux 环境中还会导致 `SIGTERM` 只杀掉了 `npx` 父壳而子 `node` 进程成了孤儿。
+
+我们的做法是直接定位本地 `node_modules/tsx/dist/cli.mjs`，用 `spawn(process.execPath, [tsxCliPath, serverScript])` 启动。没有多余的 shell 中转，信号直达子进程，Node 20/22/24 下拉起加握手通常在 200ms 内完成。
 
 ---
 
-## 4. 与阶段 1 & 阶段 4 的无缝融合：`ctx.effect()` 与受守卫桥接
+## 4. 接入 Stage 1 与 Stage 4：`ctx.effect()` 与统一治理
 
-`McpClientManager` 的真正威力，在于它**没有另起一套工具调用系统**，而是直接把每个远端工具转换并注册进阶段 4 的 `ctx.tools`：
+`McpClientManager` 没有另起一套 `mcp.call()` 执行路径，而是把每个远端工具转换成 `ToolDefinition` 注册进阶段 4 的 `ctx.tools`：
 
-1. **命名空间防撞车**：远端工具 `kv_set` 挂载为 `mcp_<serverId>_kv_set`（例如 `mcp_demo_kv_set`），即使同时连接 5 个不同的 MCP 服务器也不会同名冲突；
-2. **完整享受 Stage 4 安全护城河**：每一个 MCP 工具调用自动获得 JSON Schema 参数校验、`tool/call` 与 `tool/result` 事件溯源落盘、`pre-execute` 审批策略、单调守卫与 Spill 大输出自动溢写！
-3. **零泄漏断连清理**：`connect()` 返回时通过 `targetOwner.effect(() => void this.disconnect(serverId))` 绑定作用域生命周期——当子代理或宿主销毁时，所有远端工具自动从 `ctx.tools` 注销，子进程干净退出！
+1. **命名空间隔离**：远端工具 `kv_set` 挂载为 `mcp_<serverId>_kv_set`（例如 `mcp_demo_kv_set`），同时连 5 个不同的 MCP Server 也不会撞名。
+2. **直接复用 Stage 4 流水线**：每一个 MCP 调用都会经过 JSON Schema 参数校验、`tool/call` 与 `tool/result` 事件落盘、`pre-execute` 审批策略、单调守卫和 Spill 大输出溢写。
+3. **作用域销毁自动断连**：`connect()` 通过 `targetOwner.effect(() => void this.disconnect(serverId))` 把连接寿命绑定到作用域上。子代理或宿主销毁时，所有远端工具同步从 `ctx.tools` 注销，子进程干净回收。
+
+代价也需要点明：默认把 `mcp_<serverId>_<tool>` 的并发标记设成 `false`（保守串行独占），牺牲了一部分只读 MCP 工具的并发吞吐。在远程工具没有可靠声明副作用属性之前，这是一个稳妥的默认选择。
 
 ---
 
 ## 5. 反面踩坑对比
 
-| 反面做法 | 灾难后果 | 正确做法（`mcp-bridge.ts`） |
+| 反面做法 | 实际后果 | 本实现做法（`mcp-bridge.ts`） |
 | :--- | :--- | :--- |
-| MCP Server 用 `console.log()` 打印调试日志 | 污染 `stdout` JSON-RPC 帧流，客户端解析失败 | 所有诊断信息一律写 `stderr` |
-| 用队列按 FIFO 假定响应顺序匹配请求 | 并发调用时慢请求阻塞快请求，结果张冠李戴 | 使用 `id -> pending Map` 按 JSON-RPC `id` 精确关联 |
-| 远端工具直接绕过 `ctx.tools` 自行执行 | 跳过审批弹窗、单调守卫、Spill 与 Session 日志 | 统一经 `tools.register(defineTool(...))` 接入 6 步流水线 |
-| `disconnect()` 只关闭进程不注销工具 | 模型下一轮仍以为工具存在，调用全部报错 | 同时执行全部 `disposers` 并关闭传输层 |
+| MCP Server 用 `console.log()` 打印启动日志 | 污染 `stdout` JSON-RPC 帧流，客户端 `JSON.parse` 失败，握手超时 | 所有诊断日志一律写 `stderr` |
+| 用 FIFO 队列假定回包顺序等于请求顺序 | 并发调用时慢请求阻塞快请求，结果配对错位 | 用 `id -> pending Map` 按 JSON-RPC `id` 精确配对 |
+| 远端工具绕过 `ctx.tools` 直接暴露 `mcp.call()` | 跳过审批、单调守卫、Spill 和 Session 日志 | 统一经 `tools.register(defineTool(...))` 进入 6 步流水线 |
+| `disconnect()` 只 kill 子进程不注销工具 | 下一轮模型仍看到这些工具名，调用全部报错 | 同时执行全部 `disposers` 注销工具并关闭传输层 |
+| 通过 `npx tsx` 套 shell 启动子进程 | 信号传递不可靠，易留孤儿进程且冷启动慢 | 直接 `spawn(process.execPath, [tsxCliPath, serverScript])` |
 
 ---
 
-## 6. 官方 `deepseek-harness` 源码对照
+## 6. 从本地 Stdio 到多传输生产协议
 
-在真实工业级系统中，MCP 协议层还会在此基础上补齐：
-- **多种传输层**：除 `stdio` 外，支持 `Streamable HTTP`（远程部署的 MCP 服务，常用于云端与团队共享工具池）；
-- **能力协商细分**：除 `tools` 外，还有 `resources`（只读数据资源 URI）与 `prompts`（预设提示词模板）；
-- **健康检查与重连策略**：参考阶段 3 的熔断器理念，在远端 MCP 子进程崩溃后支持指数退避重启并重新同步 `tools/list`；
-- **安全信任分级**：对于来自第三方社区的 MCP 工具，默认在 `tools/pre-execute` 中标记为需要人类审批（`ask`），直到用户显式授信！
+本讲实现的零依赖桥接器已经跑通了 `initialize` / `tools/list` / `tools/call` 与 `StdioMcpTransport` 生命周期闭环。当你把工具池扩展到团队共享或远程托管场景时，需要在这个骨架之上再叠加四层能力：
+- **远程 Streamable HTTP 传输**：除本地 `stdio` 外，支持远程 `Streamable HTTP` 传输，方便团队共享中心化工具池（详见[阶段 11.1：MCP Streamable HTTP、ACP 与有状态 PTC](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc)）；
+- **能力协商细分**：除 `tools` 外，还有 `resources`（只读 URI 资源）与 `prompts`（预设提示词模板），同样在[阶段 11.1](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc) 展开；
+- **健康检查与重连**：沿用阶段 3 的熔断器思路，在子进程崩溃后按指数退避重连，并重新同步 `tools/list`；
+- **安全信任分级**：对来自社区的第三方 MCP 工具，默认在 `tools/pre-execute` 标记为 `ask`（需人工审批），并防范工具描述改动（Rug Pull）。
 
 ---
 
 ## 7. 动手实验与思考题
 
-运行配套实验 `pnpm stage6:ex2`，重点观察 3 个阶段的输出：
-1. `initialize` 握手返回 `protocolVersion: '2025-11-25'` 及 4 个发现的远端工具名；
-2. `mcp_demo_math_stats`、`mcp_demo_kv_set`、`mcp_demo_kv_get` 经由 Stage 4 流水线顺利往返，且 `kv_get` 读回了 `kv_set` 在独立子进程内存中写入的值；
-3. `await mcp.disconnect('demo')` 后，剩余可见工具立即变为 `[]`！
+运行 `pnpm stage6:ex2`，重点观察 3 个阶段的输出：
+1. `initialize` 握手返回 `protocolVersion: '2025-11-25'` 及 4 个远端工具名；
+2. `mcp_demo_math_stats`、`mcp_demo_kv_set`、`mcp_demo_kv_get` 经由 Stage 4 流水线完成调用，且 `kv_get` 读回了 `kv_set` 写在独立子进程内存里的值；
+3. `await mcp.disconnect('demo')` 之后，剩余可见工具变为 `[]`。
 
-**自测思考题：**
-1. 如果一个远端 MCP 工具在 `inputSchema` 中没有标注 `isConcurrencySafe`，为什么我们在 `mcp-bridge.ts` 中默认将其设为 `false`（保守串行独占）？
-2. 当 `sample-mcp-server.ts` 收到一条语法损坏的非 JSON 行时，为什么它应该返回标准 JSON-RPC 错误码 `-32700`（Parse error）而不是直接崩溃退出？
-3. 如果想给某个 MCP 服务器的所有工具统一加上“需要人工审批”，你是否需要修改 `mcp-bridge.ts`？应该挂在哪个阶段提供的哪个扩展点？
+**思考题：**
+1. 如果一个远端 MCP 工具在 `inputSchema` 中没有标注 `isConcurrencySafe`，为什么我们在 `mcp-bridge.ts` 中默认把它设为 `false`？
+2. 当 `sample-mcp-server.ts` 收到一条语法损坏的非 JSON 行时，为什么应该返回标准错误码 `-32700`（Parse error）而不是抛异常退出进程？
+3. 如果你想给某个 MCP Server 的所有工具统一加上人工审批，是否需要改动 `mcp-bridge.ts`？应该挂在哪个阶段提供的哪个扩展点？
 
 ---
 
@@ -801,8 +817,8 @@ if (isEntrypoint) {
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 进阶拓展实验室
 
-1. **拓展 A（Streamable HTTP 传输层）**：实现一个 `HttpMcpTransport` 类（只需实现 `McpTransport` 两个方法：`request` 和 `close`！），无需修改 `McpClientManager` 一行代码即可连接远程 MCP 服务器；
+1. **拓展 A（Streamable HTTP 传输层）**：实现一个 `HttpMcpTransport` 类（只需实现 `McpTransport` 的 `request` 和 `close` 两个方法），无需修改 `McpClientManager` 就能连接远程 MCP 服务器；
 2. **拓展 B（`notifications/tools/list_changed` 动态热更新）**：支持服务端主动推送没有 `id` 的 JSON-RPC Notification，收到后自动重新拉取 `tools/list` 并刷新 `ctx.tools` 注册；
-3. **拓展 C（MCP 工具审批策略插件）**：写一个极简插件监听 `tools/pre-execute`，当 `env.name.startsWith('mcp_')` 且非只读时自动返回 `{ action: 'ask' }`，体验零入侵安全治理！
+3. **拓展 C（MCP 工具审批策略插件）**：写一个插件监听 `tools/pre-execute`，当 `env.name.startsWith('mcp_')` 且非只读时自动返回 `{ action: 'ask' }`。

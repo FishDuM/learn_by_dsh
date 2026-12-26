@@ -1,55 +1,56 @@
-# 0.5 阶段 0 大作业实战：从零手敲『dsh-chat-cli』
+# 0.5 阶段 0 大作业实战：从零手敲 `dsh-chat-cli`
 
-> **项目定位**：这是本教程给你的**第一个完整、独立、可直接放进 GitHub 作品集的实用 CLI 产品**——不需要任何第三方 LLM SDK，完全基于原生 `fetch` + Web Streams API + Node.js `readline` 从零打造！
+> **项目定位**：本教程的第一个独立、完整 CLI 工具——不依赖任何第三方 LLM SDK，只用原生 `fetch`、Web Streams API 和 Node.js `readline` 搭出来。
 >
 > **参考实现目录**：`stages/stage-00-llm-foundations/capstone/`
-> **一键体验**：`pnpm stage0:capstone`（非交互演示） | `pnpm stage0:cli`（交互式终端）
+> **快速运行**：`pnpm stage0:capstone`（非交互演示） | `pnpm stage0:cli`（交互式终端）
+>
+> 如果你在看接口设计、可辨识联合或异步生成器时想顺手查语法，可以参考 [现代 JS 与 TS 速查：0.1 基础语法](/guide/ts-primer/01-modern-js-and-ts-basics)。
 
 ---
 
-## 1. 产品需求规格（我们要做出什么？）
+## 1. 产品需求规格
 
-在动笔写代码之前，我们先像真实产品工程师一样列清 **`dsh-chat-cli`** 的核心功能清单：
+动笔之前先把 **`dsh-chat-cli`** 的边界列清楚，避免做到一半范围失控：
 
-| 模块 | 核心能力 | 对应前面哪一讲 |
+| 模块 | 核心能力 | 对应章节 |
 | :--- | :--- | :---: |
-| **多轮流式对话** | 零依赖对接 DeepSeek API（`deepseek-chat` & `deepseek-reasoner`）；**无 API Key 时自动切换到高保真离线流式模拟器** | 0.1 / 0.2 |
-| **思考过程折叠展示** | 灰色流式打印 `reasoning_content`，支持 `/reasoning on|off` 实时开关，下一轮请求自动剥离思考文本防污染上下文 | 0.1 |
-| **抗拆包 SSE 引擎** | 完整处理 TCP 任意切片、UTF-8 多字节汉字跨包、CRLF 行尾、心跳注释与 `AbortSignal` 优雅取消 | 0.2 |
-| **KV-Cache 成本分析器** | 每轮结束自动打印一行仪表盘：`TTFT \| In/Out Tokens \| KV Cache 命中率 \| 估算费用`，修改 System Prompt 时自动亮红警报 `[⚠️ 缓存击穿]` | 0.3 |
-| **内置实验命令** | `/cache-demo` 一键现场跑“前缀命中 vs 开头加时间戳击穿”的对比实验；`/stats` 显示 128K 上下文窗口进度条与累计账单 | 0.3 |
-| **持久化与报告导出** | `/save` / `/load` 保存与恢复 JSON 会话快照；`/export` 导出带 `<details>` 思考折叠块与成本统计表的 Markdown 审阅报告 | 工程实战 |
-| **全量自动化测试** | Vitest 覆盖 SSE 碎片解析、LCP 缓存分析、模拟流取消与 JSON/Markdown 存取闭环 | 质量门禁 |
+| 多轮流式对话 | 零依赖对接 `deepseek-chat` 与 `deepseek-reasoner`；无 API Key 时自动切换高保真离线流式模拟器 | 0.1 / 0.2 |
+| 思考过程折叠展示 | 灰色流式打印 `reasoning_content`，支持 `/reasoning on\|off` 实时开关，下一轮请求自动剥离思考文本 | 0.1 |
+| 抗拆包 SSE 引擎 | 处理 TCP 任意切片、UTF-8 多字节汉字跨包、CRLF 行尾、心跳注释与 `AbortSignal` 取消 | 0.2 |
+| KV-Cache 成本分析器 | 每轮结束打印 `TTFT \| In/Out Tokens \| KV Cache 命中率 \| 估算费用`；改写 System Prompt 时提示 `[缓存击穿]` | 0.3 |
+| 内置实验命令 | `/cache-demo` 现场跑前缀命中 vs 开头加时间戳击穿对比；`/stats` 打印 128K 窗口进度条与累计账单 | 0.3 |
+| 持久化与报告导出 | `/save` / `/load` 读写 JSON 会话快照；`/export` 导出带 `<details>` 思考折叠块与成本表格的 Markdown 报告 | 工程实战 |
+| 自动化测试 | Vitest 覆盖 SSE 碎片解析、LCP 缓存分析、模拟流取消与 JSON/Markdown 存取闭环 | 质量门禁 |
 
 ---
 
 ## 2. 项目架构与文件分工
 
-打开 `stages/stage-00-llm-foundations/capstone/`，每个文件职责极其清晰、高内聚低耦合：
+打开 `stages/stage-00-llm-foundations/capstone/`，7 个文件各自职责单一：
 
 ```text
 stages/stage-00-llm-foundations/capstone/
-├── types.ts              # 1. 核心数据契约：消息、流事件、计价、缓存分析、快照
+├── types.ts              # 1. 数据契约：消息、流事件、计价、缓存分析、快照
 ├── cost-analyzer.ts      # 2. Token 启发式估算、LCP 公共前缀对齐、上下文进度条
 ├── sse-client.ts         # 3. parseSseStream + DeepSeekHttpClient + OfflineSimulatorClient
 ├── session-markdown.ts   # 4. JSON 快照读写 + Markdown 审阅报告导出器
-├── cli.ts                # 5. DshChatSession 状态机 + 彩色交互终端 REPL
+├── cli.ts                # 5. DshChatSession 状态机 + 交互终端 REPL
 ├── demo.ts               # 6. 非交互端到端演示脚本
 └── dsh-chat-cli.test.ts  # 7. 全量 Vitest 验收测试套件
 ```
 
-**为什么要把 `DshChatSession`（业务逻辑）和 `main()`（终端 I/O）分开？**
-因为这样 `demo.ts` 和 `dsh-chat-cli.test.ts` 都可以直接 `import { DshChatSession }` 做自动化验证，而不需要模拟敲键盘！**这种“核心状态机与 I/O 载体解耦”的习惯，会贯穿整个 `deepseek-harness` 的设计。**
+这里刻意把 `DshChatSession`（业务逻辑）和 `main()`（终端 I/O）拆开。这样 `demo.ts` 和 `dsh-chat-cli.test.ts` 都可以直接 `import { DshChatSession }` 做自动化断言，不用去模拟敲键盘。这种“状态机与 I/O 载体解耦”的做法，会一直延续到后面基于 `deepseek-harness` 的每一章。
 
 ---
 
 ## 3. 分 6 步从零实现复盘
 
-如果你想真正练出肌肉记忆，强烈建议新建一个临时目录对照以下步骤亲手敲一遍，遇到卡壳再翻看参考源码。
+如果你想真正练出肌肉记忆，建议在空白目录里按下面 6 步自己敲一遍，卡壳时再翻后面的完整源码清单。
 
 ### Step 1：先锁定数据契约（`types.ts`）
 
-核心是定义清晰的**流式事件联合类型** `ChatStreamEvent` 和**单轮指标快照** `TurnMetrics`：
+先定好**流式事件联合类型** `ChatStreamEvent` 和**单轮指标快照** `TurnMetrics`：
 
 ```ts
 // 可辨识联合（Discriminated Union）：通过 event.type 精确收窄每个分支的载荷字段
@@ -61,47 +62,43 @@ export type ChatStreamEvent =
   | { readonly type: 'error'; readonly message: string; readonly status?: number } // 网络/HTTP/取消错误事件
 ```
 
-使用**可辨识联合（Discriminated Union）**的好处是：在 `if (event.type === 'usage')` 分支里，TypeScript 会自动推断 `event.usage` 必然存在且类型精确，消灭 90% 的运行时空指针错误！
+用了可辨识联合之后，在 `if (event.type === 'usage')` 分支里 TypeScript 会自动确认 `event.usage` 存在，少了很多防御性的空值猜测。
 
 ### Step 2：实现 Token 估算与 64-Token 块对齐的 Prefix Cache 分析器（`cost-analyzer.ts`）
 
-这里最核心的函数是 `analyzePrefixCache(previousMessages, currentMessages, pricing, blockSize = 64)`：
-1. 先检查 `system` 消息是否相对上一轮被改写（`systemPromptChanged`）；
-2. 用 `serializePromptPrefix()` 把两轮**真正会发给模型的内容**序列化成规范字符串（刻意忽略仅用于 UI 展示的 `reasoning` 和 `createdAt`）；
-3. 用 `longestCommonPrefixLength()` 找出公共前缀长度；
-4. 按 `blockSize = 64` 向下取整得到对齐后的 `cachedTokens`，分别用命中价和未命中价算出 `savedUsd`！
+核心是 `analyzePrefixCache(previousMessages, currentMessages, pricing, blockSize = 64)`：
+
+1. 检查 `system` 消息相对上一轮是否被改写（`systemPromptChanged`）；
+2. 用 `serializePromptPrefix()` 把两轮**真正会发给模型的内容**序列化成规范字符串（刻意跳过 `reasoning` 与 `createdAt`）；
+3. 用 `longestCommonPrefixLength()` 算出公共前缀长度；
+4. 按 `blockSize = 64` 向下取整得到对齐后的 `cachedTokens`，分别用命中价和未命中价算 `savedUsd`。
 
 ### Step 3：实现 SSE 引擎与双实现客户端（`sse-client.ts`）
 
-注意两个客户端都实现了完全相同的 `ChatStreamClient` 接口：
+真实 API 客户端和离线模拟器实现了同一个 `ChatStreamClient` 接口：
 
 ```ts
-// 统一流式客户端接口（能力 Seam）：上层会话与真实 API / 离线模拟器彻底解耦
+// 统一流式客户端接口（能力 Seam）：上层会话与真实 API / 离线模拟器解耦
 export interface ChatStreamClient {
-  /** 提供方来源标识，用于终端提示与快照溯源 */
   readonly provider: 'deepseek' | 'offline-simulator'
-  /** 返回异步事件流，天然支持 for await 背压消费与 AbortSignal 中途取消 */
   streamChat(request: ChatRequest): AsyncIterable<ChatStreamEvent>
 }
 ```
 
-这是你第一次亲手实践“面向接口编程”——上层 `DshChatSession` 完全不知道自己连的是真实 DeepSeek 还是本地模拟器！**到了阶段 1，我们会把这种模式正式升级成 `deepseek-harness` 的核心架构概念：能力 Seam。**
+上层 `DshChatSession` 只依赖这个接口，完全不关心对面是 `api.deepseek.com` 还是本地模拟器。到了阶段 1，我们会把这种做法正式称为 **能力 Seam**。
 
 ### Step 4：实现快照存取与 Markdown 导出（`session-markdown.ts`）
 
-导出的报告包含 3 个区块：
-1. 顶部会话元数据与累计缓存命中率汇总；
-2. 每轮对话正文，推理模型的思考过程自动包在原生 HTML `<details><summary>...</summary></details>` 折叠标签里（在 GitHub 和 VitePress 中均可直接点击展开/收起！）；
-3. 末尾自动生成一张整齐的 Markdown 表格，清晰列出每一轮的 `TTFT`、总耗时、输入/输出 Token、缓存命中率、美元费用与备注（如 `⚠️ System 变更击穿`）。
+导出的报告分为三块：顶部会话元数据与累计缓存命中率、每轮对话正文（思考过程包在原生 HTML `<details><summary>...</summary></details>` 里，GitHub 和 VitePress 都能直接折叠），以及末尾的成本统计 Markdown 表格。
 
 ### Step 5：组装 `DshChatSession` 与交互终端（`cli.ts`）
 
-在 `send()` 方法中，有一个极易写错的细节：
+`send()` 方法里最容易写错的一个顺序细节是投影时机：
 
 ```ts
-// 注意：必须先投影出不包含 reasoning 的 requestMessages 发给模型，
-// 再把包含 reasoning 的回复存进 this.messages，最后把 requestMessages 记为 this.lastSentMessages！
-// 这样上一轮 LCP 对比的就是真实发上线的字节序列，不存在误差。
+// 先投影出不含 reasoning 的 requestMessages 发给模型，
+// 再把包含 reasoning 的回复存进 this.messages，最后把 requestMessages 记为 this.lastSentMessages。
+// 这样上一轮 LCP 对比的就是实际发上线的字节序列，不存在误差。
 const requestMessages = this.messages.map((m) => ({
   role: m.role,
   content: m.content,
@@ -110,20 +107,14 @@ const requestMessages = this.messages.map((m) => ({
 }))
 ```
 
-这样一来，上一轮计算 Prefix Cache LCP 时对比的正是**真实发上线的字节序列**，没有任何误差！
-
-同时注意文件末尾的入口保护：
+文件末尾也保留了入口保护，避免 `demo.ts` 或 Vitest 导入 `DshChatSession` 时误启动 `readline` 把进程挂住：
 
 ```ts
-// 入口保护：仅当直接运行 cli.ts 时启动交互式 REPL，
-// 防止 demo.ts 或 Vitest 测试导入 DshChatSession 时误启动 readline 挂死进程
 const isEntrypoint = process.argv[1]?.endsWith('cli.ts')
 if (isEntrypoint) {
   void main()
 }
 ```
-
-这样当 `demo.ts` 或 `dsh-chat-cli.test.ts` 导入 `DshChatSession` 时，不会误启动交互式 `readline` 导致测试挂死！
 
 ### Step 6：运行验收演示与自动化测试
 
@@ -134,11 +125,11 @@ pnpm stage0:capstone
 # 2. 运行阶段 0 全套单元测试
 pnpm test stages/stage-00-llm-foundations
 
-# 3. 启动交互式终端亲自把玩！（尝试输入 /cache-demo、/system 你是海盗、/export）
+# 3. 启动交互式终端亲自把玩（尝试输入 /cache-demo、/system 你是海盗、/export）
 pnpm stage0:cli
 ```
 
-如果你手头有 DeepSeek API Key，可以立刻体验直连真实大模型：
+如果手头有 DeepSeek API Key，也可以直接连真实模型：
 
 ```bash
 DEEPSEEK_API_KEY=sk-你的密钥 pnpm stage0:cli
@@ -146,35 +137,54 @@ DEEPSEEK_API_KEY=sk-你的密钥 pnpm stage0:cli
 
 ---
 
-## 4. 验收自检清单（打完勾再进阶段 1！）
+## 4. 验收自检清单
 
-- [ ] `pnpm stage0:ex1` ～ `pnpm stage0:ex4` 全部理解并跑通
+- [ ] `pnpm stage0:ex1` ～ `pnpm stage0:ex4` 全部跑通并看懂输出
 - [ ] `pnpm test stages/stage-00-llm-foundations` 显示 `4 passed (4)`
-- [ ] 在 `pnpm stage0:cli` 中连续提问 2 轮，确认第 2 轮出现大于 `0%` 的 KV 命中率
-- [ ] 在 `pnpm stage0:cli` 中执行 `/system 你是海盗` 后再提问，亲眼看到 `[⚠️ 缓存击穿]` 警告与命中率归零
-- [ ] 执行 `/export` 生成一份 Markdown 报告并打开确认 `<details>` 与成本表格格式美观
+- [ ] 在 `pnpm stage0:cli` 中连续提问 2 轮，第 2 轮出现大于 `0%` 的 KV 命中率
+- [ ] 在 `pnpm stage0:cli` 中执行 `/system 你是海盗` 后再提问，终端弹出 `[⚠️ 缓存击穿]` 且命中率归零
+- [ ] 执行 `/export` 生成一份 Markdown 报告并确认 `<details>` 与成本表格正常渲染
 
 ---
 
-## 5. 常见报错排雷指南
+## 5. 常见报错排雷
 
 | 现象 | 原因 | 解决方法 |
 | :--- | :--- | :--- |
 | 连接真实 API 报 `HTTP 401` | `DEEPSEEK_API_KEY` 填错或未导出到当前终端环境 | 用 `echo $DEEPSEEK_API_KEY` 确认（注意不要提交进 Git） |
 | 真实 API 连接超时 | 网络无法直连目标端点或需要代理 | 确认 `DEEPSEEK_BASE_URL` 正确，或先用零 Key 离线模式完成学习 |
-| 测试 `OfflineSimulatorClient` 时报错没拿到块 | `prefillDelayMs + chunkDelayMs` 大于取消定时器延迟 | 调整模拟器延迟或测试超时时间，确保先收到至少 1 个 chunk 再触发 `abort()` |
+| 测试 `OfflineSimulatorClient` 时没拿到块 | `prefillDelayMs + chunkDelayMs` 大于取消定时器延迟 | 调整模拟器延迟或测试超时时间，确保先收到至少 1 个 chunk 再触发 `abort()` |
 
 ---
 
-## 6. 进阶拓展挑战（让你的项目更出彩！）
+## 6. 渐进式手敲三里程碑（V1 最小核心 → V2 核心不变量 → V3 完整实现）
 
-1. **拓展 A：接入本地 Ollama / LM Studio 开源模型**：只需设置 `DEEPSEEK_BASE_URL=http://localhost:11434/v1` 和任意非空 `DEEPSEEK_API_KEY=ollama`，即可零成本连上你本机的开源模型（如 Qwen / DeepSeek 蒸馏版）！
-2. **拓展 B：给 `dsh-chat-cli` 加上 `/title` 自动生成会话标题**：在对话满 2 轮后，发起一次非流式短请求（使用更便宜的 `deepseek-chat`），自动给当前会话起一个 10 字以内的简短标题并用于导出文件名。
-3. **拓展 C：支持在终端中按 `Ctrl+C` 只中断当前生成而不退出程序**：监听 `readline` 的 `SIGINT` 事件触发 `AbortController.abort()`，保留已流出的半截回复并标记 `aborted: true`。
+不要一上来就试图一次敲完 7 个文件。按下面三个里程碑推进，每完成一步就用 `starter/` 红绿测试套件验证当前契约：
 
-🎉 **恭喜你圆满通关阶段 0！** 你已经拥有了扎实的 LLM 底层认知和第一个完整作品 `dsh-chat-cli`。
+- **V1 最小核心（跑通单轮字节流）**：先完成 `estimateTokens()` 三分类加权估算与基础 `parseSseStream()`，能够按空行边界切分 `data:` 事件、过滤 `: keep-alive` 注释并在 `data: [DONE]` 时正常收尾。
+- **V2 核心不变量（扛住拆包、取消与缓存失配）**：补齐 `TextDecoder(..., { stream: true })` 跨包 UTF-8 解码、CRLF 行尾归一化、流结尾残留帧抢救、`AbortSignal` 与 `finally` 释放锁，以及 64-token 块对齐的 `analyzePrefixCache()`；同时守住“发送前剥离 `reasoning` 与 `createdAt`”的白名单投影约束。
+- **V3 完整实现（多轮 CLI 与报告闭环）**：接入 `OfflineSimulatorClient` / `DeepSeekHttpClient` 双实现 Seam、`DshChatSession` 状态机、JSON 快照 `/save` `/load` 以及带 `<details>` 思考折叠块的 `/export` Markdown 报告。
 
-现在，让我们正式踏入 **Agent 架构工程的核心殿堂**：**[阶段 1.1 为什么 DeepSeek Harness 选择“万物皆插件”](/stages/stage-01/01-why-everything-is-a-plugin)**！
+**`starter/` 红绿测试实操命令**：
+
+```bash
+# 1. 初次运行查看红灯用例清单（按里程碑逐个点亮）
+pnpm test:starter stages/stage-00-llm-foundations/starter
+
+# 2. 每完成一个里程碑，重跑该命令直到对应测试由红转绿
+# 3. 全部变绿后，再跑完整验收测试与端到端演示
+pnpm test stages/stage-00-llm-foundations && pnpm stage0:capstone
+```
+
+---
+
+## 7. 进阶拓展挑战
+
+1. **接入本地 Ollama / LM Studio**：设置 `DEEPSEEK_BASE_URL=http://localhost:11434/v1` 和任意非空 `DEEPSEEK_API_KEY=ollama`，即可把客户端接到本机开源模型上。
+2. **加一个 `/title` 命令**：对话满 2 轮后用 `deepseek-chat` 发一次短请求生成简短标题，作为 `/export` 的默认文件名。
+3. **支持 `Ctrl+C` 只中断当前生成**：监听 `readline` 的 `SIGINT` 事件触发 `AbortController.abort()`，保留已经流出的半截回复并标记 `aborted: true`。
+
+完成阶段 0 后，你已经把 LLM API 底层协议、SSE 字节流、KV Cache 经济学和 `tool_call_id` 配对全部亲手摸过一遍。下一站进入 **[阶段 1.1 为什么 DeepSeek Harness 选择“万物皆插件”](/stages/stage-01/01-why-everything-is-a-plugin)**，开始搭建真正的插件微内核。
 
 ---
 

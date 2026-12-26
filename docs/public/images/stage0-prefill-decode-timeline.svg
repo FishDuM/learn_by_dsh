@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0f6e66"/>
+    </marker>
+    <marker id="arrow-ochre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer warm paper canvas -->
+  <rect x="1" y="1" width="958" height="418" rx="12" fill="#faf8f4" stroke="#ded8cc" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="32" font-size="10.5" font-weight="700" fill="#0f6e66" letter-spacing="1.2">STAGE 0 · LLM INFERENCE &amp; WIRE DESIGN</text>
+  <text x="32" y="55" font-size="20" font-weight="700" fill="#1f2328">推理两阶段、KV Cache 前缀复用与 DSH 协议外置</text>
+  <text x="32" y="73" font-size="12" fill="#6b7280">Prefill 决定首字延迟 (TTFT)，Decode 决定逐字速度 (TPOT)；扩展元数据置于 messages 之外以保护缓存前缀</text>
+
+  <!-- Top timeline card -->
+  <rect x="32" y="88" width="896" height="148" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <text x="50" y="110" font-size="12" font-weight="700" fill="#1f2328">推理请求时间轴 (Time →)</text>
+
+  <!-- Legend top-right inside card -->
+  <rect x="650" y="99" width="12" height="12" rx="3" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1"/>
+  <text x="668" y="109" font-size="10.5" fill="#4b5563">Compute-Bound (并行计算)</text>
+  <rect x="806" y="99" width="12" height="12" rx="3" fill="#fef6ec" stroke="#b45309" stroke-width="1"/>
+  <text x="824" y="109" font-size="10.5" fill="#4b5563">Memory-Bound</text>
+
+  <!-- KV Cache Reuse block -->
+  <rect x="52" y="124" width="180" height="58" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="142" y="144" font-size="11.5" font-weight="700" fill="#0f6e66" text-anchor="middle">KV Cache 复用</text>
+  <text x="142" y="160" font-size="10.5" fill="#4b5563" text-anchor="middle">相同 System + 历史前缀</text>
+  <text x="142" y="174" font-size="9.5" font-weight="600" fill="#0f6e66" text-anchor="middle">跳过重算 (Prefix Hit)</text>
+
+  <!-- Prefill block -->
+  <rect x="242" y="124" width="224" height="58" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.5"/>
+  <text x="354" y="144" font-size="11.5" font-weight="700" fill="#0f6e66" text-anchor="middle">Prefill · 计算密集</text>
+  <text x="354" y="160" font-size="10.5" fill="#4b5563" text-anchor="middle">并行矩阵运算 · 一次吞入新增 Prompt</text>
+  <rect x="262" y="168" width="184" height="6" rx="3" fill="#cce6e2"/>
+  <rect x="262" y="168" width="184" height="6" rx="3" fill="#0f6e66" opacity="0.55"/>
+
+  <!-- TTFT vertical divider -->
+  <line x1="474" y1="118" x2="474" y2="206" stroke="#0f6e66" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="444" y="198" width="60" height="19" rx="9.5" fill="#0f6e66"/>
+  <text x="474" y="211" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">TTFT</text>
+
+  <!-- Decode block -->
+  <rect x="482" y="124" width="424" height="58" rx="6" fill="#fef6ec" stroke="#b45309" stroke-width="1.5"/>
+  <text x="694" y="142" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="middle">Decode · 显存带宽密集 (逐 Token 自回归生成)</text>
+
+  <!-- Token chips inside Decode -->
+  <g font-size="10.5" font-weight="600" fill="#b45309" text-anchor="middle">
+    <rect x="502" y="150" width="48" height="24" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+    <text x="526" y="166">t₁</text>
+    <line x1="550" y1="162" x2="564" y2="162" stroke="#b45309" stroke-width="1.1" marker-end="url(#arrow-ochre)"/>
+
+    <rect x="566" y="150" width="48" height="24" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+    <text x="590" y="166">t₂</text>
+    <line x1="614" y1="162" x2="628" y2="162" stroke="#b45309" stroke-width="1.1" marker-end="url(#arrow-ochre)"/>
+
+    <rect x="630" y="150" width="48" height="24" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+    <text x="654" y="166">t₃</text>
+    <line x1="678" y1="162" x2="692" y2="162" stroke="#b45309" stroke-width="1.1" marker-end="url(#arrow-ochre)"/>
+
+    <rect x="694" y="150" width="48" height="24" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+    <text x="718" y="166">t₄</text>
+    <line x1="742" y1="162" x2="756" y2="162" stroke="#b45309" stroke-width="1.1" marker-end="url(#arrow-ochre)"/>
+
+    <rect x="758" y="150" width="48" height="24" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1"/>
+    <text x="782" y="166">t₅</text>
+    <line x1="806" y1="162" x2="820" y2="162" stroke="#b45309" stroke-width="1.1" marker-end="url(#arrow-ochre)"/>
+
+    <rect x="822" y="150" width="64" height="24" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1" stroke-dasharray="3 2"/>
+    <text x="854" y="166">… tₙ</text>
+  </g>
+
+  <!-- Bottom axis -->
+  <line x1="52" y1="194" x2="906" y2="194" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow-slate)"/>
+  <text x="256" y="213" font-size="10.5" fill="#0f6e66" text-anchor="middle" font-weight="600">首字延迟 = Prefill 耗时 (受前缀命中率影响)</text>
+  <text x="694" y="213" font-size="10.5" fill="#b45309" text-anchor="middle" font-weight="600">相邻 Token 间隔 = TPOT (Time Per Output Token)</text>
+  <text x="474" y="229" font-size="9.5" fill="#6b7280" text-anchor="middle">首个输出 Token 产生时刻</text>
+
+  <!-- Bottom Left Panel: Anti-pattern -->
+  <rect x="32" y="252" width="436" height="146" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <path d="M 32 262 Q 32 252 42 252 L 42 398 Q 32 398 32 388 Z" fill="#b91c1c"/>
+  <text x="54" y="274" font-size="10.5" font-weight="700" fill="#b91c1c" letter-spacing="0.6">反例 · 污染前缀</text>
+  <text x="54" y="294" font-size="13.5" font-weight="700" fill="#1f2328">把 Harness 扩展字段混入 messages</text>
+
+  <!-- Strip diagram -->
+  <rect x="54" y="308" width="94" height="36" rx="5" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1"/>
+  <text x="101" y="330" font-size="11" font-weight="600" fill="#0f6e66" text-anchor="middle">System</text>
+
+  <rect x="156" y="308" width="122" height="36" rx="5" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.4"/>
+  <text x="217" y="324" font-size="10.5" font-weight="700" fill="#b91c1c" text-anchor="middle">Plugin / Log Meta</text>
+  <text x="217" y="337" font-size="9" fill="#b91c1c" text-anchor="middle">动态变化</text>
+
+  <rect x="286" y="308" width="164" height="36" rx="5" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="368" y="324" font-size="10.5" font-weight="600" fill="#b91c1c" text-anchor="middle">User / Assistant 历史</text>
+  <text x="368" y="337" font-size="9" fill="#b91c1c" text-anchor="middle">前缀失效 · 全量重算</text>
+
+  <text x="54" y="366" font-size="10.5" fill="#4b5563">扩展字段一旦改动输入 token 序列，后续所有历史的</text>
+  <text x="54" y="382" font-size="10.5" fill="#4b5563">KV Cache 全部失效，Prefill 成本与 TTFT 显著增加。</text>
+
+  <!-- Bottom Right Panel: Official DSH design -->
+  <rect x="492" y="252" width="436" height="146" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <path d="M 492 262 Q 492 252 502 252 L 502 398 Q 492 398 492 388 Z" fill="#0f6e66"/>
+  <text x="514" y="274" font-size="10.5" font-weight="700" fill="#0f6e66" letter-spacing="0.6">OFFICIAL deepseek-harness</text>
+  <text x="514" y="294" font-size="13.5" font-weight="700" fill="#1f2328">Wire 扩展严格置于 messages 之外</text>
+
+  <!-- Two clean side-by-side boxes -->
+  <rect x="514" y="308" width="184" height="44" rx="5" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <text x="606" y="326" font-size="11" font-weight="700" fill="#0f6e66" text-anchor="middle">messages (模型输入)</text>
+  <text x="606" y="342" font-size="9.5" fill="#4b5563" text-anchor="middle">纯净对话 · KV 前缀稳定</text>
+
+  <rect x="710" y="308" width="200" height="44" rx="5" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+  <text x="810" y="323" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">顶层扩展 &amp; HTTP Headers</text>
+  <text x="810" y="336" font-size="8.8" fill="#475569" text-anchor="middle">dsh_plugin_packages · dsh_session_log</text>
+  <text x="810" y="347" font-size="8.8" fill="#475569" text-anchor="middle">x-deepseek-harness-*</text>
+
+  <text x="514" y="370" font-size="10.5" fill="#4b5563">不进入模型上下文、不消耗输入 token，完整传递</text>
+  <text x="514" y="386" font-size="10.5" fill="#4b5563">Harness 状态的同时保住 Prefix Cache 命中率。</text>
+</svg>

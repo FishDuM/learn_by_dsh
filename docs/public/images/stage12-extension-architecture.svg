@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="678" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">dsh 9 大扩展点架构与第三方插件零侵入接入（code-review-plugin 实例）</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">在不修改一行内核源码的前提下，一个第三方插件同时接入 9 大扩展点中的 6 个，完成端到端代码审查能力</text>
+
+  <!-- Left/Center Grid: 9 Extension Points (3x3) -->
+  <rect x="32" y="114" width="738" height="538" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="52" y="142" fill="#1F2421" font-size="15" font-weight="700">dsh 核心内核对外暴露的 9 大官方扩展点（高亮 = 插件已接入）</text>
+
+  <!-- Row 1 -->
+  <rect x="52" y="160" width="222" height="146" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <rect x="66" y="174" width="58" height="20" rx="4" fill="#0F6E66"/>
+  <text x="95" y="188" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">EP 1 ✓</text>
+  <text x="66" y="216" fill="#1F2421" font-size="13.5" font-weight="700">Tools 工具注册表</text>
+  <text x="66" y="238" fill="#5A625E" font-size="11">新增可执行原子工具</text>
+  <text x="66" y="262" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">review_diff</text>
+  <text x="66" y="282" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">review_report</text>
+
+  <rect x="290" y="160" width="222" height="146" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <rect x="304" y="174" width="58" height="20" rx="4" fill="#0F6E66"/>
+  <text x="333" y="188" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">EP 2 ✓</text>
+  <text x="304" y="216" fill="#1F2421" font-size="13.5" font-weight="700">Skills 技能包</text>
+  <text x="304" y="238" fill="#5A625E" font-size="11">分级按需披露领域指南</text>
+  <text x="304" y="262" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">security-checklist/</text>
+  <text x="304" y="282" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">SKILL.md</text>
+
+  <rect x="528" y="160" width="222" height="146" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="542" y="174" width="46" height="20" rx="4" fill="#D6CFC2"/>
+  <text x="565" y="188" text-anchor="middle" fill="#1F2421" font-size="10.5" font-weight="700">EP 3</text>
+  <text x="542" y="216" fill="#1F2421" font-size="13.5" font-weight="700">LLM Providers</text>
+  <text x="542" y="238" fill="#5A625E" font-size="11">新增自定义模型适配器</text>
+  <text x="542" y="262" fill="#5A625E" font-size="10.5">（本插件复用宿主默认）</text>
+
+  <!-- Row 2 -->
+  <rect x="52" y="324" width="222" height="146" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <rect x="66" y="338" width="58" height="20" rx="4" fill="#0F6E66"/>
+  <text x="95" y="352" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">EP 4 ✓</text>
+  <text x="66" y="380" fill="#1F2421" font-size="13.5" font-weight="700">Lifecycle Hooks</text>
+  <text x="66" y="402" fill="#5A625E" font-size="11">拦截 Turn / Tool 前后</text>
+  <text x="66" y="426" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">afterTool("git_commit")</text>
+  <text x="66" y="446" fill="#5A625E" font-size="10">自动触发增量审查提醒</text>
+
+  <rect x="290" y="324" width="222" height="146" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <rect x="304" y="338" width="58" height="20" rx="4" fill="#0F6E66"/>
+  <text x="333" y="352" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">EP 5 ✓</text>
+  <text x="304" y="380" fill="#1F2421" font-size="13.5" font-weight="700">Session Projections</text>
+  <text x="304" y="402" fill="#5A625E" font-size="11">从事件日志纯函数折叠</text>
+  <text x="304" y="426" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">reviewFindings[]</text>
+  <text x="304" y="446" fill="#5A625E" font-size="10">聚合危急/警告/建议计数</text>
+
+  <rect x="528" y="324" width="222" height="146" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <rect x="542" y="338" width="58" height="20" rx="4" fill="#0F6E66"/>
+  <text x="571" y="352" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">EP 6 ✓</text>
+  <text x="542" y="380" fill="#1F2421" font-size="13.5" font-weight="700">UI Slots 面板插槽</text>
+  <text x="542" y="402" fill="#5A625E" font-size="11">在 Studio 注入自定义卡片</text>
+  <text x="542" y="426" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">sidebar.reviewPanel</text>
+  <text x="542" y="446" fill="#5A625E" font-size="10">实时显示审查发现列表</text>
+
+  <!-- Row 3 -->
+  <rect x="52" y="488" width="222" height="146" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="66" y="502" width="46" height="20" rx="4" fill="#D6CFC2"/>
+  <text x="89" y="516" text-anchor="middle" fill="#1F2421" font-size="10.5" font-weight="700">EP 7</text>
+  <text x="66" y="544" fill="#1F2421" font-size="13.5" font-weight="700">MCP / ACP 协议桥</text>
+  <text x="66" y="566" fill="#5A625E" font-size="11">接入外部语言服务器或服务</text>
+  <text x="66" y="590" fill="#5A625E" font-size="10.5">（可按需挂载外部扫描器）</text>
+
+  <rect x="290" y="488" width="222" height="146" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="304" y="502" width="46" height="20" rx="4" fill="#D6CFC2"/>
+  <text x="327" y="516" text-anchor="middle" fill="#1F2421" font-size="10.5" font-weight="700">EP 8</text>
+  <text x="304" y="544" fill="#1F2421" font-size="13.5" font-weight="700">Policy / 审批策略</text>
+  <text x="304" y="566" fill="#5A625E" font-size="11">定制风控规则与沙箱边界</text>
+  <text x="304" y="590" fill="#5A625E" font-size="10.5">（只读工具自动放行）</text>
+
+  <rect x="528" y="488" width="222" height="146" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="2"/>
+  <rect x="542" y="502" width="58" height="20" rx="4" fill="#B45309"/>
+  <text x="571" y="516" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">EP 9 ✓</text>
+  <text x="542" y="544" fill="#1F2421" font-size="13.5" font-weight="700">CLI / RPC Commands</text>
+  <text x="542" y="566" fill="#5A625E" font-size="11">暴露斜杠命令与 RPC 入口</text>
+  <text x="542" y="590" fill="#B45309" font-size="10.5" font-family="ui-monospace, Menlo, monospace">/review &amp; dsh review</text>
+  <text x="542" y="610" fill="#5A625E" font-size="10">同时在 CLI 与 Web 生效</text>
+
+  <!-- Right Panel: code-review-plugin -->
+  <rect x="794" y="114" width="294" height="538" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+  <rect x="812" y="132" width="258" height="44" rx="6" fill="#B45309"/>
+  <text x="941" y="152" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">code-review-plugin</text>
+  <text x="941" y="168" text-anchor="middle" fill="#FEF3E6" font-size="10.5">第三方独立插件 · 零内核修改</text>
+
+  <rect x="812" y="196" width="258" height="126" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="826" y="219" fill="#1F2421" font-size="12" font-weight="700">dsh.profile.yml 挂载方式</text>
+  <text x="826" y="242" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">plugins:</text>
+  <text x="826" y="260" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">  - name: code-review-plugin</text>
+  <text x="826" y="278" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">    enabled: true</text>
+  <text x="826" y="296" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">    severity: ["high","crit"]</text>
+
+  <rect x="812" y="340" width="258" height="162" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="826" y="364" fill="#0F6E66" font-size="12.5" font-weight="700">一次性接入 6 个扩展点</text>
+  <text x="826" y="388" fill="#1F2421" font-size="11">✓ EP 1 · 注册 review 工具</text>
+  <text x="826" y="408" fill="#1F2421" font-size="11">✓ EP 2 · 提供安全审查 Skill</text>
+  <text x="826" y="428" fill="#1F2421" font-size="11">✓ EP 4 · Hook 拦截提交后事件</text>
+  <text x="826" y="448" fill="#1F2421" font-size="11">✓ EP 5 · 增量折叠审查结果</text>
+  <text x="826" y="468" fill="#1F2421" font-size="11">✓ EP 6 · 渲染 Studio 侧边面板</text>
+  <text x="826" y="488" fill="#1F2421" font-size="11">✓ EP 9 · 暴露 /review 斜杠命令</text>
+
+  <rect x="812" y="520" width="258" height="112" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="826" y="544" fill="#B45309" font-size="12" font-weight="700">卸载即归零 (Dispose Safety)</text>
+  <text x="826" y="568" fill="#5A625E" font-size="11">禁用插件时，Cordis 自动回收：</text>
+  <text x="826" y="588" fill="#5A625E" font-size="11">工具、技能、钩子、投影、面板与</text>
+  <text x="826" y="608" fill="#5A625E" font-size="11">命令全部干净卸载，零残留内存。</text>
+
+  <!-- Connector Arrows from plugin box to EP grid -->
+  <line x1="794" y1="230" x2="772" y2="230" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="794" y1="395" x2="772" y2="395" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="794" y1="560" x2="772" y2="560" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+</svg>

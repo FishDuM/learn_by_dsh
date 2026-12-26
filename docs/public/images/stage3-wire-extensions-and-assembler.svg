@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#0f6e66"/>
+    </marker>
+    <marker id="arrOchre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#b45309"/>
+    </marker>
+    <marker id="arrCrimson" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="978" height="438" rx="12" fill="#faf8f4" stroke="#ded8cc" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <text x="490" y="34" text-anchor="middle" fill="#1f2328" font-size="18" font-weight="700">Stage 3 · DeepSeek Wire Extension 两阶段事务 &amp; StreamAssembler 状态机</text>
+  <text x="490" y="55" text-anchor="middle" fill="#6b7280" font-size="12">左侧：官方 dsh 请求扩展 prepare / accept 两阶段协议 · 右侧：双表流式拼装器与 Abort 收敛规则</text>
+
+  <!-- ==================== LEFT PANEL ==================== -->
+  <rect x="24" y="72" width="456" height="346" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <rect x="40" y="86" width="22" height="20" rx="5" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1"/>
+  <text x="51" y="100" text-anchor="middle" fill="#0f6e66" font-size="11" font-weight="700">1</text>
+  <text x="70" y="101" fill="#1f2328" font-size="13.5" font-weight="700">Wire Extension 两阶段事务</text>
+  <line x1="40" y1="114" x2="464" y2="114" stroke="#e5dfd3" stroke-width="1"/>
+
+  <!-- Step 1 -->
+  <rect x="42" y="128" width="246" height="38" rx="7" fill="#f1f5f9" stroke="#475569" stroke-width="1.1"/>
+  <text x="165" y="145" text-anchor="middle" fill="#1f2328" font-size="11.5" font-weight="600">序列化不可变基础请求体</text>
+  <text x="165" y="159" text-anchor="middle" fill="#4b5563" font-size="10">immutable base body（扩展不可篡改）</text>
+  <line x1="165" y1="166" x2="165" y2="181" stroke="#475569" stroke-width="1.3" marker-end="url(#arrSlate)"/>
+
+  <!-- Step 2 -->
+  <rect x="42" y="183" width="246" height="40" rx="7" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <text x="165" y="200" text-anchor="middle" fill="#0f6e66" font-size="11.5" font-weight="700">providers.prepare()</text>
+  <text x="165" y="215" text-anchor="middle" fill="#4b5563" font-size="10">各扩展独立生成 wire extension 字段</text>
+  <!-- Branch 2 -->
+  <line x1="288" y1="203" x2="310" y2="203" stroke="#b45309" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#arrOchre)"/>
+  <rect x="312" y="184" width="150" height="38" rx="6" fill="#fef6ec" stroke="#b45309" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="387" y="200" text-anchor="middle" fill="#b45309" font-size="10" font-weight="600">单扩展失败 → 仅省略该项</text>
+  <text x="387" y="214" text-anchor="middle" fill="#6b7280" font-size="9.5">不阻塞其余扩展与请求</text>
+  <line x1="165" y1="223" x2="165" y2="238" stroke="#0f6e66" stroke-width="1.3" marker-end="url(#arrTeal)"/>
+
+  <!-- Step 3 -->
+  <rect x="42" y="240" width="246" height="38" rx="7" fill="#fef6ec" stroke="#b45309" stroke-width="1.2"/>
+  <text x="165" y="257" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="700">HTTP 请求 → 收到 2xx 响应头</text>
+  <text x="165" y="271" text-anchor="middle" fill="#4b5563" font-size="10">校验 status ∈ [200, 299]</text>
+  <!-- Branch 3 -->
+  <line x1="288" y1="259" x2="310" y2="259" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#arrCrimson)"/>
+  <rect x="312" y="241" width="150" height="36" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1"/>
+  <text x="387" y="256" text-anchor="middle" fill="#b91c1c" font-size="10" font-weight="600">非 2xx 响应</text>
+  <text x="387" y="270" text-anchor="middle" fill="#6b7280" font-size="9.5">跳过 accept()，保持旧状态</text>
+  <line x1="165" y1="278" x2="165" y2="293" stroke="#b45309" stroke-width="1.3" marker-end="url(#arrOchre)"/>
+
+  <!-- Step 4 -->
+  <rect x="42" y="295" width="246" height="44" rx="7" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.6"/>
+  <text x="165" y="313" text-anchor="middle" fill="#0f6e66" font-size="11.5" font-weight="700">执行 providers.accept()</text>
+  <text x="165" y="329" text-anchor="middle" fill="#1f2328" font-size="10" font-weight="600">必须在读取 SSE Body 之前完成</text>
+  <!-- Branch 4 -->
+  <line x1="288" y1="317" x2="310" y2="317" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#arrCrimson)"/>
+  <rect x="312" y="297" width="150" height="40" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="387" y="314" text-anchor="middle" fill="#b91c1c" font-size="10" font-weight="600">失败 → log warning</text>
+  <text x="387" y="328" text-anchor="middle" fill="#6b7280" font-size="9.5">下次请求重试状态同步</text>
+  <line x1="165" y1="339" x2="165" y2="354" stroke="#0f6e66" stroke-width="1.3" marker-end="url(#arrTeal)"/>
+
+  <!-- Step 5 -->
+  <rect x="42" y="356" width="246" height="32" rx="7" fill="#f1f5f9" stroke="#475569" stroke-width="1.1"/>
+  <text x="165" y="376" text-anchor="middle" fill="#1f2328" font-size="11" font-weight="600">开始读取 SSE 流并交付 Assembler</text>
+
+  <!-- Bottom note left -->
+  <text x="252" y="406" text-anchor="middle" fill="#6b7280" font-size="10.5">不变量：prepare 局部降级隔离 · accept 先于 SSE 消费，避免流中断丢失确认</text>
+
+  <!-- ==================== RIGHT PANEL ==================== -->
+  <rect x="500" y="72" width="456" height="346" rx="10" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.2"/>
+  <rect x="516" y="86" width="22" height="20" rx="5" fill="#fef6ec" stroke="#b45309" stroke-width="1"/>
+  <text x="527" y="100" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700">2</text>
+  <text x="546" y="101" fill="#1f2328" font-size="13.5" font-weight="700">StreamAssembler 双表状态机</text>
+  <line x1="516" y1="114" x2="940" y2="114" stroke="#e5dfd3" stroke-width="1"/>
+
+  <!-- Incoming chunk bar -->
+  <rect x="518" y="128" width="420" height="34" rx="7" fill="#f1f5f9" stroke="#475569" stroke-width="1.1"/>
+  <text x="728" y="149" text-anchor="middle" fill="#1f2328" font-size="11" font-weight="600">SSE Delta 流：text · reasoning · tool-call (携带 index) · done</text>
+
+  <!-- Down arrows into dual tables -->
+  <line x1="622" y1="162" x2="622" y2="184" stroke="#b45309" stroke-width="1.3" marker-end="url(#arrOchre)"/>
+  <text x="614" y="176" text-anchor="end" fill="#6b7280" font-size="9.5">delta 聚合</text>
+
+  <!-- Table 1: partials -->
+  <rect x="518" y="186" width="194" height="114" rx="8" fill="#fef6ec" stroke="#b45309" stroke-width="1.2"/>
+  <text x="615" y="205" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="700">partials Map (按 index)</text>
+  <line x1="530" y1="213" x2="700" y2="213" stroke="#e8d5bd" stroke-width="1"/>
+  <rect x="530" y="222" width="170" height="20" rx="4" fill="#ffffff" stroke="#d6cfc2" stroke-width="0.9"/>
+  <text x="537" y="236" fill="#4b5563" font-size="10">[0] text: "先检查配置…"</text>
+  <rect x="530" y="247" width="170" height="20" rx="4" fill="#ffffff" stroke="#d6cfc2" stroke-width="0.9"/>
+  <text x="537" y="261" fill="#4b5563" font-size="10">[1] reasoning: "读取…"</text>
+  <rect x="530" y="272" width="170" height="20" rx="4" fill="#fef2f2" stroke="#b91c1c" stroke-width="0.9"/>
+  <text x="537" y="286" fill="#b91c1c" font-size="10">[2] tool-call: '{"pa'</text>
+
+  <!-- Arrow between tables -->
+  <line x1="712" y1="242" x2="742" y2="242" stroke="#0f6e66" stroke-width="1.5" marker-end="url(#arrTeal)"/>
+  <text x="727" y="235" text-anchor="middle" fill="#0f6e66" font-size="9.5" font-weight="600">收口</text>
+
+  <!-- Table 2: completed -->
+  <rect x="744" y="186" width="194" height="114" rx="8" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1.2"/>
+  <text x="841" y="205" text-anchor="middle" fill="#0f6e66" font-size="11.5" font-weight="700">completed List (已定稿)</text>
+  <line x1="756" y1="213" x2="926" y2="213" stroke="#cde2df" stroke-width="1"/>
+  <rect x="756" y="222" width="170" height="20" rx="4" fill="#ffffff" stroke="#d6cfc2" stroke-width="0.9"/>
+  <text x="763" y="236" fill="#0f6e66" font-size="10">0: text (delivered)</text>
+  <rect x="756" y="247" width="170" height="20" rx="4" fill="#ffffff" stroke="#d6cfc2" stroke-width="0.9"/>
+  <text x="763" y="261" fill="#0f6e66" font-size="10">1: reasoning (delivered)</text>
+  <rect x="756" y="272" width="170" height="20" rx="4" fill="#f1f5f9" stroke="#d6cfc2" stroke-width="0.9" stroke-dasharray="3 2"/>
+  <text x="763" y="286" fill="#6b7280" font-size="10">finalize() 按序冻结输出</text>
+
+  <!-- Abort Rule Box -->
+  <rect x="518" y="314" width="420" height="84" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.3"/>
+  <text x="534" y="334" fill="#b91c1c" font-size="11.5" font-weight="700">Abort / 断流收敛规则</text>
+  <rect x="534" y="344" width="190" height="38" rx="6" fill="#f0f7f6" stroke="#0f6e66" stroke-width="1"/>
+  <text x="629" y="361" text-anchor="middle" fill="#0f6e66" font-size="10.5" font-weight="700">保留已投递前缀</text>
+  <text x="629" y="375" text-anchor="middle" fill="#4b5563" font-size="9.5">text / reasoning 写入历史</text>
+
+  <rect x="734" y="344" width="190" height="38" rx="6" fill="#ffffff" stroke="#b91c1c" stroke-width="1.1"/>
+  <text x="829" y="361" text-anchor="middle" fill="#b91c1c" font-size="10.5" font-weight="700">丢弃未完成 tool-call</text>
+  <text x="829" y="375" text-anchor="middle" fill="#4b5563" font-size="9.5">半截参数绝不进入 completed</text>
+  <text x="728" y="408" text-anchor="middle" fill="#6b7280" font-size="10">防止非法 JSON 工具调用污染 Session 并破坏后续重放</text>
+</svg>

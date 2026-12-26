@@ -146,7 +146,7 @@ export async function createDshExtWorkbench(options: DshExtWorkbenchOptions): Pr
   ctx.plugin(createLlmRuntimePlugin())
   ctx.plugin(createLlmRetryPlugin({ maxRetries: 2, baseDelayMs: 20 }))
   ctx.plugin(createToolRegistryPlugin())
-  // 超长工具输出自动溢写至工作区临时目录，防止单个巨型结果炸穿上下文窗口
+  // 超长工具输出自动溢写至工作区临时目录，防止单个巨型结果撑爆上下文窗口
   ctx.plugin(createSpillPolicyPlugin({ spillDir: path.join(workspaceRoot, '.mini-dsh-spills'), maxInlineChars: 2000 }))
   ctx.plugin(createWorkspaceToolsPlugin(workspaceRoot))
   // 对有文件写入副作用的 `ws_edit` 挂载审批门控（默认允许当前会话连续放行）

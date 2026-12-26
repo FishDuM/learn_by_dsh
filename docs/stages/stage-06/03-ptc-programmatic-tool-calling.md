@@ -1,50 +1,51 @@
 # 6.3 PTC（Programmatic Tool Calling）：用代码一次性编排 N 次工具调用
 
-> **本讲目标**：掌握 2026 年最能省下 **60%～80% 往返延迟与 Token 成本** 的 Agent 架构革新——**PTC（程序化工具调用）**！我们将对照 `deepseek-harness` 官方 `dsh-ptc-runtime` 规范，从零构建零依赖 `node:vm` 隔离运行时 `ctx.ptcRuntime`，吃透“错误是数据字段”、“跨 Realm 无损 JSON 边界校验”与“双层超时控制”三大核心工程不变式。
+> **本讲范围**：对照 `deepseek-harness` 官方 `dsh-ptc-runtime` 规范，从零写出零依赖 `node:vm` 隔离运行时 `ctx.ptcRuntime`。重点讲清四个工程契约：错误是数据字段、`programFormat` 与 `stateOwner` 生命周期、双层超时与 `AbortSignal`，以及我们真实踩过的跨 Realm `Object.prototype` 校验陷阱。
 >
 > **配套实验**：`pnpm stage6:ex3`
 
 ---
 
-## 1. 痛点引入：传统多轮工具调用的“乒乓球灾难”
+## 1. 一个真实 Bug 开场，以及为什么要少打几次“乒乓球”
 
-假设你要让 Agent 完成一个再普通不过的统计任务：“列出当前目录 20 个 `.ts` 文件，统计每个文件的行数，找出最长的 3 个并把摘要写入 MCP 键值库。”
+先说一个我在写 `ptc-runtime.ts` 初版时踩到的真实报错。测试脚本里模型只返回了一个再普通不过的对象字面量 `{ count: 5, total: 15 }`，结果边界校验函数直接把它拒了：
 
-如果只用传统的“模型 → 单工具 → 模型 → 单工具”模式：
+`返回值必须是纯对象或数组（不允许类实例 / Map / Set / Error）`
+
+原因很简单也很隐蔽：`Object.getPrototypeOf(value) === Object.prototype` 在跨 Realm 的情况下会返回 `false`。`node:vm` 沙箱里创建的 `{ count: 5 }` 挂的是 **VM Realm 的 `Object.prototype`**，不是宿主 Realm 的。
+
+之所以费这番功夫把代码放进沙箱跑，是因为传统“模型 -> 单工具 -> 模型 -> 单工具”的调用方式在批处理任务上实在太浪费了。假设你要“列出当前目录 20 个 `.ts` 文件，统计行数，找出最长的 3 个并写入 MCP 键值库”：
 1. 第 1 步调 `ws_list`，返回 20 个文件名；
-2. 第 2 步调 20 次 `ws_read`，把 20 个文件的**全部原文**塞进上下文窗口（假设 40,000 Token！）；
-3. 第 3 步模型自己肉眼数行数（还容易数错！），再调用 `mcp_demo_kv_set`；
-4. 整个过程不仅耗费多轮推理延迟，而且那 40,000 Token 的中间原始数据会**一直躺在会话历史里，后续每一轮都要反复重新计费！**
+2. 第 2 步调 20 次 `ws_read`，把 40,000 Token 的文件原文全部塞进上下文窗口；
+3. 第 3 步让模型自己数行数（还容易数错），再调 `mcp_demo_kv_set`。
 
-**PTC（Programmatic Tool Calling）的解法令人拍案叫绝**：让大模型只用 **1 次请求** 调用 `run_code` 工具，在隔离沙箱里跑一小段异步 JavaScript：
+更糟的是，这 40,000 Token 的中间数据会一直留在会话历史里，后面每一轮都要反复计费。PTC（Programmatic Tool Calling）换了个思路：让模型只用 1 次 `run_code` 调用，把这 20 次读取和聚合写成一小段异步 JS：
 
 ```js
-// 1. 先在沙箱内枚举目录（文件列表不回传大模型，节省上下文 Token）
+// 1. 沙箱内枚举目录（文件列表不回传大模型，节省上下文 Token）
 const res = await tools.ws_list({ path: "." });
 const stats = [];
-// 2. 逐个读取 .ts 文件并只在沙箱内存中计算行数，40,000 Token 原文用完即焚
+// 2. 逐个读取 .ts 文件并只在沙箱内存中算行数，原文用完即丢
 for (const file of res.entries.filter((f) => f.endsWith(".ts"))) {
   const text = await tools.ws_read({ path: file, maxLines: 500 });
   stats.push({ file, lines: text.split("\n").length });
 }
-// 3. 排序后仅返回 Top 3 精简摘要 JSON 给模型
+// 3. 排序后只把 Top 3 精简 JSON 交回给模型
 stats.sort((a, b) => b.lines - a.lines);
 return stats.slice(0, 3);
 ```
 
-**中间那 40,000 Token 的文件原文永远留在沙箱内存里，用完即焚；真正返回给大模型的，只有那短短 50 Token 的 Top 3 统计摘要 JSON！**
+中间原文永远留在沙箱内存里，真正回到模型上下文的只有那几十 Token 的 Top 3 摘要。代价是：模型必须能写出语法正确的 JS，并且你必须在运行时里把错误处理、超时、返回值校验和日志审计全部兜住。
 
 ![阶段 6：PTC 程序化工具调用（1 步代码编排 N 次受守卫工具）](/images/stage6-ptc-sandbox.svg)
 
 ---
 
-## 2. 第一性原理：对照 `dsh-ptc-runtime` 的 4 条核心契约
+## 2. 对照 `dsh-ptc-runtime` 的核心运行时契约
 
-在 `stages/stage-06-skills-mcp-ptc/capstone/ptc-runtime.ts` 中，我们严格还原了 `deepseek-harness` (`docs/subsystems/ptc-runtime.zh.md`) 最精髓的 4 条运行时设计契约：
+### 2.1 错误是结果字段，不是异常路径
 
-### 2.1 错误是结果字段，绝不是异常路径
-
-`ptcRuntime.run(req)` **永远 `resolve(PtcRunResult)`，绝不 `reject()`！** 无论是语法错误、运行时报错、超时、被 `AbortSignal` 取消，还是返回值越过 JSON 边界，都统一收敛到 `result.error`：
+在 `docs/subsystems/ptc-runtime.zh.md` 里有一条明确规定：`ptcRuntime.run()` **永远 resolve `PtcRunResult`，不通过 reject 报告程序失败**。语法错、运行报错、超时、外部取消、越过无损 JSON 边界，全部统一落在 `result.error` 字段里：
 
 ```ts
 // 所有执行失败统一收敛到结构化数据字段（ptcRuntime.run() 永不 reject）
@@ -56,86 +57,93 @@ export interface PtcRunFailure {
 }
 ```
 
-这样调用方只需判断 `if (res.error)` 就能做结构化分类处理（例如把语法错误回灌给模型让它自修代码），而不必在业务层到处包易漏的 `try/catch`。
+这么做的好处很实在：调用方只需判断 `if (res.error)`，就能按 `kind` 分类处理（例如把语法错误回灌给模型让它自修代码），不会到处散落漏写的 `try/catch`。只有调用方自己传入的请求输入不合法（例如不支持的选项）时，才会在执行前拒绝。
 
-### 2.2 最小无原型沙箱（`Object.create(null)` + `codeGeneration: { strings: false, wasm: false }`）
+### 2.2 最小无原型上下文
 
-构造 VM 上下文时，我们不把宿主的 `globalThis`、`process`、`require`、`fetch`、`fs` 暴露进去，只注入两个**完全冻结**的对象：
-- `tools`：当前作用域可见的受守卫异步工具绑定（并且显式排除 `run_code` 自身，防止递归套娃！）；
-- `console`：仅把 `log` / `warn` / `error` 重定向捕获进 `result.output[]` 并受 `maxOutputChars` 截断保护。
+构造 VM 上下文时用 `Object.create(null)`，不暴露宿主 `globalThis`、`process`、`require`、`fetch`、`fs`，同时设置 `codeGeneration: { strings: false, wasm: false }` 禁掉 `eval` 和 WebAssembly。沙箱里只挂载两个冻结对象：
+- `tools`：当前作用域可见的异步工具绑定（显式跳过 `run_code` 自身，防止递归嵌套启动 VM）；
+- `console`：仅把 `log` / `warn` / `error` 重定向到 `result.output[]`，并受 `maxOutputChars` 截断保护。
 
-同时在挂载自定义绑定时显式跳过 `__proto__`、`constructor` 与 `prototype`，防止原型链污染。
+挂载绑定名时作为自有属性写入，并跳过 `__proto__`、`constructor`、`prototype`。
 
-### 2.3 双层超时 + `AbortSignal` 协作取消
+### 2.3 双层超时与 `AbortSignal`
 
-Node.js 的异步 JS 有两类截然不同的“卡死”：
-1. **同步 CPU 死循环**（如 `while (true) {}`）：普通的 `Promise.race` 和 `setTimeout` **根本没机会触发！** 必须依靠 `vm.Script.runInContext(context, { timeout: timeoutMs })` 从 V8 引擎层面强行打断；
-2. **异步永久挂起**（如 `await new Promise(() => {})`）：`vm` 同步超时对它无效，必须依靠外层 `Promise.race([executionPromise, deadlinePromise])` + `AbortSignal` 兜底！
+Node.js 里有两类完全不同的“卡死”：
+1. **同步 CPU 死循环**（如 `while (true) {}`）：事件循环被占满，外层 `setTimeout` 和 `Promise.race` 根本没机会运行。必须依赖 `vm.Script.runInContext(context, { timeout: timeoutMs })` 从 V8 层面硬打断。
+2. **异步永久挂起**（如 `await new Promise(() => {})`）：同步 `vm` 超时对它无效，必须靠外层 `Promise.race([executionPromise, deadlinePromise])` 和 `AbortSignal` 收口。
 
-只有双层并用，才能同时治住同步死循环和异步死等。
+只做其中一层都会留死角。官方规范还提醒一点：`AbortSignal` 中止后，运行时会停止发起新的绑定调用并返回 `kind: 'abort'`，但**已经在飞的宿主绑定调用需要调用方自己去 settle**。
 
-### 2.4 无损 JSON 边界校验（以及我们真实踩到的跨 Realm 坑！）
+### 2.4 跨 Realm 无损 JSON 边界校验
 
-模型写的脚本如果 `return { leak: () => 1 }`、`return NaN` 或返回循环引用对象，不仅无法写入仅存无损 JSON 的 `Session` 日志，还可能意外泄漏宿主函数引用。
+返回值要写入仅存无损 JSON 的 `Session` 日志，所以必须拦截函数、`undefined`、`NaN`、`Infinity` 和循环引用。修复开头提到的跨 Realm 坑后，纯对象判断写成这样：
+
+```ts
+const isPlainCrossRealmObject =
+  proto === null ||
+  proto === Object.prototype ||
+  (Object.prototype.toString.call(value) === '[object Object]' && proto?.constructor?.name === 'Object')
+```
+
+它放行了 VM 沙箱里创建的字面量对象，同时继续挡住 `Map`、`Set`、`Date`、`Error` 和自定义类实例。如果返回值非法或超限，运行直接以 `kind: 'boundary'` 失败，不会悄悄用 `JSON.stringify` 吞掉字段或拿 `String(value)` 顶替。
+
+---
+
+## 3. `dsh-ptc-runtime` 的三个关键进阶契约
+
+本讲的 `node:vm` 实现以 `function-body` 形态跑通了最小闭环，但在向生产级运行时演进时，还有三个正交契约值得先在脑海里建立模型（完整实现见[阶段 11.1：MCP Streamable HTTP、ACP 与有状态 PTC](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc)）：
+
+1. **`programFormat` 四种源码形态**：用 `PtcProgramFormat = 'function-body' | 'repl' | 'script' | 'scoped-repl'` 区分代码评估形式，并且它和“是否保留内存状态”是**正交**的。`function-body` 支持顶层 `await` 和 `return`；`repl`、`scoped-repl`、`script` 支持顶层声明、`await` 和末尾表达式，但不支持顶层 `return`。其中 `scoped-repl` 每次调用拿到之前顶层绑定的拷贝，因此可以重新声明同名变量而不破坏前一段代码的闭包引用。
+2. **`stateOwner` 与 `release(owner)` 内存状态生命周期**：需要跨调用保留变量时，消费者传入一个进程内对象身份作为 `stateOwner`，不同对象互不串味；省略 `stateOwner` 就表示单次执行、用完即丢。消费者在所有者结束时**必须** `await runtime.release(owner)`，清理失败时该调用会 reject。注意，保留对象只存在于内存里，**绝不进入持久 Session 格式**；无状态提供方会忽略这个字段。
+3. **`PtcRunSandbox` 的三个独立事实**：返回结果里的 `sandbox` 对象包含三个互不蕴含的字段——`mode`（本次执行请求的文件效果模式）、`denied`（程序失败文本是否匹配了后端拒绝诊断，注意它既不是强制执行证明，也不是穷尽记录）、`enforcement`（选中的限制后端所报告的强制完整性）。**程序顺利跑完本身，不能证明你请求的每一项限制都已被强制执行。**
 
 > [!WARNING]
-> **真实踩坑实录：跨 Realm `Object.prototype` 陷阱！**
-> 初版实现里，我们写了 `Object.getPrototypeOf(value) === Object.prototype`。结果测试一跑立刻炸出：
-> `返回值必须是纯对象或数组（不允许类实例 / Map / Set / Error）`！
->
-> **原因极度经典**：`node:vm` 沙箱内部创建的 `{ count: 5 }` 位于**另一个 V8 Realm**，它的原型是 **VM 的 `Object.prototype`**，与宿主 Realm 的 `Object.prototype` 并**不相等**（`!==`）！
->
-> **修复方案**：采用兼容跨 Realm 的纯对象判断：
-> ```ts
-> const isPlainCrossRealmObject =
->   proto === null ||
->   proto === Object.prototype ||
->   (Object.prototype.toString.call(value) === '[object Object]' && proto?.constructor?.name === 'Object')
-> ```
-> 它既放行了沙箱内创建的普通字面量对象，又依然坚决拦住 `Map`、`Set`、`Date`、`Error` 与自定义类实例！
+> **安全边界提示**：在真实多租户或执行不可信代码的生产环境里，`node:vm` **不是**硬安全边界（已知存在原型链逃逸技巧）。它在本教程里用于隔离误操作和做 API 边界约束；真要防恶意代码，必须叠加 OS 级沙箱（macOS Seatbelt / Linux Bubblewrap、Landlock）、独立子进程内存上限，或 WASM / QuickJS / Firecracker 微虚拟机。
 
 ---
 
-## 3. 反面踩坑对比
+## 4. 反面踩坑对比
 
-| 反面做法 | 灾难后果 | 正确做法（`ptc-runtime.ts`） |
+| 反面做法 | 实际后果 | 本实现做法（`ptc-runtime.ts`） |
 | :--- | :--- | :--- |
-| 直接用 `eval()` 或 `new Function()` 跑模型代码 | 模型可直接 `process.exit()` 或读取全部环境变量密钥 | 使用无原型 `node:vm` 上下文并显式禁用 `eval`/WASM 生成 |
-| 只加 `setTimeout` 不加 `vm` 的 `timeout` | 模型写出 `while (true) {}` 直接把整个 Node 进程永久卡死 | 同步 `vm` `timeout` + 异步 `Promise.race` 双层防护 |
-| 允许 `run_code` 调用 `tools.run_code` | 模型自递归嵌套启动无限个 VM 沙箱 | 绑定构建时跳过 `schema.name === 'run_code'` |
-| 对返回值不做 JSON 校验直接 `JSON.stringify` | 静默吞掉函数/`undefined`，把 `NaN`/`Infinity` 悄悄变成 `null` | `validateLosslessJson()` 严格拦截并报 `kind: 'boundary'` |
+| 用 `eval()` 或 `new Function()` 跑模型代码 | 可直接 `process.exit()` 或读取环境变量密钥 | 无原型 `node:vm` 上下文并禁用 `eval` / WASM |
+| 只用 `setTimeout`，不传 `vm` 的 `timeout` | `while (true) {}` 直接卡死整个 Node 进程 | 同步 `vm` `timeout` + 异步 `Promise.race` 双层防护 |
+| 直接用 `proto === Object.prototype` 校验返回值 | 跨 Realm 字面量对象误判失败 | `isPlainCrossRealmObject` 兼容 VM 原型同时拦住类实例 |
+| 允许 `run_code` 调用 `tools.run_code` | 模型自递归嵌套启动无限个 VM 沙箱 | 绑定构建时显式跳过 `schema.name === 'run_code'` |
+| 直接 `JSON.stringify` 返回值 | 静默丢掉函数/`undefined`，把 `NaN` 变成 `null` | `validateLosslessJson()` 严格拦截并报 `kind: 'boundary'` |
 
 ---
 
-## 4. 官方 `deepseek-harness` 源码对照
+## 5. 契约总览与后续阶段衔接
 
-对照 `reference/deepseek-harness/docs/subsystems/ptc-runtime.zh.md`：
-- 官方将 `ctx.ptcRuntime` 设计为独立能力 seam，支持 `function-body`、`repl`、`scoped-repl` 与 `script` 四种源码形态；
-- 官方生产提供方（`packages/ptc-runtime/ptc-runtime-node/`）还支持**跨调用保留顶层变量状态（`stateOwner`）**以及 OS 级沙箱约束（`sandboxPolicy`）；
-- **安全边界提示**：在真实面向不可信代码的多租户生产环境中，`node:vm` 不是硬安全边界（已知存在极端 JS 原型链逃逸技巧）——真实部署必须结合 **OS 级沙箱（Seatbelt / Bubblewrap / Landlock）、独立子进程或 WASM/QuickJS/微虚拟机（Firecracker）** 隔离！
+本讲落地的无状态 `node:vm` 沙箱与第 11 阶段的有状态 PTC 运行时共享同一套核心契约：
+- **请求与结果结构**：`PtcRunRequest`、`PtcRunSpec`、`PtcRunResult`（错误即数据字段：`syntax` / `runtime` / `timeout` / `abort` / `boundary`）；
+- **安全事实拆分**：`sandboxPolicy` 与 `mode`、`denied`、`enforcement` 三个相互独立的事实字段；
+- **进阶形态演进**：持久 REPL、`stateOwner` 重置与回收语义，以及 `tool/ptc-dispatch` 子调用审计事件，将在[阶段 11.1：MCP Streamable HTTP、ACP 与有状态 PTC](/stages/stage-11/01-mcp-streamable-http-acp-and-stateful-ptc) 中完整手写。
 
 ---
 
-## 5. 动手实验与思考题
+## 6. 动手实验与思考题
 
-运行配套实验 `pnpm stage6:ex3`，逐条核对 4 组输出：
+运行 `pnpm stage6:ex3`，核对 4 组输出：
 1. 正常脚本返回 `{ count: 5, total: 15 }` 并捕获 `stdout`；
-2. 沙箱内 `typeof require`、`typeof process`、`typeof fetch` 全部为 `'undefined'`；
-3. `while (true) {}` 在 80ms 左右被硬打断并返回 `{ error: { kind: 'timeout', ... } }`；
-4. 返回 `{ leak: () => "no" }` 被无损 JSON 边界拦截并返回 `{ error: { kind: 'boundary', ... } }`！
+2. 沙箱内 `typeof require`、`typeof process`、`typeof fetch` 全为 `'undefined'`；
+3. `while (true) {}` 在约 80ms 被打断并返回 `{ error: { kind: 'timeout', ... } }`；
+4. 返回 `{ leak: () => "no" }` 被边界拦截并返回 `{ error: { kind: 'boundary', ... } }`。
 
-**自测思考题：**
-1. 为什么在 `validateLosslessJson()` 中我们要用 `WeakSet<object>` 跟踪 `seen`？它解决了什么问题？
-2. 对比 `console.log("hi")` 捕获到 `output[]` 与直接 `return` 返回到 `value`，哪一个更适合把结构化聚合结果传给后续程序？
-3. 在 `node:vm` 中，如果用户代码先执行 `await new Promise(() => {})`（异步永不 resolve），会触发哪个超时分支？
+**思考题：**
+1. 为什么 `validateLosslessJson()` 要用 `WeakSet<object>` 跟踪 `seen`？它防的是什么结构？
+2. `console.log("hi")` 捕获进 `output[]` 与直接 `return` 写入 `value`，哪个更适合把结构化聚合结果传给后续逻辑？
+3. 在 `repl` 和 `scoped-repl` 模式下，如果第二段代码写 `const x = 2`（第一段代码也声明过 `const x = 1`），两者行为有什么不同？
 
 ---
 
-## 6. 2026 前沿拓展实验室
+## 7. 进阶拓展实验室
 
-1. **拓展 A（子进程 + 内存上限隔离）**：把 `NodeVmPtcRuntime` 升级为 `Worker` 或独立子进程执行器（`--max-old-space-size=64`），防住恶意脚本分配超大数组打爆宿主内存（OOM）；
-2. **拓展 B（`stateOwner` 持久 REPL 会话）**：实现按 `sessionId` 复用同一个 VM Context，让模型可以在第 1 步写 `const data = await tools.ws_read(...)` 并在第 2 步直接分析变量 `data`；
-3. **拓展 C（TypeScript 类型声明提示）**：在 `run_code` 工具描述里自动根据 `tools.listSchemas(scopeId)` 生成极简 TS 函数签名提示，大幅提高模型一次写对参数名的准确率！
+1. **拓展 A（独立子进程与内存上限）**：把 `NodeVmPtcRuntime` 换成 `Worker` 或带 `--max-old-space-size=64` 的独立子进程，防住恶意脚本分配超大数组把宿主 OOM 掉；
+2. **拓展 B（`stateOwner` 持久 REPL）**：按 `sessionId` 作为 `stateOwner` 复用同一个 VM Context，并在会话结束时调用 `await runtime.release(owner)`，让模型分两步探索同一份变量；
+3. **拓展 C（TypeScript 签名提示）**：在 `run_code` 描述里根据 `tools.listSchemas(scopeId)` 动态生成精简 TS 函数签名，降低模型拼错参数名的概率。
 
 ---
 

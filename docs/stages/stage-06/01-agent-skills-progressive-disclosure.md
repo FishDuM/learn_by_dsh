@@ -1,75 +1,79 @@
 # 6.1 Agent Skills 渐进式披露：分层优先级、`SKILL.md` 与 `ctx.skills`
 
-> **本讲目标**：彻底理解 2026 年 AI Agent 生态中 **Agent Skills（技能包）** 为什么能够彻底替代“臃肿不堪的万能 System Prompt”！这一讲我们将从第一性原理出发，亲手实现与 `deepseek-harness` 官方 `ctx.skills` 同源的 **分层优先级注册表、零依赖 `SKILL.md` YAML frontmatter 解析器、调用策略隔离与 `skill({ name })` 按需加载机制**。
+> **本讲范围**：在代码库里按需加载团队 SOP，而不是把所有文档都塞进 system prompt。这一讲从一次真实的 Token 账单和规则串味问题出发，拆解与 `deepseek-harness` 官方 `ctx.skills` 同源的分层优先级注册表、`SKILL.md` 解析、`SkillInvocationPolicy` 调用策略，以及完整观测与失效控制契约。
 >
 > **配套实验**：`pnpm stage6:ex1`
 
+> **前情衔接与新生直觉**：做完阶段 5 的 `Mini-Claude-Code`，你已经拥有一个能独立改文件的单兵编程助手了。但团队里很快会想给它塞更多“新本事”——比如几十份项目规范文档，或者别人写好的外部小工具。全硬编码进主程序既臃肿又难维护，所以阶段 6 要教你两套扩展绝招：像翻手册一样按需加载的 **Agent Skills**，以及把外部程序当作独立子进程插进来的 **MCP**。后者本质上就是用 `stdin/stdout` 管道一行行传递 JSON 消息（NDJSON），顺手回顾一下 [新生起步 1：终端、文件系统与操作系统进程](/guide/freshman-camp/01-terminal-files-and-processes) 和 [新生起步 2：网络、HTTP、SSE 流式响应与加密常识](/guide/freshman-camp/02-network-http-sse-and-crypto)，后面写桥接器就像搭积木一样清楚。
+
 ---
 
-## 1. 痛点引入：为什么“把 30 份团队 SOP 全塞进 System Prompt”是一场灾难？
+## 1. 从一次线上事故说起：30 份 SOP 塞进 System Prompt 之后
 
-当你刚做完阶段 5 的 `Mini-Claude-Code`，团队一定会兴奋地提需求：
-- “帮我加一份 Git 提交规范！”
-- “帮我加一份数据库迁移审查清单！”
-- “帮我加一份 React 性能排查手册！”
-- “帮我加一份 Kubernetes 故障诊断流程！”
+做完阶段 5 的 `Mini-Claude-Code`，团队很快会提出一串看似合理的需求：把 Git 提交规范加进去，把数据库迁移清单加进去，再把 React 性能排查手册和 Kubernetes 诊断流程一并加上。最省事的做法是全拼进 `systemPrompt.section()`。上线跑了一周，通常会出现三个很具体的问题：
 
-新手最本能的做法是把这 30 份文档全部拼进 `systemPrompt.section()`。结果一周后就会遭遇三大灾难：
+1. **首轮成本线性膨胀**：用户只问“把变量 `a` 重命名为 `b`”，请求里却固定背着 25,000 Token 的无关手册。哪怕模型支持前缀缓存，冷启动、缓存失效和跨模型切换时这笔费用依然实打实发生。
+2. **规则互相串味（Lost in the Middle）**：几十份指令平铺在同一个窗口里，数据库命名约束偶尔会漂移到 CSS 文件里，越靠后的条款越容易被忽略。
+3. **跨仓库无法覆盖**：每个项目的提交格式、发布审批链都不一样，写死在宿主里的提示词没有“按项目覆盖默认模板”的机制，改一个仓库就得发一版 Agent。
 
-1. **首轮 Token 账单暴涨**：即使你只是问一句“把变量 `a` 重命名为 `b`”，每次请求都得白白为 25,000 Token 的无关手册付钱；
-2. **注意力稀释（Lost in the Middle）**：几十份互斥规则混在同一个窗口里，模型写代码时把数据库规则误套到 CSS 文件上；
-3. **跨项目污染**：不同仓库的提交规范、发布流程不一样，硬编码在宿主代码里的提示词根本无法按项目覆盖。
-
-2026 年行业与 `deepseek-harness` 给出的标准解法是：**Agent Skills 渐进式披露（Progressive Disclosure）**！
+工程上的解药不是把提示词写得更短，而是把**发现（Discovery）**和**加载（Loading）**拆开——这就是 **Agent Skills 渐进式披露（Progressive Disclosure）**。
 
 ![阶段 6：Agent Skills 渐进式披露 与 MCP JSON-RPC stdio 桥接](/images/stage6-skills-and-mcp.svg)
 
 ---
 
-## 2. 第一性原理：渐进式披露的“两段式加载”模型
+## 2. 两段式加载模型与 KV Cache 保护
 
-渐进式披露的核心思想非常朴素，就像你去图书馆找书不会把整座书库搬回家一样：
+两段式加载的思路很直接，和文件系统里“先 `ls` 看目录，需要哪份再 `cat` 哪份”没有区别：
 
-| 阶段 | 注入给模型的内容 | Token 开销 | 发生时机 |
+| 阶段 | 注入给模型的内容 | 典型 Token 开销 | 触发时机 |
 | :--- | :--- | :---: | :--- |
-| **阶段 ①：目录索引** | `<available-skills>` 紧凑列表，**仅含 `name`、`description`、`whenToUse`**，**绝不含正文与本机绝对路径** | 约 100～400 Token | 随 `system-prompt/assemble` 挂载 |
-| **阶段 ②：按需加载** | 调用 `skill({ name: "git-commit" })` 取回完整 `SKILL.md` 正文 | 仅对真正命中的 1 个技能付费 | 模型判断任务需要时 |
+| 第一阶段：目录索引 | `<available-skills>` 列表，仅包含 `name`、`description`、`whenToUse`，不含正文与本机绝对路径 | 约 100～400 Token | 随 `system-prompt/assemble` 挂载 |
+| 第二阶段：按需加载 | 调用 `skill({ name: "git-commit" })` 取回对应 `SKILL.md` 的完整正文 | 只为真正命中的那 1 个技能付费 | 模型判断当前任务需要时 |
 
-**关键工程红利**：
-- 哪怕你本地安装了 **100 个技能**，只要每个技能的一句话描述只有 20 个 Token，目录总成本也才 2,000 Token；
-- **更重要的是 KV Cache 保护**：本实现把 `<available-skills>` 挂载在 `runtimeContextText` 而非修改最开头的静态 `systemText`！即使工作区新增了一个技能文件，开头的静态人设与安全规则缓存前缀依然稳如磐石！
+这里有一个很容易被忽略但收益很大的细节：**目录应该挂在哪个槽位？** 本教程把 `<available-skills>` 放在 `runtimeContextText`，而不是修改最开头的静态 `systemText`。这样即使你在开发途中往 `.dsh/skills/` 里新建了一个文件，最前面的人设、工具声明和安全红线依然保持字节级一致，KV Cache 前缀不会因为一次目录变化整段作废。
 
----
-
-## 3. 分层与优先级：Scope 链 + Rank 顺序双重裁决
-
-在真实研发团队中，技能往往同时存在于多个位置：随包内置一份通用模板、你的用户主目录一份个人偏好、当前代码仓库一份团队强制规范。**如果它们同名（例如都叫 `git-commit`），谁应该赢？**
-
-`deepseek-harness` (`docs/subsystems/skills.zh.md`) 制定了极其清晰的双重裁决规则：
-
-1. **跨 Scope 层（近层胜远层）**：按作用域链从根向下合并（例如 `root` → `root/agent-1` → `root/agent-1/sub-1`），**最近子作用域层的同名技能直接覆盖父层**，无需比较 `rank`。
-2. **同 Scope 层（Rank 升序）**：在同一个层内，依次按以下优先级胜出：
-   - **`rank` 数值越小越优先**：
-     - `100`：`project-dsh`（`<projectRoot>/.dsh/skills`）
-     - `200`：`project-agents`（`<projectRoot>/.agents/skills`）
-     - `300`：`custom`（自定义配置目录）
-     - `400`：`user-dsh`（`<home>/.dsh/skills`）
-     - `500`：`user-agents`（`<home>/.agents/skills`）
-     - `600`：`bundled`（随包内置默认技能）
-   - 同 `rank` 时按 `SkillProvider` 注册先后顺序胜出；
-   - 同提供方内按扫描局部顺序胜出。
-
-同时，每一个技能名称都必须通过严格的 **kebab-case 校验**（`^[a-z0-9]+(?:-[a-z0-9]+)*$`），拒绝空格、大写或路径分隔符 `../`，从根源封死名称注入与目录穿越！
+这个设计的代价也得说清楚：如果模型在第一阶段没有从 `description` 里判断出该调用某个技能，它就不会触发第二阶段。所以 `description` 和 `whenToUse` 的写法非常关键——它们不是给人类看的宣传语，而是路由信号。
 
 ---
 
-## 4. `SKILL.md` 文件格式与 `SkillInvocationPolicy`
+## 3. Scope 链与 Rank 顺序的双重裁决
 
-本地提供方支持两种直观的文件布局（刻意**不支持**深层递归 `**/SKILL.md`，避免在大仓库里误扫 `node_modules` 或测试用例）：
-- **目录包模式**：`.dsh/skills/git-commit/SKILL.md`（方便同目录附带参考模板、脚本资产）
-- **扁平文件模式**：`.dsh/skills/git-commit.md`（极简轻量）
+同一个名字的技能（比如 `git-commit`）很可能同时出现在三个地方：随包内置一份通用模板、用户主目录一份个人偏好、当前仓库一份强制规范。谁应该生效？
 
-顶部采用简化 YAML frontmatter 声明元数据：
+`deepseek-harness`（`docs/subsystems/skills.zh.md`）沿用了工具注册表在 `dsh-scope` 上确立的“宿主 + 按 scope”分层模型，采用两条简洁的裁决规则：
+
+1. **跨 Scope 层：近层直接胜出**。提供方注册会落入调用方上下文 scope 对应的层——宿主行和仓库插件落入全局层，由 agent preset 常驻挂载的插件落入该 preset 的层。读取时将全局层与观察 scope 的链合并（例如 `root` -> `root/agent-1` -> `root/agent-1/sub-1`），最近层的同名条目直接赢，不再比较 `rank`。发现缓存以解析后的 scope 链为键，因此空会话重组、重设 scope 父级不需要变更注册表，下一次读取就能看到正确结果。
+2. **同 Scope 层：依次按 rank、提供方顺序、本地顺序裁决**。在单层内，本地提供方按下面 6 档固定 `rank` 扫描根目录（数值越小越优先）：
+
+| Rank | Source | 扫描根目录 |
+| :---: | :--- | :--- |
+| 100 | `project-dsh` | `<projectRoot>/.dsh/skills` |
+| 200 | `project-agents` | `<projectRoot>/.agents/skills` |
+| 300 | `custom` | `Config.customSkillDirs` |
+| 400 | `user-dsh` | `<dshHome>/skills` |
+| 500 | `user-agents` | `<agentsHome>/skills` |
+| 600 | `bundled` | 配置了 `Config.bundledSkillDir` 时使用该目录 |
+
+![阶段 6：Skills Scope 链与 Rank 优先级裁决](/images/stage6-skill-scope-precedence.svg)
+
+项目根目录是包含 `.git` 的最近祖先目录，找不到时退回当前 `cwd`。当 `ctx.fs` 可用时，向上探测 `.git` 走文件系统服务，这样远程或沙箱工作区不会悄悄穿透回宿主文件系统边界。另外，用户 DSH 根目录会跳过 `.system` 子目录，本地提供方也不凭空合成内置系统技能。
+
+身份校验方面，每个技能名必须符合 kebab-case：`^[a-z0-9]+(?:-[a-z0-9]+)*$`。拒绝空格、大写、路径分隔符和 `../`，既避免目录穿越，也避免不同操作系统大小写不敏感引发的同名歧义。
+
+---
+
+## 4. `SKILL.md` 格式、调用策略与提供方可靠性契约
+
+### 4.1 两种布局，刻意不做深层递归
+
+本地提供方只接受两种布局：
+- **目录包**：`<name>/SKILL.md`（适合旁边放参考模板、脚本或示例 JSON）；
+- **扁平文件**：`<name>.md`（适合只有几十行文本的轻量规范）。
+
+官方刻意**不支持** `**/SKILL.md` 深层递归扫描。在大仓库里做递归扫描很容易误扫 `node_modules`、测试夹具或别人 fork 下来的示例工程，启动延迟和误报率都会失控。
+
+文件顶部用简化 YAML frontmatter 声明元数据：
 
 ```markdown
 ---
@@ -79,49 +83,66 @@ whenToUse: 当用户要求编写 commit message 或提交代码时
 modelInvocable: true
 userInvocable: true
 ---
-## 提交规范正文（仅按需加载！）
+## 提交规范正文（仅按需加载）
 1. 标题必须采用 feat/fix/docs/refactor 前缀；
 2. 正文说明改动动机与验证命令。
 ```
 
-**别小看 `modelInvocable` 与 `userInvocable` 这两个布尔值！**
-- 像 `deploy-checklist` 这种“必须由人类在终端输入斜杠命令主动触发、绝不能让 AI 自行乱跑”的技能，只要设置 `modelInvocable: false`，它就会从模型的 `<available-skills>` 目录**和** `skill({ name })` 工具里同时隐身；
-- 反过来，一些只用于后台辅助模型的内部指南，可以设置 `userInvocable: false`，避免把用户的命令菜单塞满噪音！
+### 4.2 `SkillInvocationPolicy`：模型入口和人类入口分开控制
+
+`SkillInvocationPolicy` 把两个开关规范化为布尔值 `modelInvocable` 和 `userInvocable`，不让任意 frontmatter 字段污染领域模型。
+
+- 像 `deploy-checklist` 这种“只许人类通过斜杠命令主动触发、不要让模型自己跑”的清单，设为 `modelInvocable: false`。它会同时从模型的 `<available-skills>` 目录和 `skill({ name })` 工具里隐身。
+- 面向后台辅助流程的内部指引，可以设为 `userInvocable: false`，避免人类命令菜单塞满噪音。
+
+### 4.3 完整观测、快速失败与注册级失效控制
+
+如果只写一个“返回 `SkillCandidate[]`”的玩具注册表，生产环境很快会碰到三个棘手问题：某一个远程源抖动怎么办？有人返回了非法定义怎么办？插件被热重载注销后，旧的定时器还拿着引用调用 `invalidate()` 怎么办？
+
+官方 `dsh` 在契约层把这三个问题拆得很清楚：
+
+1. **`SkillProviderObservation.complete`（权威完整 vs 不可缓存的不完整观测）**：`SkillProvider.list()` 返回纯数组只是“完整发现”的简写。当某个根目录读取失败、watcher 故障或某个远程源 `list()` 被拒绝时，提供方可以显式返回 `{ candidates, complete: false }`——系统照样把可用的候选项暴露出来供直接加载，但**绝不把这份残缺结果写入发现缓存**，以免一次瞬时抖动把缺项钉死在缓存里。如果发现进行期间提供方代次发生了变化，系统会重试一次；若再次变化，则返回最新候选项并将结果标为不完整、不予缓存。
+2. **`SKILL_INVALID_DEFINITION` 快速失败**：与“某个源暂时不可达”不同，格式错误的候选项属于契约违规。注册表会以带错误码 `SKILL_INVALID_DEFINITION` 的 `SkillError` 立即快速失败，不会静默吞掉坏数据让排查无从下手。
+3. **`SkillProviderControl.invalidate()` 注册作用域生命周期信号**：每个提供方工厂都会拿到一个注册作用域内的控制对象，包含 `signal: AbortSignal` 和 `invalidate: () => void`。只有在**这一次精确注册仍处于活动状态**时，`invalidate()` 才会清除已完成目录并发出不带过滤条件和 diff 的 `skills/change` 事件；一旦注册失败或被 dispose，`signal` 立即中止，旧注册再怎么触发也不会误清同层新提供方的缓存。
+
+另外，文件监听方面，官方用 Chokidar 监视现有根目录中直属 bundle 和平铺条目的增删改（缺失的根目录从最近现有祖先逐段跟踪），面向模型的 `write` 和 `edit` 观测会在路径相关时同步失效，而宿主 watcher 兜底 IDE、Git 和外部脚本的修改。
 
 ---
 
 ## 5. 反面踩坑对比
 
-| 反面做法 | 灾难后果 | 正确做法（`skills-registry.ts`） |
+| 反面做法 | 实际后果 | 本实现 / 官方做法 |
 | :--- | :--- | :--- |
-| 把 `candidate.path` 绝对路径写进模型目录 | 泄漏宿主机用户名与目录结构，还诱导模型绕过 `skill` 工具直接用 `read_file` 读取 | `renderModelCatalog()` 严格只渲染 `name`、`description`、`whenToUse` |
-| 某一个远程 SkillProvider 挂掉就抛出异常中断 `list()` | 一个内网文档源抖动，导致整台 Agent 彻底失去所有本地技能 | 单个提供方异常时隔离降级，其余健康提供方照常生效 |
-| 异步监听 `skills/change` 刷新缓存但启动时不等待 | 进程刚启动的第 1 轮对话可能看到空的技能目录 | 提供 `await skills.warmup('root')`，宿主在首个 Turn 前等待缓存预热 |
-| 使用未校验的文件名直接 `path.join` | 恶意模型传 `skill({ name: "../../.env" })` 直接读取敏感文件 | 先查 `catalog.get(name)` 已发现清单 + 校验 `SKILL_NAME_RE` 白名单 |
+| 把 `candidate.path` 绝对路径写进模型目录 | 泄漏宿主机用户名与目录结构，还会诱导模型跳过 `skill` 工具直接 `read_file` | `renderModelCatalog()` 严格只输出 `name`、`description`、`whenToUse` |
+| 单个远程提供方报错就让整个 `list()` 抛异常 | 一个内网文档源抖动，整台 Agent 连本地技能都用不了 | 单源隔离降级，结果标为 `complete: false` 且不缓存 |
+| 发现结果格式错误时静默跳过 | 团队写了错别字或非法名称，永远不知道为什么技能没出现 | 抛出带 `SKILL_INVALID_DEFINITION` 的 `SkillError` 快速失败 |
+| 不区分注册代次直接暴露全局 `invalidate()` | 旧提供方异步回调在重注册后误清新目录 | 绑定 `SkillProviderControl`，仅当前精确注册有效时允许失效 |
+| 用未校验的 `name` 直接 `path.join` | 模型传 `../../.env` 直接越权读敏感文件 | 先查已发现清单 + 校验 `SKILL_NAME_RE` kebab-case 白名单 |
 
 ---
 
-## 6. 官方 `deepseek-harness` 源码对照
+## 6. 契约总览与后续演进路线
 
-对照 `reference/deepseek-harness/` 阅读，你会看到工业级实现与我们精简版之间的一致脉络：
-- `packages/skill/skill/src/index.ts`：`ctx.skills` 注册表、宿主 + scope 双层结构与 `skills/change` 失效事件；
-- `packages/skill/skill-filesystem/src/index.ts`：6 档 rank 扫描顺序、Chokidar 文件监听与 Git 根目录探测；
-- `packages/skill/tool-skill/src/index.ts`：面向模型的 `skill` 工具与紧凑目录渲染；
-- **重要细节差异**：官方还引入了 `SkillProviderObservation.complete`（区分权威完整发现与不可缓存的不完整观测），以及注册作用域内的 `SkillProviderControl.invalidate()`，防止已被注销的旧提供方误清缓存。
+回顾本讲落地的三个核心模块（全部源码见下文完整清单）：
+- `skills-registry.ts`：`ctx.skills` 注册表、宿主 + scope 双层合并、`SkillProviderObservation`、`SkillProviderControl` 与 `skills/change` 失效事件；
+- `FileSystemSkillProvider`：6 档 rank 扫描顺序、根目录探测、安全名称校验与项目作用域加载；
+- `skill` 工具：面向模型的按需加载入口，只向系统提示词暴露极简元数据目录、不泄露正文。
+
+在生产级多机与桌面场景中，还会进一步叠加 Chokidar 分段监听 watcher、跨远程宿主目录语义与 `SkillProviderObservation.complete` 的代次重试状态机，这些协议与多端扩展会在第 11 阶段统一收口。
 
 ---
 
 ## 7. 动手实验与思考题
 
-运行配套实验 `pnpm stage6:ex1`，对照输出确认三件事：
-1. 项目级 `git-commit`（rank `100`）成功覆盖了内置同名技能（rank `600`）；
-2. `human-only` / `deploy-checklist` 技能没有出现在 `<available-skills>` 模型目录中；
-3. 调用 `skill({ name: "git-commit" })` 后，才第一次拿到 `<skill name="git-commit" source="project-dsh">` 包裹的完整正文！
+运行 `pnpm stage6:ex1`，核对三件事：
+1. 项目级 `git-commit`（rank `100`）覆盖了内置同名技能（rank `600`）；
+2. `deploy-checklist` 因为 `modelInvocable: false` 没有出现在 `<available-skills>` 模型目录中；
+3. 调用 `skill({ name: "git-commit" })` 后，才第一次拿到 `<skill name="git-commit" source="project-dsh">` 包裹的完整正文。
 
-**自测思考题：**
-1. 如果一个子作用域（`root/agent-reviewer`）注册了一个 `rank = 600` 的 `bundled` 技能 `git-commit`，而父层 `root` 有一个 `rank = 100` 的 `project-dsh` 技能 `git-commit`，最终哪个会胜出？为什么？
-2. 为什么 `skill` 工具的 `isConcurrencySafe` 被安全地标记为 `true`？当模型同时想加载 `git-commit` 和 `code-review` 两个技能时会发生什么？
-3. 如果某用户在运行中往 `.dsh/skills/` 新建了一个 `SKILL.md`，需要怎么让 `SkillRegistry` 立刻感知变化？
+**思考题：**
+1. 如果子作用域 `root/agent-reviewer` 注册了一个 `rank = 600` 的 `bundled` 技能 `git-commit`，而父层 `root` 有一个 `rank = 100` 的 `project-dsh` 技能 `git-commit`，最终哪个胜出？为什么？
+2. 为什么提供方返回 `complete: false` 时，注册表宁可下次重新扫描也不把这次结果放进缓存？如果放进缓存会引发什么连锁问题？
+3. 为什么 `skill` 工具的 `isConcurrencySafe` 可以安全地标为 `true`？当模型同批调用 `skill({ name: "git-commit" })` 和 `skill({ name: "code-review" })` 时调度器怎么执行？
 
 ---
 
@@ -824,8 +845,8 @@ export function defaultSkillRoots(projectRoot: string, userHome?: string): Local
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 8. 进阶拓展实验室
 
-1. **拓展 A（热监听）**：用 `fs.watch`（或 `chokidar`）监听 `.dsh/skills/` 目录变更，自动调用 `skills.invalidate()` 实现技能热重载；
+1. **拓展 A（热监听与分层失效）**：用 `fs.watch` 或 `chokidar` 监听 `.dsh/skills/` 目录变更，把变更挂到注册级 `SkillProviderControl.invalidate()` 上，验证注销旧提供方后不会误刷新新缓存；
 2. **拓展 B（资源目录挂载）**：给目录包技能新增 `resourceBase` 字段（对齐官方 `dsh-skill-badge`），让技能正文可以引用同目录下的只读参考脚本或 JSON 模板；
-3. **拓展 C（用户斜杠命令联动）**：把 `userInvocable: true` 的技能自动映射为阶段 6 CLI 里的 `/skill:<name>` 快捷命令，打通人机双入口！
+3. **拓展 C（用户斜杠命令联动）**：把 `userInvocable: true` 的技能自动映射为阶段 6 CLI 里的 `/skill:<name>` 快捷命令，打通人机双入口。

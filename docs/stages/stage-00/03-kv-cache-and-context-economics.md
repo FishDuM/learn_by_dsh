@@ -1,69 +1,71 @@
-# 0.3 2026 Agent 工程第一课：KV Cache、Prefix Caching 与上下文经济学
+# 0.3 KV Cache、Prefix Caching 与上下文经济学
 
-> **本讲目标**：用第一性原理彻底搞懂 **KV Cache** 和 **Prefix Caching（前缀缓存）**，学会算清每一次 Agent 调用的真实延迟（TTFT）与美元账单，识别并消灭 **击穿缓存的 5 大致命反模式**。你将会明白：为什么 `deepseek-harness` 要花那么大精力把提示词拆成“静态段落”与“动态运行时上下文”。
+> **本讲目标**：看懂 KV Cache 和 Prefix Caching 在显存里究竟复用了什么、算清每一次 Agent 多步调用的 TTFT 与美元成本、避开最容易击穿缓存的 5 个常见写法，并理解 `dsh` 为什么要把协议扩展字段严格放在 `messages` 之外。
 >
 > **配套实验**：`pnpm stage0:ex3`（源码位于 `stages/stage-00-llm-foundations/examples/03-kv-cache-experiment.ts`）
 
 ---
 
-## 1. 一个真实故事：改了一行代码，月账单暴涨 4 倍
+## 1. 一行“贴心提示”，让月账单涨了 4 倍
 
-某团队上线了一个基于 ReAct 循环的代码助手。刚上线时大家觉得体验不错，可月底一看账单吓了一跳：每天才几百次用户提问，Token 费用却贵得离谱，而且多步工具循环越到后面首字延迟（TTFT）越慢。
+某个团队上线了一个代码助手。单次试用感觉很顺，但跑了一个月拉账单时发现不对劲：日活不高，输入 Token 费用却高得离谱，而且多步工具循环越往后，首字等待时间（TTFT）越慢。
 
-排查了半天，罪魁祸首竟然只是他们在构造 `System Prompt` 时写的一句“贴心提示”：
+查到最后，问题出在构造 `System Prompt` 的一行代码上：
 
 ```ts
-// ❌ 价值数万美元的一行 bug：每一秒都在击穿整个前缀缓存！
-// 第 0 个 Block 的哈希只要变了 1 个字符，其后所有历史 Token 的 KV Cache 都会连锁失效
+// 反模式：把秒级变化的时间戳放在 System Prompt 最开头
+// 第 0 个 Block 只要变了 1 个字符，其后所有历史 Token 的 KV Cache 全部失效
 const systemPrompt = `
 当前系统时间：${new Date().toISOString()}
 你是一位严谨的软件工程助手，请遵守以下 3000 字仓库规范……
 `
 ```
 
-为什么仅仅在开头放了一个每秒变化的时间戳，就能让成本暴涨 4 倍、延迟翻倍？答案就藏在 Transformer 的 **KV Cache** 物理机制里。
+改掉这一行之后，同样的调用量，输入成本掉下去一大截。为什么“在开头放个时间”会有这么大破坏力？答案在 Transformer 的 KV Cache 与推理引擎的块哈希机制里。
 
 ---
 
-## 2. 通俗图解：KV Cache 到底缓存了什么？
+## 2. KV Cache 与 Prefix Caching 到底缓存了什么？
 
-在上一讲中我们知道，模型每次预测新 Token 都要执行 **自注意力（Self-Attention）** 计算——当前新词要回头“看”前面所有历史词，需要用到每一个历史词对应的 **Key（键向量）** 和 **Value（值向量）**。
+自回归生成每预测一个新 Token，都需要执行自注意力计算：新词要回头读取前面每一个历史词对应的 **Key（键向量）** 和 **Value（值向量）**。
 
-请想象你正在写一本 100 页的小说（自回归生成）：
-- **没有 KV Cache**：每当你准备写第 101 页的下一个字时，你把前 100 页从第 1 个字开始**重新精读一遍、重新做一遍笔记（K 和 V 矩阵）**。写 100 个字要做 $1+2+3+\dots+100 = 5050$ 次阅读，慢到无法忍受！
-- **有 KV Cache（单次请求内）**：GPU 把已经算过的每个历史 Token 的 K 和 V 矩阵暂存在显存里；写下一个字时，只需算这 1 个新字自己的 K 和 V，再直接翻看之前的笔记即可！
+如果把写长文打个比方：
 
-而 **Prefix Caching（跨请求前缀缓存 / Prompt Caching）** 更进一步：
-> **只要两次不同的 HTTP 请求，“从第 0 个 Token 开始连续完全一致”，推理集群就能把上一轮（甚至其他用户）已经算完的那一整段前缀的 KV 矩阵直接从内存/显存里复用来跳过 Prefill 计算！**
+- **没有 KV Cache**：写第 101 页下一个字时，把前 100 页重新通读一遍、重算一遍 K 和 V 笔记。每多吐一个字，工作量都跟着累加，根本没法做实时对话。
+- **有单请求 KV Cache**：已经算过的历史 K/V 暂存在显存里，每次 Decode 只需要算新生成的这 1 个 Token 自己的 K/V，然后去读缓存的笔记。
 
-看看这带来的巨大红利（以常见 2026 参考计价为例，具体以各官网实时价格为准）：
+**Prefix Caching（跨请求前缀缓存）** 则是把这件事往前再推了一步：如果两次不同的 HTTP 请求“从第 0 个 Token 开始连续完全一致”，推理集群可以直接复用上一轮（甚至其他用户）算完的 KV 矩阵，跳过整段前缀的 Prefill 计算。
 
-| 计费项（USD / 1M Tokens） | `deepseek-chat` | `deepseek-reasoner` | 折扣幅度 |
+以常见的参考计价为例（真实价格以各家官网为准）：
+
+| 计费项（USD / 1M Tokens） | `deepseek-chat` | `deepseek-reasoner` | 对比基准 |
 | :--- | ---: | ---: | :---: |
-| 未命中缓存输入（Cache Miss） | \$0.27 | \$0.55 | 基准 |
-| **命中前缀缓存输入（Cache Hit）** | **\$0.07** | **\$0.14** | **直降 ~74%！** |
+| 未命中缓存输入（Cache Miss） | \$0.27 | \$0.55 | 1.0x |
+| 命中前缀缓存输入（Cache Hit） | \$0.07 | \$0.14 | 约 0.26x |
 | 输出（Output） | \$1.10 | \$2.19 | — |
 
-不仅省钱，而且因为**直接跳过了大段前缀的 Prefill 算力**，你的 **TTFT（Time To First Token，首字响应延迟）** 会从几秒骤降到几百毫秒——对多步循环的 AI Agent 来说，这是**体验和成本的双重质变！**
+省下的不只是钱。对多步循环的 Agent 来说，跳过几万 Token 的 Prefill 重算，**TTFT** 会从几秒降到几百毫秒，交互体感差异非常明显。
+
+![阶段 0：推理两阶段时间轴、KV Cache 前缀复用与 DSH 协议外置](/images/stage0-prefill-decode-timeline.svg)
 
 ---
 
-## 3. 为什么 Prefix Caching 如此“娇气”？—— 块对齐与雪崩失效
+## 3. 块对齐与链式哈希：为什么“开头改一个字”会雪崩？
 
-真实 GPU 推理引擎（如 vLLM、SGLang 以及各大云厂商后台）为了高效管理显存，通常把 Token 序列切成一个个固定大小的块（**Block / Page**，常见如 **64 tokens / 块**，即 PagedAttention）：
+现代推理引擎（如 vLLM、SGLang 等 PagedAttention 系实现）不会按单个 Token 去管显存碎片，而是把 Token 序列切成固定大小的块（**Block / Page**，常见如 `64 tokens / 块`），并对前缀做链式哈希：
 
 ```text
-Block 0 [tokens 0..63]   -> Hash(block0)
-Block 1 [tokens 64..127] -> Hash(block0 + block1)
-Block 2 [tokens 128..191]-> Hash(block0 + block1 + block2)
+Block 0 [tokens 0..63]    -> Hash(block0)
+Block 1 [tokens 64..127]  -> Hash(block0 + block1)
+Block 2 [tokens 128..191] -> Hash(block0 + block1 + block2)
 ```
 
-请注意这个**链式哈希**！因为每个位置的注意力向量不仅取决于它自己，还**因果依赖它前面出现过的所有 Token**（Causal Attention）：
+由于 Causal Attention 中后面的每个 Token 都依赖前面的全部历史：
 
-- **第 0 块（System Prompt 开头）变了 1 个标点符号**：`Hash(block0)` 改变 → `Hash(block1)` 改变 → `Hash(block2)` 改变 → **后面的 50,000 个历史 Token 缓存全部雪崩失效！命中率 = 0%！**
-- **变化发生在最末尾（追加了一条新用户消息）**：前面 49,500 个 Token 的所有完整 Block 哈希完全不变 → **49,472 tokens 直接命中缓存，只需要为末尾几十个新 Token 做 Prefill！**
+- 只要 **Block 0**（比如 System Prompt 开头）改了 1 个标点，`Hash(block0)` 改变，紧接着 `Hash(block1)`、`Hash(block2)` 全部跟着改变——后面几万 Token 的缓存瞬间归零。
+- 反过来，如果变化发生在**最末尾**（追加了一条新的用户消息或工具结果），前面所有完整块哈希都纹丝不动，只有尾巴上几十个新 Token 需要重新做 Prefill。
 
-这就是我们在阶段 0 的 `stages/stage-00-llm-foundations/capstone/cost-analyzer.ts` 中专门模拟 `blockSize = 64` 向下取整的原因：
+这也是阶段 0 `cost-analyzer.ts` 里专门模拟 `blockSize = 64` 向下取整的原因：
 
 ```ts
 // 1. 计算两轮规范化消息串的最长公共前缀字符数（LCP）
@@ -71,61 +73,52 @@ const lcpChars = longestCommonPrefixLength(prevSerialized, currSerialized)
 // 2. 估算公共前缀对应的 Token 数，并钳制在当前总输入 Token 上限内
 const rawCached = estimateTokens(currSerialized.slice(0, lcpChars))
 const capped = Math.min(rawCached, totalInputTokens)
-// 3. 模拟真实 GPU 推理引擎的 PagedAttention 64-token 块对齐粒度（不足一整块的尾部无法复用）
+// 3. 模拟 PagedAttention 64-token 块对齐粒度（不足一整块的尾部无法复用）
 const alignedCached = blockSize > 1 ? Math.floor(capped / blockSize) * blockSize : capped
 ```
 
 ---
 
-## 4. 击穿 Prefix Cache 的 5 大致命反模式（自查清单）
+## 4. 击穿 Prefix Cache 的 5 个常见反模式
 
-在开发 AI Agent 时，只要踩中以下任意一条，你的缓存命中率就会从 85% 暴跌到 0%～20%：
+开发 Agent 时，只要踩到下面任意一条，命中率就很容易从 80%+ 跌到 0%～20%：
 
-| # | 致命反模式 | 为什么击穿缓存 | 正确工程姿势 |
+| # | 反模式 | 为什么失效 | 更稳妥的写法 |
 | :---: | :--- | :--- | :--- |
-| 1 | **把动态时间/随机数/用户名写进 System Prompt 开头** | 第 0 个 Block 每秒都在变，后续全军覆没 | 静态规范放开头；时间、目录、环境变量放**最末尾**作为动态上下文追加 |
-| 2 | **每次请求动态打乱 `tools` 数组顺序或增删工具定义** | 很多后端把 `tools` Schema 序列化在最前面（System 区域） | 严格按名称字典序排序工具；宁可保留稳定的工具定义，也别每轮反复增删 |
-| 3 | **每一轮都把历史里旧的 `TODO` 或旧状态就地覆盖修改** | 修改了历史中间位置，该位置之后全部失配 | 用“**追加新快照**”替代“原地修改旧消息”，直到触发压缩才一次性替换 |
-| 4 | **无节制地做滑动窗口截断（每轮删掉最早 1 条）** | 每轮第 1 条一删，整个前缀整体前移一位 → **每轮 0% 命中！** | 宁可积累到高水位（如 80% 窗口）一次性做批量 **Compaction 压缩**，保住中间数十轮的高命中率！ |
-| 5 | **把 `JSON.stringify(obj)` 的非确定性键顺序直接拼入提示词** | `{a:1, b:2}` 与 `{b:2, a:1}` 字符串不同 | 序列化前固定字段顺序或使用稳定规范化模板 |
+| 1 | 把时间、随机数、用户名写进 System Prompt 开头 | Block 0 每轮都在变，后面全失配 | 静态规范放开头；时间、cwd 等动态信息追加到末尾 |
+| 2 | 每轮打乱 `tools` 顺序或频繁增删工具定义 | 很多后端把 `tools` schema 序列化在前缀最前端 | 按工具名稳定排序，尽量保持会话内工具表稳定 |
+| 3 | 原地覆盖历史里旧的 TODO 或状态消息 | 改了中间位置，该位置之后全部失配 | 用追加新快照替代原地修改旧消息 |
+| 4 | 滑动窗口每轮删掉最早 1 条旧消息 | 每次删头都让整条前缀前移，几乎每轮 0% 命中 | 积累到高水位后做一次批量 Compaction，保住中间轮次的命中率 |
+| 5 | 把键顺序不稳定的 `JSON.stringify(obj)` 直接拼进提示词 | `{a:1,b:2}` 与 `{b:2,a:1}` 字节序列不同 | 序列化前固定键顺序或使用稳定模板 |
 
-> [!IMPORTANT]
-> **请特别记住第 4 条！**
-> 很多人以为“滑动窗口（每轮丢掉最早一条旧消息）”最省 Token。**在有 Prefix Caching 的 2026 年，这是彻头彻尾的反直觉错误！**
-> 滑动窗口每轮都在改变前缀起点，导致你为剩下的 95% 历史每一轮都按**全价（Cache Miss）**付费；而批量压缩策略在 90% 的轮次里都享受**2.5 折（Cache Hit）**，实际总账单反而便宜得多！
+关于第 4 条，值得多说一句。很多人直觉上觉得“每轮丢掉最早一条消息”最省 Token。但在有 Prefix Caching 的今天，滑窗删头往往是赔本买卖：你少传了 5% 的历史，却被迫为剩下 95% 的历史按全价（Miss）重算一遍。反倒是平时只管追加、等接近窗口水位再批量压缩一次，多数轮次都能吃到 ~2.6 折的命中价。
 
 ---
 
-## 5. 亲眼看看实验数据：方案 A vs 方案 B
+## 5. `dsh` 怎么在全链路保护前缀缓存？
 
-立刻运行本讲实验脚本：
+贯穿整套 `dsh` 架构，你会反复看到三条保护 KV Cache 前缀的纪律：
+
+1. **协议扩展彻底外置**：`dsh_plugin_packages`、`dsh_session_log` 以及 `x-deepseek-harness-session-id`、`x-deepseek-harness-compact`、`x-deepseek-harness-session-type` 这些 Harness 自身需要的元数据，**绝不塞进 `messages`、系统提示词或工具 schema**。它们既不会增加模型输入 Token，也绝不会因为插件清单变了或日志上传水位前移而弄脏 KV Cache 前缀。
+2. **静态段与动态段分离**：`system-prompt` 模块把稳定的 `PromptSection` 与动态的 `PromptContext` 拆开管理；提示词变化时优先追加增量，而不是随手覆写第 0 号消息。
+3. **每个核心模块都交代缓存影响**：从会话投影到工具装配，缓存成本始终是贯穿全书的一等架构约束。
+
+---
+
+## 6. 动手实验与思考题
+
+运行对比实验脚本：
 
 ```bash
 pnpm stage0:ex3
 ```
 
-你会看到完全相同的 6 轮 Agent 对话，仅仅因为动态时间放的位置不同：
-- **方案 A（动态时间在 System Prompt 开头）**：6 轮缓存命中率 **0.0%**，每一轮都要重新为庞大的 System 规范和历史全价买单。
-- **方案 B（静态 System 放最前，动态时间放末尾）**：从第 2 轮起命中率一路飙升至 **80%+**，总输入费用断崖式下降！
+同一段 6 轮代码审查对话，方案 A 把时间戳塞在 System Prompt 开头，命中率停在 `0.0%`；方案 B 把静态 System 放最前、动态时间追加到末尾，从第 2 轮起命中率迅速抬升，累计输入费用明显下降。
 
----
-
-## 6. 对照 `deepseek-harness` 官方源码看极致 KV Cache 意识
-
-打开 `reference/deepseek-harness/packages/core/agent-loop/README.zh.md`，你会看到专门有一个小节叫 **`KV Cache 影响`**！每一份 `dsh` 核心包的 README 末尾都强制要求说明自己的设计对 KV Cache 的影响：
-- `system-prompt` 包把稳定的 `PromptSection` 与动态的 `PromptContext` 严格拆开；
-- 提示词段落发生变化时，默认采取**追加 `system/message` 增量**的方式保留此前消息位置，而不是粗暴改写第 0 号头节点；
-- 工具集合在历史中途变化时，通过 `developer/message` 记录增量添加/移除，而不是把整个请求头改得面目全非！
-
-**这就是顶级开源框架与普通玩具项目的分水岭：每一处架构抽象，都对齐了底层硬件的真实算力与金钱成本。**
-
----
-
-## 7. 动手实验与思考题
-
-1. 运行 `pnpm stage0:ex3`，记录方案 A 和方案 B 的总输入费用和命中率差异。
-2. 思考：为什么在 `dsh-chat-cli` 的 `/system <新内容>` 命令里，修改一次 System Prompt 会特意在终端里给你弹出红色的 `[⚠️ 缓存击穿]` 警告？
-3. 假设你正在设计一个多租户 AI 客服产品，10,000 个用户共用一份 4,000 token 的公司产品手册知识库，同时每个用户有自己的 `user_id` 和会员等级。你会把“产品手册”和“用户信息”分别放在请求的什么位置？为什么？
+**思考题：**
+1. 跑完 `pnpm stage0:ex3`，记下方案 A 与方案 B 的总输入 Token、命中 Token 与费用差值。
+2. 在 `dsh-chat-cli` 里执行 `/system <新内容>` 后，为什么程序要专门提示 `[缓存击穿]`？
+3. 设计一个多租户客服系统时，10,000 个用户共用一份 4,000 Token 的产品手册，同时每个人有不同的 `user_id` 和会员等级。你会把这两部分内容分别放在请求的哪里？为什么？
 
 ---
 
@@ -509,8 +502,8 @@ export function renderContextBar(usedTokens: number, contextWindow: number, widt
 
 ---
 
-## 8. 2026 前沿拓展实验室
+## 7. 前沿拓展与延伸阅读
 
-1. **Context Engineering（上下文工程）**：2025～2026 年，工程界最核心的范式已经从单纯的 Prompt Engineering（措辞技巧）升级为 **Context Engineering**——如何像操作系统管理内存和 CPU 缓存一样，精细规划 System 前缀、工具定义、RAG 召回、历史压缩与溢写句柄的位置、生命周期与命中率！
-2. **动手挑战**：修改 `stages/stage-00-llm-foundations/examples/03-kv-cache-experiment.ts`，再加入一个 **方案 C（每轮滑窗删除最早一条对话）**，用真实数据验证“滑窗为什么比追加+批量压缩更贵”！
-3. **下一讲预告**：**[0.4 从聊天到行动：JSON Schema、Structured Outputs 与 Function Calling](/stages/stage-00/04-structured-output-and-function-calling)**——打通大模型与真实软件世界交互的最后一公里！
+1. **Context Engineering（上下文工程）**：比起单纯琢磨措辞技巧，生产级 Agent 更接近在管理内存和 CPU 缓存——需要统筹 System 前缀、工具定义顺序、RAG 召回、历史压缩和溢写句柄的放置位置、生命周期与缓存命中率。
+2. **动手挑战**：给 `stages/stage-00-llm-foundations/examples/03-kv-cache-experiment.ts` 再加一个 **方案 C（每轮滑窗删除最早一条对话）**，跑出实际数据看看滑窗为什么往往比“只管追加 + 高水位批量压缩”更贵。
+3. **下一讲**：[0.4 从聊天到行动：JSON Schema、Structured Outputs 与 Function Calling](/stages/stage-00/04-structured-output-and-function-calling)。

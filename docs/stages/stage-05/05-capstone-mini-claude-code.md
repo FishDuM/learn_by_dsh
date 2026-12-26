@@ -1,37 +1,28 @@
 # 5.5 阶段 5 大作业实战：从零构建『Mini-Claude-Code』
 
-> **项目定位**：这是你从零亲手打造的**第六个完整独立工程项目**，也是整部教程迎来第一个真正意义上的“质变里程碑”——一台**全功能、可交互、支持实时流式思考、支持安全审批与只读防线、能自主读取工作区并精准修复代码 Bug 的 CLI 编程助手** **`Mini-Claude-Code`**！
->
-> 从这一刻起，你不再只是拥有一块块孤立的积木：
-> - 阶段 1 的 `MiniCordis` 微内核提供插件装配、作用域隔离与事件总线；
-> - 阶段 2 的 `Session` 提供仅追加事件溯源日志与可选 JSONL 持久化；
-> - 阶段 3 的 `LlmRuntime` 提供统一流式分块协议、退避重试与 Mock/DeepSeek 双适配器；
-> - 阶段 4 的 `ToolRegistry` 提供 6 步受守卫流水线、Spill 大输出溢写、`y/a/n` 交互审批与 Read-Before-Edit 真实工作区工具；
-> - 阶段 5 的 `SystemPromptService` 与 `AgentLoopService` 将上面四层严丝合缝地缝合为一台 **KV-Cache 友好的多步 ReAct 自主引擎**！
+> **项目定位**：这是本教程里第一个能端到端跑起来的编程助手项目。它把前五个阶段的模块——`MiniCordis` 微内核、`Session` 事件日志、`LlmRuntime` 流式协议、`ToolRegistry` 受守卫工具流水线，以及 `SystemPromptService` + `AgentLoopService`——组装成一台可交互、支持实时流式思考与写入审批的 CLI 工具 `Mini-Claude-Code`。
 >
 > **参考实现目录**：`stages/stage-05-agent-loop/capstone/`
-> **一键体验**：`pnpm stage5:capstone`（全自动定位并修复沙箱代码 Bug）｜ `pnpm stage5:cli`（启动交互式编程助手终端）
+> **快速体验**：`pnpm stage5:capstone`（自动定位并修复沙箱代码 Bug）｜ `pnpm stage5:cli`（启动交互式终端）
 
 ---
 
-## 1. 产品需求规格与系统架构总览
+## 1. 需求规格与系统架构总览
 
-如果把你在市面上用过的顶级终端编程助手（例如 Claude Code、Codex CLI、OpenCode、DeepSeek Harness CLI）剥离掉炫酷的终端皮肤，它们的**内核骨架**其实与我们今天要构建的 `Mini-Claude-Code` 如出一辙。
-
-先用一张表把本项目全部 **6 个核心源文件** 的职责切分清楚：
+剥离终端界面皮肤后，主流 CLI 编程助手的内核骨架基本一致：插件化的能力装配、可回放的会话日志、受守卫的工具执行管道，以及保护前缀缓存的提示词组装。本项目全部 6 个核心源文件的职责分工如下：
 
 | 模块层级 | 文件名 | 核心职责 | 对应章节 |
 | :--- | :--- | :--- | :---: |
-| **提示词组装层** | `system-prompt.ts` | 提供 `ctx.systemPrompt` 服务，分离静态 `section()` 与动态 `context()`，支持 `{{var}}` 插值、作用域覆盖与 `system-prompt/assemble` waterfall | 5.1 |
-| **循环驱动层** | `agent-loop.ts` | 提供 `ctx.agents` 与 `MiniAgent`：`AgentInbox` 双队列、`turn`/`step` 双层状态机、`agent/pre-step`、`agent/request-finish` 原地重试、`agent/turn-stopping` 串行检查点与 `cancel()` 前缀保全 | 5.2～5.4 |
-| **总装工厂层** | `coding-agent.ts` | 纯插件方式组装 Stage 1～5 全部 8 个核心插件；自动切换离线多步编程剧本与真实 `DEEPSEEK_API_KEY`；配置静态安全规则与动态 `<runtime-context>` | 5.5 |
-| **交互终端层** | `cli.ts` | 基于 `node:readline/promises` 构建彩色交互控制台，实时渲染灰色思考链与正文流，提供 `y/a/n` 工具审批弹窗与 `/steer`、`/inject`、`/prompt`、`/log` 诊断命令 | 5.5 |
-| **自动化演示层** | `demo.ts` | 在系统临时目录创建一个含真实逻辑 Bug（`return a - b`）的 `math.ts`，启动 `Mini-Claude-Code` 完成“列目录 → 读源码 → 改代码 → 磁盘核验”全链路演示 | 5.5 |
-| **验收测试层** | `agent-loop.test.ts` | 5 组 Vitest 集成测试，锁定多步 ReAct、取消前缀保全、`pre-step` 拒绝、`request-finish` 原地重试以及真实文件 Bug 修复闭环 | 质量门禁 |
+| 提示词组装层 | `system-prompt.ts` | 提供 `ctx.systemPrompt` 服务，分离静态 `section()` 与动态 `context()`，支持变量插值、作用域覆盖与 `system-prompt/assemble` waterfall | 5.1 |
+| 循环驱动层 | `agent-loop.ts` | 提供 `ctx.agents` 与 `MiniAgent`：`AgentInbox` 双队列、`turn`/`step` 双层状态机、`agent/pre-step`、`agent/request-finish` 原地重试、`agent/turn-stopping` 串行检查点与 `cancel()` 前缀保全 | 5.2～5.4 |
+| 总装工厂层 | `coding-agent.ts` | 以纯插件方式组装 Stage 1～5 全部核心插件；自动切换离线多步编程剧本与真实 `DEEPSEEK_API_KEY`；配置静态安全规则与动态 `<runtime-context>` | 5.5 |
+| 交互终端层 | `cli.ts` | 基于 `node:readline/promises` 构建交互控制台，实时渲染灰色思考链与正文流，提供 `y/a/n` 工具审批提示与 `/steer`、`/inject`、`/prompt`、`/log` 诊断命令 | 5.5 |
+| 自动化演示层 | `demo.ts` | 在系统临时目录创建一个含逻辑 Bug（`return a - b`）的 `math.ts`，运行“列目录 → 读源码 → 改代码 → 磁盘核验”全链路演示 | 5.5 |
+| 验收测试层 | `agent-loop.test.ts` | 5 组 Vitest 集成测试，锁定多步 ReAct、取消前缀保全、`pre-step` 拒绝、`request-finish` 原地重试以及真实文件 Bug 修复闭环 | 质量门禁 |
 
 ![阶段 5：双队列收件箱与 KV-Cache 友好的提示词布局](/images/stage5-inbox-and-kvcache.svg)
 
-仔细端详上面这张架构图，你会发现 **`coding-agent.ts` 里几乎没有任何耦合的业务胶水代码**！整个 `Mini-Claude-Code` 是一条非常干净的插件挂载清单：
+`coding-agent.ts` 里基本没有耦合的业务胶水代码，整台编程助手就是一条插件挂载清单：
 
 ```text
 MiniContext('root')
@@ -46,92 +37,103 @@ MiniContext('root')
  └── createAgentLoopPlugin()                     // Stage 5: Turn / Step / Inbox / Cancel 引擎
 ```
 
-这就是 DeepSeek Harness “万物皆插件”哲学的终极威力：**今天你只需一行 `ctx.plugin(...)`，就能给这台编程助手无痛插上阶段 6 的 Skills / MCP / PTC、阶段 7 的压缩 / Goal / Agent Teams，以及阶段 8 的实时 Web Studio，而无需重写 `agent-loop.ts` 里的一行核心逻辑！**
+这样切分的直接收益是：后续阶段接入 Skills / MCP / PTC、历史压缩、Goal 续跑、Agent Teams 或 Web Studio 时，只需要新增插件挂载，不用去改 `agent-loop.ts` 的核心驱动逻辑。代价是需要在一开始就把作用域边界和插件默认注册层级（`'root'` vs 私有子作用域）想清楚。
 
 ---
 
-## 2. 分 6 步从零实现复盘
+## 2. 渐进式手敲三里程碑（V1 → V2 → V3）
 
-如果你准备从空白目录跟着逐文件敲出完整项目，强烈建议严格按照下面这 **6 个步骤** 的依赖顺序推进。每完成一步都能立刻跑起验证，避免一口气写 1000 行却不知道哪里报错。
+从空白目录亲手搭建 `Mini-Claude-Code` 时，建议按下面三个里程碑循序渐进，每完成一关就跑一次红绿测试：
+
+| 里程碑 | 目标与关键文件 | 核心通过标准 |
+| :--- | :--- | :--- |
+| **V1 最小核心** | 实现 `SystemPromptService`（`section` / `context` 分表）与最小 `AgentInbox` + 单步 ReAct 循环（`system-prompt.ts`、`agent-loop.ts`） | 静态系统提示词与动态 `<runtime-context>` 分离；多步工具调用能自动回填结果并闭环结束 |
+| **V2 核心不变量** | 补齐 `followup` / `steer` / `inject` 双队列语义、`agent/pre-step` 零步骤拒绝、`agent/request-finish` 原地重试、`cancel()` 前缀保全与 `turn-stopping` 串行检查点 | 取消时保留文本前缀并剔除残缺 `tool-call`；原地重试后 `user/message` 严格只写 1 次；无可见前缀取消只落盘 `assistant/attempt` |
+| **V3 完整实现** | 完成 `coding-agent.ts` 纯插件总装、离线剧本 / 真实 `DEEPSEEK_API_KEY` 切换、交互式 `cli.ts` 与临时目录 `demo.ts` | `demo.ts` 自动定位并把 `math.ts` 的 `return a - b` 修复为 `return a + b`；CLI 支持 `/prompt`、`/steer`、`/inject`、`/log` 与 `y/a/n` 审批 |
+
+**`starter/` 红绿测试实操命令**：
+
+```bash
+# 运行本阶段 starter 脚手架红绿测试，按 V1 -> V2 -> V3 逐个把红灯变绿
+pnpm test:starter stages/stage-05-agent-loop/starter
+
+# 全部手写完成后，运行 capstone 全量验收测试
+pnpm test stages/stage-05-agent-loop
+```
+
+---
+
+## 3. 分 6 步从零实现复盘
+
+如果你打算从空白目录逐文件敲出完整项目，建议按以下依赖顺序推进，每完成一步都可以单独核对核心不变式。
 
 ### Step 1：先搭 KV-Cache 友好的提示词组装器（`system-prompt.ts`）
 
-动手前先问自己三个设计问题：
-1. **为什么 `section()` 和 `context()` 要分两张 Map 存储？**
-   因为 `section()` 拼接成对话最开头的 `system/message`，它必须长期稳定不变才能让服务商的 Prefix Caching 持续命中；而 `context()` 渲染成 `<runtime-context>` 标签包裹的动态快照，只会在内容真正变化时作为普通 `user/message` 追加到历史尾部。
-2. **为什么默认注册到 `'root'` 而不是 `this.ctx.scopeId`？**
-   这是一个我们真实踩过的经典坑！当插件通过 `ctx.plugin(createSystemPromptPlugin())` 安装时，插件内部的 `ctx` 其实是一个子作用域（例如 `root/plugin:system-prompt`）。如果 `section()` 错误地把全局提示词写进这个子作用域，其他业务 Agent（例如 `root/agent-1`）在按作用域链向上回溯时就**根本看不到这些段落**！因此未显式传入 `scopeCtx` 时，必须落到 `'root'` 全局层。
-3. **为什么插值函数要对未知变量原样保留？**
-   `text.replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key] ?? '{{' + key + '}}')` 的防御式写法能防止某一个可选变量未提供时被默默吞成空字符串，让你在 `/prompt` 命令里一眼发现漏传了哪个模板变量。
+动手前先确认三个设计点：
+1. **分表存储 `section()` 与 `context()`**：静态段落构成开头的 `system/message`，长期不动以保住 Prefix Caching；动态上下文渲染成 `<runtime-context>`，只在内容真正变化时作为 `user/message` 追加在历史末尾。
+2. **默认注册到 `'root'` 而不是 `this.ctx.scopeId`**：经 `ctx.plugin()` 安装时，插件内部的 `this.ctx` 是子作用域（例如 `root/plugin:system-prompt`）。如果默认写进这个子作用域，业务 Agent 在作用域链上回溯时就会漏掉全局段落。
+3. **未提供变量时保留原始占位符**：避免漏传变量被静默替换成空串，方便在 `/prompt` 中排查。
 
-同时别忘了在 `assemble()` 的最后留出 `system-prompt/assemble` waterfall 钩子——这是后续阶段动态注入技能目录（Skills Catalog）、项目规则文件或按 Token 预算裁剪工具 Schema 的黄金扩展口！
+同时在 `assemble()` 末尾保留 `system-prompt/assemble` waterfall，供后续阶段动态注入目录规则、技能列表或裁剪工具 Schema。
 
-### Step 2：打造双层状态机与双队列收件箱（`agent-loop.ts`）
+### Step 2：实现双队列收件箱与双层状态机（`agent-loop.ts`）
 
-`agent-loop.ts` 是整台引擎的心脏，建议拆成两块理解：
+`agent-loop.ts` 可以拆成两块来看：
 
 - **第一块：`AgentInbox` 双队列状态机**
-  - `nextTurn` 存放普通用户消息（由 `followup()` 写入），每次 `turn/start` **只认领队首 1 条**（`shift()`），确保多轮排队提问互不干扰；
-  - `nextStep` 存放中途纠偏（`steer()`）与静默背景信息（`inject()`），每次唤醒或进入下一步时**全部一次取光**（`splice(0)`）；
-  - 区分“是否唤醒”极其简单：`followup()` 与 `steer()` 会调用 `schedulePump()`，`inject()` 只入队不唤醒。
+  - `nextTurn` 存放 `followup()` 写入的普通消息，每次 `turn/start` 只认领队首 1 条（`shift()`）；
+  - `nextStep` 存放 `steer()` 与 `inject()` 写入的消息，认领时整批取光（`splice(0)`）；
+  - `followup()` 和 `steer()` 会唤醒驱动器，`inject()` 只入队不唤醒。
 
 - **第二块：`MiniAgent` 的 `Turn` → `Step` 控制流**
   1. 写 `turn/start` 并认领本轮初始输入；
-  2. 在 `while (true)` 步骤循环内，先检查 `maxStepsPerTurn` 防止模型陷入死循环烧穿钱包；
-  3. 调用 `systemPrompt.assemble()` 拿到静态系统提示词、动态 `<runtime-context>` 与当前作用域可见的 `toolSchemas`；
-  4. 经过 `agent/pre-step` waterfall——任何插件都可以在这里改写本步输入、提前触发压缩，或直接返回 `{ action: 'reject' }` 优雅关闭零步骤轮次；
-  5. **只在真正进入模型请求前** 写入 `step/start`，并且只把**与上次不同的**系统提示词/动态上下文写入日志，绝不产生重复冗余事件；
-  6. 进入内层 `while (true)` 请求循环：用 `session.deriveMessages()` 纯函数派生历史 → 调用 `ctx.llm.stream()` 并通过 `agent/assistant-stream` 实时广播瞬态分块 → 经过 `agent/request-finish` waterfall 决定是 `keep`（落盘本轮结果）还是 `retry`（记录 `assistant/attempt { status: 'retried' }` 后在同一开放步骤里重算历史并重发请求！）；
-  7. 取消时保留已流出的 `text` / `reasoning` 前缀并打上 `interrupted: true`，坚决过滤掉未派发的残缺 `tool-call`；如果没有任何可见输出，则只记一条 `assistant/attempt { status: 'cancelled' }`；
-  8. 如果模型吐出了 `tool-call`，把整批调用交给 `ctx.tools.executeBatch()`（自动享受并发池、独占屏障、审批、单调守卫与 Spill 溢写），写回严格按顺序对齐的 `tool/result`，然后继续下一 `Step`；
-  9. 如果没有工具调用且 `inbox.nextStep` 也空了，在收工前执行串行检查点 `agent/turn-stopping`——只要有外部插件（比如阶段 7 的 `Goal` 续航插件或测试质检插件）在里面调用了 `agent.inject()`，循环就会立刻再迈出下一步！
+  2. 检查 `maxStepsPerTurn`，避免模型陷入死循环；
+  3. 调用 `systemPrompt.assemble()` 获取静态系统提示词、动态 `<runtime-context>` 与当前作用域可见的 `toolSchemas`；
+  4. 经过 `agent/pre-step` waterfall，允许改写消息、提前触发压缩或直接拒绝进入步骤；
+  5. 写入 `step/start`，仅在内容变更或 `surfaceGeneration` 推进后写入系统提示词与动态上下文；
+  6. 进入内层 `while (true)` 请求循环：派生历史 → 流式调用 `ctx.llm.stream()` 并广播瞬态帧 `agent/assistant-stream` → 经过 `agent/request-finish` waterfall 决定 `keep` 或原地 `retry`；
+  7. 取消时保留可见 `text` / `reasoning` 前缀并标记 `interrupted: true`，过滤掉未派发的残缺 `tool-call`；无可见输出时只写 `assistant/attempt`；
+  8. 存在 `tool-call` 时交给 `ctx.tools.executeBatch()` 执行并按模型原序写回 `tool/result`，然后进入下一 `Step`；
+  9. 无工具调用且 `nextStep` 为空时，触发串行检查点 `agent/turn-stopping`；若外部插件调用了 `agent.inject()`，继续下一 `Step`。
 
-### Step 3：用纯插件模式完成 `Mini-Claude-Code` 总装（`coding-agent.ts`）
+![阶段 5：Turn 与 Step 完整时序图（准入边界与结算分流）](/images/stage5-turn-step-sequence.svg)
 
-打开 `coding-agent.ts`，你会惊喜地发现它只有 170 行，却拥有了完整工业级编程助手的全部骨架：
+沿着这张时序图继续往生产级推进时，还会补齐四个细化点：在 `system-prompt/assemble` 前先捕获 `ToolStep` 并在重试间保留；在 `step/start` 后经过 `agent/request` 和 `prepareCall(config, signal)` 异步准备，期间取消不会提交 `system/message` 或 `user/message`；`assistant/message` 嵌入精确的紧凑带时间 stream；收件箱通过 `agent/inbox/spliced` 与 `agent/inbox/claimed` 保持投影同步。
 
-1. **零 API Key 离线剧本 `defaultCodingMockResponder`**：它不是傻乎乎返回一句固定的 `"Hello"`，而是**真实根据 `req.messages` 中已有的 `tool-result` 数量与内容推进 4 步 ReAct 闭环**：
-   - 第 0 个工具结果：`ws_list({ path: '.' })` 侦察目录；
-   - 第 1 个工具结果：`ws_read({ path: 'math.ts', maxLines: 50 })` 遵守 Read-Before-Edit 铁律读源码；
-   - 第 2 个工具结果且包含 `'a - b'`：精准调用 `ws_edit` 把 `return a - b` 改为 `return a + b`；
-   - 第 3 个工具结果：读取 Diff 结果并向用户输出清晰的修复总结！
-2. **一键直连真实 DeepSeek 模型**：只要环境变量里存在 `DEEPSEEK_API_KEY`，`coding-agent.ts` 会自动注册 `OpenAICompatibleAdapter`（默认模型 `deepseek-reasoner`，也可用 `DEEPSEEK_MODEL` 覆盖），同样的工具流水线与提示词组装零改动直接跑在真实大模型上！
-3. **默认高风险审批保护**：`ws_edit` 被显式列为 `riskyTools: ['ws_edit']`，确保任何修改用户本地代码的操作在真实交互中都会经过人类确认（而在 `demo.ts` 和单元测试里通过注入确定性回调实现自动化审批）。
-4. **静态 vs 动态分层示范**：`persona` 和 `safety` 放在 `systemPrompt.section()` 中永不抖动；工作区路径与当前模型路由放在 `systemPrompt.context()` 中，以 `<runtime-context>` 标签独立追踪。
+### Step 3：以纯插件模式总装 `Mini-Claude-Code`（`coding-agent.ts`）
 
-### Step 4：构建可实时观察思考与审批的交互终端（`cli.ts`）
+`coding-agent.ts` 大约 170 行，做了四件事：
+1. **零 API Key 离线剧本 `defaultCodingMockResponder`**：根据 `req.messages` 中已有的 `tool-result` 数量与内容推进 4 步 ReAct 闭环——列目录 `ws_list`、读源码 `ws_read`、替换 `return a - b` 为 `return a + b` 的 `ws_edit`，以及最终修复总结。
+2. **直连真实 DeepSeek 模型**：环境变量存在 `DEEPSEEK_API_KEY` 时，自动注册 `OpenAICompatibleAdapter`（默认模型 `deepseek-reasoner`，可用 `DEEPSEEK_MODEL` 覆盖）。
+3. **默认高风险审批保护**：`ws_edit` 被列为 `riskyTools: ['ws_edit']`，未注入真实审批服务时默认 fail-closed 拒绝执行。
+4. **静态与动态提示词分层**：`persona` 与 `safety` 放进 `section()`，工作区路径与当前模型路由放进 `context()`。
 
-好的 CLI 编程助手一定要让用户“看得见引擎在想什么、干了什么”。在 `cli.ts` 里我们只用原生 `node:readline/promises` 就实现了 4 个超实用体验：
+### Step 4：交互终端与实时观测（`cli.ts`）
 
-- **双色实时流**：通过监听 `agent/assistant-stream`，将 `reasoning-delta` 渲染为灰色思考链，将 `text-delta` 渲染为正常正文流，流结束自动换行；
-- **工具状态回显**：监听 `tools/result`，每次工具执行完立即打印 `ws_read => 完成` 或具体的安全拦截错误码；
-- **交互式三态审批**：当模型想执行 `ws_edit` 时终端弹出 `[y]仅本次 / [a]本会话总是允许 / [n]拒绝`；
-- **4 个内省斜杠命令**：
-  - `/steer <纠偏>`：立刻走 `nextStep` 队列发出纠偏；
-  - `/inject <背景>`：演示静默注入背景信息而不立刻唤醒空闲的 Agent；
-  - `/prompt`：随时打印当前真正组装出来的**静态 System Prompt** 与**动态 Runtime Context**，亲眼检验 KV-Cache 隔离效果；
-  - `/log`：按 `seq` 打印底层 `Session` 的完整不可变事件轨迹。
+基于 `node:readline/promises` 实现了四项基本能力：
+- **双色实时流**：监听 `agent/assistant-stream`，灰色打印 `reasoning-delta`，正常色打印 `text-delta`。
+- **工具状态回显**：监听 `tools/result`，立即打印工具结果摘要或安全拦截错误码。
+- **交互式三态审批**：模型调用 `ws_edit` 时提示 `[y]仅本次 / [a]本会话总是允许 / [n]拒绝`。
+- **诊断斜杠命令**：`/steer <纠偏>`、`/inject <背景>`、`/prompt`（检查静态段落与动态上下文是否隔离）以及 `/log`（查看 `Session` 不可变事件轨迹）。
 
-### Step 5：编写自动化临时沙箱端到端演示（`demo.ts`）
+### Step 5：临时沙箱端到端演示（`demo.ts`）
 
-`demo.ts` 的设计体现了工程化的克制：**绝不污染你的仓库目录！** 它每次运行都会通过 `fs.mkdtempSync()` 在系统临时目录创建一份包含 `return a - b;` Bug 的 `math.ts`，跑完完整自主修复流程后，直接从磁盘读回验证 `return a + b;`，最后在 `finally` 块里把临时目录彻底清理干净。
+`demo.ts` 通过 `fs.mkdtempSync()` 在系统临时目录创建包含 `return a - b;` Bug 的 `math.ts`，跑完修复流程后直接从磁盘读回核验 `return a + b;`，最后在 `finally` 里清理临时目录，不污染当前仓库。
 
-### Step 6：运行验收演示、交互终端与全部单元测试
-
-依次执行下面 3 条命令，亲眼验收你的 `Mini-Claude-Code`：
+### Step 6：运行演示、测试与交互终端
 
 ```bash
-# 1. 运行全自动端到端 Bug 修复演示（零 API Key 离线可用！）
+# 1. 全自动端到端 Bug 修复演示（无需 API Key）
 pnpm stage5:capstone
 
-# 2. 运行阶段 5 全部 5 组 Vitest 自动化验收测试
+# 2. 阶段 5 全部 5 组 Vitest 验收测试
 pnpm test stages/stage-05-agent-loop
 
-# 3. 启动交互式 Mini-Claude-Code 编程助手（传入 DEEPSEEK_API_KEY 即可连真实模型！）
+# 3. 交互式 Mini-Claude-Code（传入 DEEPSEEK_API_KEY 即可连真实模型）
 pnpm stage5:cli
 ```
 
-启动 `pnpm stage5:cli` 后，建议先试着敲入这 4 条命令熟悉引擎内部运转：
+启动 `pnpm stage5:cli` 后，可以依次输入这 4 条命令观察内部状态：
 
 ```text
 coder > /prompt
@@ -142,42 +144,40 @@ coder > /log
 
 ---
 
-## 3. 验收自检清单
+## 4. 验收自检清单
 
-在进入阶段 6 前，请逐条勾选确认你已经完全掌握并跑通本阶段全部成果：
+进入阶段 6 前，确认以下各项均已通过：
 
-- [ ] `pnpm stage5:ex1` ～ `pnpm stage5:ex4` 全部跑通，并能用自己的话解释 KV-Cache 布局、`followup`/`steer`/`inject` 三者区别、以及为什么 `request-finish` 重试不能被 `llm-retry` 替代
-- [ ] `pnpm stage5:capstone` 完整打印修复前 `return a - b;` → 依次调用 `ws_list`、`ws_read`、`ws_edit`（经审批放行）→ 修复后磁盘真实内容变为 `return a + b;`
-- [ ] `pnpm test stages/stage-05-agent-loop` 显示 `5 passed (5)`，覆盖多步 ReAct、`cancel()` 前缀保全、`pre-step` 零步骤拒绝、`request-finish` 原地重试（且 `user/message` 仅 1 条！）和 `Mini-Claude-Code` 真实 Bug 修复
-- [ ] 在 `pnpm stage5:cli` 中输入 `/prompt` 能清晰看到静态段落与 `<runtime-context>` 分离；输入 `/log` 能看到严格的 `turn/start` → `step/start` → `tool/call` → `tool/result` → `assistant/message` → `turn/end` 序列
-- [ ] 明白在 `coding-agent.ts` 中为什么 `approvalHandler` 是可注入回调，以及为什么未注入真实审批服务时高风险工具会默认 **fail-closed** 拒绝执行
+- [ ] `pnpm stage5:ex1` ～ `pnpm stage5:ex4` 全部跑通，能解释 KV-Cache 分层、`followup`/`steer`/`inject` 语义区别，以及 `agent/request-finish` 原地重试与 `llm-retry` 的层次差异
+- [ ] `pnpm stage5:capstone` 打印修复前 `return a - b;` → 调用 `ws_list`、`ws_read`、`ws_edit`（经审批放行）→ 修复后磁盘内容变为 `return a + b;`
+- [ ] `pnpm test stages/stage-05-agent-loop` 显示 `5 passed (5)`，覆盖多步 ReAct、`cancel()` 前缀保全、`pre-step` 零步骤拒绝、`request-finish` 原地重试（且 `user/message` 仅 1 条）和文件 Bug 修复
+- [ ] 在 `pnpm stage5:cli` 中 `/prompt` 能看到静态段落与 `<runtime-context>` 分离；`/log` 能看到严格的 `turn/start` → `step/start` → `tool/call` → `tool/result` → `assistant/message` → `turn/end` 序列
+- [ ] 清楚 `coding-agent.ts` 中为什么 `approvalHandler` 是可注入回调，以及未注入审批服务时高风险工具为什么默认 fail-closed
 
 ---
 
-## 4. 常见排雷指南
+## 5. 常见排雷指南
 
 | 现象 | 根本原因 | 排查与解决方法 |
 | :--- | :--- | :--- |
-| 运行后提示 `工具 "ws_edit" 不存在或在当前作用域不可见` | 插件里的 `ToolRegistry.register()` 默认用了插件子作用域而非 `'root'` | 检查 `tool-pipeline.ts` 中未传 `scopeCtx` 时是否注册到 `'root'` |
-| `systemPrompt.assemble()` 拼出来是空字符串 | `section()` 或 `context()` 误注册到了插件私有子作用域 | 与上一条同理，确认 `system-prompt.ts` 的 `scopeId` 默认值为 `'root'` |
-| 取消后日志里残留了孤立的 `tool-call`，下一轮报配对错误 | 取消路径没有过滤残缺工具调用或未补齐 `ABORTED_BEFORE_DISPATCH` | 检查 `agent-loop.ts` 中 `isAborted` 分支是否执行了 `filter((b) => b.type !== 'tool-call')` |
-| `request-finish` 重试后 `user/message` 出现了两条 | 把重试写在了外层 `step` 循环，导致每次重发都重新 `append('user/message')` | 重试必须位于 `step/start` 与 `user/message` 写入**之后**的内层 `while (true)` 循环 |
-| 真实 DeepSeek 模式只回答文字不调工具 | 传入的 API Key 无效、模型名不支持工具调用，或提示词里没明确告知可用工具 | 检查 `DEEPSEEK_MODEL`（建议 `deepseek-chat` 或支持 tool-calls 的最新 `deepseek-reasoner`），并用 `/prompt` 确认配置无误 |
+| 提示 `工具 "ws_edit" 不存在或在当前作用域不可见` | 插件里的 `ToolRegistry.register()` 默认用了插件子作用域而非 `'root'` | 检查 `tool-pipeline.ts` 中未传 `scopeCtx` 时是否注册到 `'root'` |
+| `systemPrompt.assemble()` 拼出来是空字符串 | `section()` 或 `context()` 误注册到了插件私有子作用域 | 确认 `system-prompt.ts` 的默认 `scopeId` 为 `'root'` |
+| 取消后日志里残留孤立 `tool-call`，下一轮报配对错误 | 取消路径未过滤残缺工具调用或未补齐 `ABORTED_BEFORE_DISPATCH` | 检查 `agent-loop.ts` 中 `isAborted` 分支是否执行了 `filter((b) => b.type !== 'tool-call')` |
+| `request-finish` 重试后 `user/message` 出现两条 | 把重试写在了外层 `step` 循环，每次重发都重新 `append('user/message')` | 重试必须位于 `step/start` 与 `user/message` 写入之后的内层 `while (true)` 循环 |
+| 真实 DeepSeek 模式只回答文字不调工具 | API Key 无效、模型名不支持工具调用，或提示词未明确说明可用工具 | 检查 `DEEPSEEK_MODEL`（建议 `deepseek-chat` 或支持 tool-calls 的最新 `deepseek-reasoner`），并用 `/prompt` 核对配置 |
 
 ---
 
-## 5. 进阶拓展挑战与 2026 前沿连接
+## 6. 进阶拓展与下一阶段衔接
 
-`Mini-Claude-Code` 已经具备了现代终端编程助手的核心闭环。如果你意犹未尽，可以挑战以下 4 个高价值拓展（其中前两项与阶段 6～7 的官方主线无缝衔接）：
+如果你准备在 `Mini-Claude-Code` 上继续打磨，可以优先尝试以下四项拓展：
 
-1. **拓展 A：接入 `LSP` 诊断回灌（2026 Coding Agent 标配）**：在 `ws_edit` 执行完毕后，在 `tools/post-execute` 钩子里调用 TypeScript Compiler API 或 `tsc --noEmit` 提取当前文件的编译报错，通过 `runCtx.addAdditionalContext()` 附带回模型——模型往往在同一个 Turn 的下一步就能自动把类型错误修绿！
-2. **拓展 B：增加 `git_diff` / `ws_rollback` 工具与“每次 Edit 自动打快照”**：配合阶段 2 的 `Session` 事件，给每次写文件前的旧文本存入快照表，让用户在 CLI 输入 `/undo` 即可一键无损回滚刚才 AI 改坏的文件！
-3. **拓展 C：把 `demo.ts` 里的离线剧本改造成“多文件协作 + 单元测试验证”**：往临时沙箱里再放一个 `math.test.ts`，给 Agent 增加受守卫的 `ws_test` 工具，体验 Agent 自己跑测试发现挂了、自己读源码定位、自己修完再跑一次测试直到全绿的完整自主体验！
-4. **拓展 D：为 `cli.ts` 接入 `AbortController` 键盘热键（Ctrl+C 优雅中断当前轮次而不退出进程）**：监听 `SIGINT`，当 `handle.agent.status === 'running'` 时调用 `handle.agent.cancel('sigint')` 保留已流出前缀并安全回到 `coder >` 提示符；仅在空闲时再次 Ctrl+C 才退出 CLI。
+1. **接入 `LSP` 诊断回灌**：在 `ws_edit` 完成后，于 `tools/post-execute` 钩子里调用 TypeScript Compiler API 提取当前文件报错，通过 `runCtx.addAdditionalContext()` 附带回模型，让它在下一步自动修正类型错误（完整实现见 [阶段 10.3](/stages/stage-10/03-lsp-diagnostics-and-attachments)）。
+2. **增加 `/undo` 文件快照与隔离工作区**：配合 `Session` 事件保存写入前快照；进阶的多任务隔离 `git worktree` 与 `ctx.planMode` 计划模式见 [阶段 10.4](/stages/stage-10/04-git-worktrees-and-plan-mode)。
+3. **多文件 + 单元测试闭环**：往临时沙箱加入 `math.test.ts` 并提供受守卫的 `ws_test` 工具，让 Agent 跑测试、看报错、修复后再复测。
+4. **`SIGINT` 优雅取消**：监听 `SIGINT`，在 `handle.agent.status === 'running'` 时调用 `handle.agent.cancel('sigint')` 保留已流出前缀并回到 `coder >` 提示符；仅在空闲时再次 Ctrl+C 才退出 CLI。
 
-到这里，你已经亲手跨越了 AI Agent 工程最关键的分水岭——**从零到一造出了一台完整可运转、可测试、可审计的单体编程智能体！**
-
-接下来在 **阶段 6** 中，我们将把视线投向 2026 年最炙手可热的前沿能力生态：**Agent Skills 渐进式披露、MCP（Model Context Protocol）JSON-RPC 标准协议，以及 PTC（Programmatic Tool Calling）程序化工具调用**，让你的 `Mini-Claude-Code` 如虎添翼！
+在接下来的 **阶段 6** 中，我们会把能力边界扩展到 **Agent Skills 渐进式披露、MCP（Model Context Protocol）JSON-RPC 协议，以及 PTC（Programmatic Tool Calling）程序化工具调用**。
 
 ---
 
@@ -1850,3 +1850,9 @@ describe('Stage 5 Capstone: Mini-Claude-Code & Agent Loop', () => {
 ```
 
 <!-- END FULL-SOURCE:stage5-capstone-all -->
+
+---
+
+## 下一站：给 `Mini-Claude-Code` 插上可热插拔的技能与生态
+
+恭喜你，现在你手里已经有一个能列目录、读源码、修真实 Bug、还支持随时插话和取消的 `Mini-Claude-Code` 了。接下来的真实问题是：团队里有几十份规范文档和各式各样的外部服务，不可能全都硬编码进主循环里。我们这就走进 [阶段 6：Skills、MCP 与 PTC 扩展](/stages/stage-06/01-agent-skills-progressive-disclosure)，用渐进式披露、标准协议桥接和代码编排沙箱，把它升级成可自由扩展的 `DSH-Ext Workbench`。

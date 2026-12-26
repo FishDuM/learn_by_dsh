@@ -1,23 +1,26 @@
 # 3.2 `StreamAssembler` 状态机、错误收敛与中途取消前缀保全
 
-> **本讲目标**：亲手剖析把零碎 `StreamChunk` 拼装成完整 `ContentBlock[]` 的核心状态机 **`assembleStream()`**，以及 **`LlmRuntime.dispatchToAdapter()`** 如何做到“一切异常收敛为终态 `finish(error | aborted)`，绝不让未捕获异常冲垮主循环”。同时深入理解一个极易被忽略的体验杀手锏——**用户点击停止生成后，如何无损保全已经流出来的半截回复！**
+> **本讲目标**：剖析把零碎 `StreamChunk` 拼装成完整 `ContentBlock[]` 的状态机 `assembleStream()`，以及 `LlmRuntime.dispatchToAdapter()` 如何把所有异常收敛为终态 `finish(error | aborted)`，不让未捕获异常冲垮主循环。同时理解流式中断时如何保全已输出的文本前缀、丢弃残缺的 `tool-call`，并预告协议扩展的两阶段事务模型。
 
 ---
 
-## 1. 为什么“流式拼装”与“异常收敛”是 Agent 稳定性的护城河？
+## 1. 三个经常在生产里炸锅的流式故障
 
-设想一下没有 `LlmRuntime` 这层统一收口时，你的 Agent 主循环会多脆弱：
-1. 某个小众模型适配器漏传了一个参数，直接 `throw new TypeError(...)` → 整个 `for await` 崩掉，正在执行的轮次既没有 `turn/end` 也没法记录失败尝试！
-2. 推理模型已经辛辛苦苦往终端流式打印了 400 字的分析结果，用户觉得方向不对按下 `Ctrl+C` 停止。如果你简单丢掉整个流，下一轮用户追问“你刚才提到的第二步再详细说说”，模型一脸茫然：“我刚才什么都没说啊！”
-3. 如果模型刚流了一半的 `tool-call` 参数 `{"path": "READ` 就被用户取消了，如果你把这半截残缺的 `tool-call` 当成合法工具调用塞进 Session，下一轮 API 直接 **HTTP 400**（因为缺失对应的 `tool/result`！）！
+没有 `LlmRuntime` 和 `StreamAssembler` 这层统一收口时，Agent 主循环通常会以三种方式出故障：
 
-**`LlmRuntime` + `StreamAssembler` 用两套清晰的状态机，把这 3 个难题一次性彻底根治！**
+1. 某个模型适配器漏判了空字段，直接在异步生成器里 `throw new TypeError(...)`。外层的 `for await` 当场崩掉，当前轮次既没有 `turn/end`，也没有机会把失败尝试记入审计日志。
+2. 推理模型已经往终端流式打印了 400 字分析，用户发现方向不对按下 `Ctrl+C`。如果主循环直接把半截输出整个丢掉，下一轮用户追问“刚才说的第二步再展开一下”，模型会表示自己什么都没说过。
+3. 模型刚吐了半截工具参数 `{"path": "READ` 就断流或被取消。如果代码图省事，把这半截残缺的 `tool-call` 写进了会话历史，下一轮请求上游 API 会直接返回 **HTTP 400**——因为历史里出现了没有对应 `tool/result` 的 `tool_call_id`。
+
+`StreamAssembler` 和 `LlmRuntime` 用两套小型状态机分别管住“块拼装”和“异常收敛”，把上面三类问题关在运行时边界之内。
+
+![DeepSeek 协议扩展两阶段事务与 StreamAssembler 状态机](/images/stage3-wire-extensions-and-assembler.svg)
 
 ---
 
 ## 2. 逐行拆解 `assembleStream()` 状态机
 
-打开 `stages/stage-03-llm-streaming/capstone/llm-runtime.ts`，看看 `assembleStream()` 内部维护的 2 张 Map：
+打开 `stages/stage-03-llm-streaming/capstone/llm-runtime.ts`，`assembleStream()` 内部维护了两张 Map：
 
 ```ts
 // completed：已收到 block-end 的定稿块（键为 block index）
@@ -26,11 +29,12 @@ const completed = new Map<number, ContentBlock>()
 const partials = new Map<number, { type: ContentBlock['type']; text: string; id?: string; name?: string }>()
 ```
 
-为什么同时需要 **`completed`**（已完成块）和 **`partials`**（进行中草稿块）两张表？
-- 正常完成时：每个块都会依次经历 `block-start`（写入 `partials`）→ 若干次 `*-delta`（往 `partials` 追加文本）→ `block-end`（把适配器最终确认的完整 `block` 放入 **`completed`**，同时从 `partials` 清除）。
-- **发生中途取消或断流时**：那些还没有收到 `block-end` 的块，依然安安稳稳躺在 **`partials`** 里！
+同时维护 `completed`（已定稿）和 `partials`（进行中）这两张表，是为了把“正常收尾”和“异常中断”的语义拆开：
 
-于是流循环结束后，只需一段极其优雅的收尾逻辑：
+- 正常完成时，每个块按 `block-start`（写入 `partials`）→ 若干次 `*-delta`（往 `partials` 追加）→ `block-end`（将适配器确认的完整 `block` 写入 `completed`，并从 `partials` 移除）的顺序流转；
+- 一旦流在中途取消或断连，还没来得及收到 `block-end` 的块仍然留在 `partials` 里。
+
+于是 `for await` 循环结束后的收尾逻辑非常克制：
 
 ```ts
 // 如果流被中断，保留已经流出的文本/推理前缀（绝不保留不完整的 tool-call！）
@@ -50,18 +54,16 @@ const orderedBlocks = [...completed.entries()]
   .map(([, block]) => block)
 ```
 
-### 请重点欣赏这两个工程细节：
+这里有两个容易写错、但线上很关键的细节：
 
-1. **只保全 `text` 和 `reasoning`，坚决丢弃残缺的 `tool-call`！**
-   - 用户已经亲眼看到了前 400 字的 `text` 和 `reasoning`，保留它们可以让下一轮模型自然承接刚才说到一半的话（并在阶段 5 标记 `interrupted: true` 写入 Session）；
-   - 半截 `tool-call` 既不能执行、JSON 也不合法，丢弃它才能保住 **`tool_call_id` 强配对不变式**！
-2. **按 `index` 数值升序排列输出**：`[...completed.entries()].sort(([a], [b]) => a - b)` 确保无论各块何时到达 `block-end`，最终生成的 `ContentBlock[]` 顺序永远严格稳定！
+1. **只保全 `text` 和 `reasoning`，坚决丢弃残缺的 `tool-call`**：用户已经看到的那 400 字分析可以作为中断前缀保留下来（在阶段 5 会标记 `interrupted: true` 落盘），但半截 `tool-call` 的 JSON 不完整且无法执行，丢弃它才能保住 `tool_call_id` 必须成对出现的不变式。代价是用户如果只关心工具进度，需要从 UI 或失败尝试日志里回看中断发生前的原始流记录。
+2. **显式传数值比较器 `(a, b) => a - b`**：JavaScript 默认的 `Array.prototype.sort()` 会把数字转成字符串按字典序排，一旦单次回复超过 10 个块，`index = 10` 就会被排到 `index = 2` 前面。
 
 ---
 
-## 3. 错误收敛：永远不把适配器异常裸抛给上游
+## 3. 错误收敛：不把适配器异常裸抛给上游
 
-看看 `LlmRuntime.dispatchToAdapter()` 的三道防御门：
+再看 `LlmRuntime.dispatchToAdapter()` 的三道检查：
 
 ```ts
 private async *dispatchToAdapter(request: LlmRequest, signal?: AbortSignal): AsyncIterable<StreamChunk> {
@@ -123,52 +125,57 @@ private async *dispatchToAdapter(request: LlmRequest, signal?: AbortSignal): Asy
 }
 ```
 
-### 请体会 `retryable: false` vs `retryable: true` 的精准区分
+### `retryable: false` 与 `retryable: true` 的边界
 
-- **`NO_ADAPTER`**、**`AUTH_ERROR`（401 密钥错）**、**`ABORTED`（用户主动取消）**、**`CONTEXT_OVERFLOW`（上下文爆窗口）**：这些错误**盲目原地重试 100 次也不可能成功**（只会浪费时间和钱），必须标 `retryable: false`！
-- **`RATE_LIMIT`（429 限流）**、**`NETWORK_ERROR`（5xx / 瞬时断网）**：这些属于典型的瞬时抖动，标 `retryable: true`，交给下一讲的重试中间件或熔断器优雅自愈！
+- **`NO_ADAPTER`、`AUTH_ERROR`（401 密钥错误）、`ABORTED`（用户主动取消）、`CONTEXT_OVERFLOW`（上下文超窗口）**：原地重试多少次都不可能成功，只会拖慢报错并浪费额度，必须标记 `retryable: false`。
+- **`RATE_LIMIT`（429 限流）、`NETWORK_ERROR`（5xx 或瞬时断网）**：属于典型的瞬时故障，标记 `retryable: true`，把决策权交给下一讲的重试中间件和熔断器。
+
+注意这里有一个真实的权衡：`catch (err)` 兜底把未知异常统一归类为 `NETWORK_ERROR` 并标成 `retryable: true`，这适合网络抖动，但如果某个适配器内部存在必现的空指针 Bug，外层重试就会白跑几遍。在生产适配器里，应当尽量把编程错误或参数序列化错误显式分类为不可重试，而不是统统交给兜底分支。
 
 ---
 
-## 4. 反面踩坑对比：同时存在 `onChunk` 回调与 `rawChunks` 审计
+## 4. `onChunk` 瞬态渲染与 `rawChunks` 审计
 
 ```ts
-// ❌ 常见错误：onChunk 渲染回调抛出了 UI 异常，结果破坏了流式组装，连已收到的文本都丢了
-// ✅ 更好的工程习惯：保持 onChunk 纯粹轻量，只做瞬态帧投递；
-//    真正的持久化只认组装完成并结算的 AssembledResponse！
+// 反例：在 onChunk 回调里做重活或让 UI 异常向外传播，连带中断 assembleStream
+// 正例：保持 onChunk 轻量，只负责实时帧投递；
+//       真正写入会话历史的数据只认收尾结算后的 AssembledResponse
 ```
 
-同时注意 `LlmRuntime.stream()` 本身**不是 `async` 函数**，它直接同步调用 `this.ctx.waterfall('llm/stream', ...)` 并返回 `AsyncIterable<StreamChunk>`——这样中间的每一个插件都可以自由地把下游流包装进自己的 `async function*` 生成器，实现真正的**惰性流式洋葱管道**（零额外缓冲延迟）！
+同时注意，`LlmRuntime.stream()` 本身**不是 `async` 函数**：它直接同步调用 `this.ctx.waterfall('llm/stream', ...)` 并返回 `AsyncIterable<StreamChunk>`。这让中间件可以在不提前消费流的前提下自由包装自己的 `async function*` 生成器，形成惰性流式洋葱管道。
 
 ---
 
-## 5. 对照 `deepseek-harness` 官方源码
+## 5. 中止前缀分轨与协议扩展两阶段事务
 
-打开 `reference/deepseek-harness/packages/llm/llm/src/assembler.ts` 与 `docs/subsystems/llm-streaming.zh.md`：
-- 官方 `LlmRuntime.stream()` 明确承诺：“适配器实现可能 throw，但 `LlmRuntime.stream()` 在向消费方暴露之前，一定会把该失败规范化为终态 `error` 或 `aborted` finish”；
-- 如果流已经在中途取消，`agent-loop` 会把保留下来的前缀作为携带 `interrupted: true` 的 `assistant/message` 落盘，同时确保没有尚未结算的悬空流状态；
-- 对于最终失败、被重试丢弃或没有任何可见内容的取消尝试，则记录为不进入模型历史的 `assistant/attempt`——**既保全审计真相，又保持派生历史纯净！**
+把本讲的 `StreamAssembler` 放进整套 `dsh` 架构来看，它和另外两条核心机制共同划出了一条清晰的故障分界线：
+
+1. **中止前缀与失败尝试分轨落盘**：`LlmRuntime.stream()` 在向消费方暴露前会把适配器抛出的异常规范化为终态 `error` 或 `aborted` finish。流中途取消时，阶段 5 的 `agent-loop` 会把保留下来的前缀作为带 `interrupted: true` 的 `assistant/message` 落盘；至于最终失败、被重试丢弃、或没有任何可见内容的取消尝试，则记录为不进入模型上下文的 `assistant/attempt`。审计真相和模型派生历史各走各的轨道。
+2. **协议扩展的两阶段事务（与 SSE 消费分离）**：DeepSeek 适配器在发送扩展字段（如 `dsh_plugin_packages`、`dsh_session_log`）时，并不是等 SSE 流读完才确认送达，而是严格执行两阶段事务：`prepare()` 在请求发出前基于不可变基础请求体准备扩展 JSON 并与提供方状态分离；一旦配置端点返回 **HTTP 2xx**，适配器会**在读取 SSE 正文之前**立即调用已准备的 `accept()` 事务。传输失败或非 2xx 响应不会接受任何贡献；`accept()` 自身失败只记告警、不让本次模型请求失败，未接受的状态会在后续请求重发。注意它的准确语义：`accept()` 只记录端点级 HTTP 成功，不表示 SSE 流已完整结束，也不表示远端已持久化该扩展。
+
+这两条约束合在一起，就确立了整本书贯穿始终的边界：HTTP 头（2xx）之前归传输与扩展事务管，HTTP 头之后归 `StreamAssembler` 与中断前缀保全管。完整实现 `x-deepseek-harness-*` 标头、`dsh_plugin_packages`、`dsh_session_log` 两阶段水位线以及 `replayState` 隔离的代码将在 [阶段 9.4](/stages/stage-09/04-deepseek-wire-extensions-and-replay) 落地。
 
 ---
 
 ## 6. 动手实验与思考题
 
-运行阶段 3 的单元测试，观察缺少适配器时如何优雅收敛为 `NO_ADAPTER`：
+运行阶段 3 的单元测试，观察缺少适配器时如何收敛为 `NO_ADAPTER`：
 
 ```bash
 pnpm test stages/stage-03-llm-streaming
 ```
 
 **思考题：**
-1. 如果一个流先吐出了 2 个 `text-delta`（共 10 个字），但适配器忘了发 `block-end` 就直接发了 `finish: { kind: 'stop' }`，我们的 `assembleStream()` 会丢失这 10 个字吗？
-2. 为什么我们在 `assembleStream()` 里还要额外保存 `rawChunks: StreamChunk[]`？在什么调试或回放场景下它能救命？
-3. 设想 `AbortSignal` 在 `adapter.stream()` 正在等待 `fetch` 响应头时触发，而该适配器并没有把 `signal` 传给 `fetch`。会发生什么？我们的防御门 2 能救回来吗？
+1. 如果一个流先吐出了 2 个 `text-delta`（共 10 个字），但适配器忘了发 `block-end` 就直接发了 `finish: { kind: 'stop' }`，`assembleStream()` 会丢掉这 10 个字吗？
+2. 为什么 `assembleStream()` 要额外保存 `rawChunks: StreamChunk[]`？在哪些排障或回放场景里它不可替代？
+3. 假设 `AbortSignal` 在 `adapter.stream()` 等待 `fetch` 响应头时触发，但该适配器没有把 `signal` 透传给 `fetch`。会发生什么？`dispatchToAdapter()` 的防御门 2 能救回来吗？
+4. 为什么 DeepSeek 协议扩展要在拿到 HTTP 2xx 之后、**开始读取 SSE 正文之前**就执行 `accept()`，而不是等整条流完全结束再执行？
 
 ---
 
 ## 7. 源码附录说明
 
-下方自动同步块嵌入了完整的 `stages/stage-03-llm-streaming/capstone/llm-runtime.ts` 核心源码（含 `StreamChunk`、`assembleStream`、`LlmRuntime`、`createLlmRetryPlugin`、`MockLlmAdapter` 与 `OpenAICompatibleAdapter`），零省略可直接对照通读！
+下方自动同步块嵌入了完整的 `stages/stage-03-llm-streaming/capstone/llm-runtime.ts` 核心源码（含 `StreamChunk`、`assembleStream`、`LlmRuntime`、`createLlmRetryPlugin`、`MockLlmAdapter` 与 `OpenAICompatibleAdapter`），可直接对照通读。
 
 <!-- BEGIN FULL-SOURCE:stage3-core -->
 
@@ -1061,6 +1068,6 @@ export function estimateMessagesTokens(messages: readonly Message[]): number {
 
 ## 8. 2026 前沿拓展实验室
 
-1. **TTFT 与流式背压（Backpressure）**：在 Web UI 场景下，如果大模型 1 秒钟吐出 200 个 token，但浏览器渲染帧率只有 60 FPS，直接把每个 `text-delta` 推到前端会导致 DOM 频繁重排卡顿。2026 年的成熟做法是在网关与 UI 之间加一层 `16ms` 帧合批器（Frame Coalescing），同时绝不合并持久化层里的原始边界！
-2. **动手挑战**：为 `assembleStream()` 添加一个测试：手动构造一个“只发了 `block-start` + `text-delta` + `tool-call-delta`、没发 `block-end` 就提前中断”的模拟流，断言返回结果保留了 `text` 前缀且**不包含**残缺的 `tool-call` 块！
-3. **下一讲预告**：**[3.3 高可用弹性工程：Waterfall 退避重试、三态熔断器与多路由 Failover](/stages/stage-03/03-waterfall-retry-and-circuit-breaker)**！
+1. **TTFT 与流式背压（Backpressure）**：在 Web UI 场景下，如果模型 1 秒钟吐出 200 个 token，而浏览器刷新率只有 60 FPS，直接把每个 `text-delta` 推送到前端会导致频繁重排。常见的做法是在网关与 UI 之间加一层 `16ms` 帧合批器（Frame Coalescing），同时保持持久化层里的原始边界不被合并。
+2. **动手挑战**：为 `assembleStream()` 添加一个测试：手动构造一个只发了 `block-start` + `text-delta` + `tool-call-delta`、没发 `block-end` 就提前中断的模拟流，断言返回结果保留了 `text` 前缀且不包含残缺的 `tool-call` 块。
+3. **下一讲预告**：[3.3 高可用弹性工程：Waterfall 退避重试、三态熔断器与多路由 Failover](/stages/stage-03/03-waterfall-retry-and-circuit-breaker)。
