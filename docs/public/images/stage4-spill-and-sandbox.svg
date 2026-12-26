@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 460" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrS4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrS4g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrS4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#f87171"/>
+    </marker>
+  </defs>
+  <rect width="980" height="460" rx="16" fill="#0b1120"/>
+  <text x="490" y="38" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700">阶段 4：2026 工具安全护城河 —— Spill 溢写、Read-Before-Edit 与审批缓存</text>
+
+  <!-- Panel 1: Spill -->
+  <rect x="34" y="64" width="912" height="172" rx="12" fill="#152033" stroke="#334155"/>
+  <text x="54" y="90" fill="#38bdf8" font-size="14" font-weight="700">1. Spill 大输出溢写（替代粗暴截断丢数据！）</text>
+
+  <rect x="54" y="108" width="176" height="106" rx="9" fill="#422006" stroke="#f59e0b"/>
+  <text x="142" y="138" text-anchor="middle" fill="#fef3c7" font-size="12.5" font-weight="700">工具返回 50,000 字</text>
+  <text x="142" y="160" text-anchor="middle" fill="#fde68a" font-size="11">构建日志 / grep / 大文件</text>
+  <text x="142" y="182" text-anchor="middle" fill="#fca5a5" font-size="10.5">直塞上下文 = 爆窗口烧钱</text>
+
+  <rect x="278" y="108" width="186" height="106" rx="9" fill="#1e1b4b" stroke="#818cf8"/>
+  <text x="371" y="138" text-anchor="middle" fill="#e0e7ff" font-size="12.5" font-weight="700">tools/post-execute</text>
+  <text x="371" y="160" text-anchor="middle" fill="#c7d2fe" font-size="11">超过 maxInlineChars</text>
+  <text x="371" y="182" text-anchor="middle" fill="#a5b4fc" font-size="10.5">自动触发 SpillPolicy</text>
+
+  <rect x="512" y="108" width="186" height="106" rx="9" fill="#064e3b" stroke="#10b981"/>
+  <text x="605" y="138" text-anchor="middle" fill="#d1fae5" font-size="12.5" font-weight="700">ctx.spillStore 落盘</text>
+  <text x="605" y="160" text-anchor="middle" fill="#a7f3d0" font-size="11">原样保存完整 UTF-8</text>
+  <text x="605" y="182" text-anchor="middle" fill="#6ee7b7" font-size="10.5">返回 locator + totalLines</text>
+
+  <rect x="746" y="108" width="180" height="106" rx="9" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="836" y="138" text-anchor="middle" fill="#e0f2fe" font-size="12.5" font-weight="700">模型按需分页回读</text>
+  <text x="836" y="160" text-anchor="middle" fill="#bae6fd" font-size="11">头尾预览 + 定位提示</text>
+  <text x="836" y="182" text-anchor="middle" fill="#7dd3fc" font-size="10.5">调用 read_spill(locator)</text>
+
+  <line x1="230" y1="161" x2="276" y2="161" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrS4)"/>
+  <line x1="464" y1="161" x2="510" y2="161" stroke="#34d399" stroke-width="2" marker-end="url(#arrS4g)"/>
+  <line x1="698" y1="161" x2="744" y2="161" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrS4)"/>
+
+  <!-- Panel 2: Read-before-edit & Approval -->
+  <rect x="34" y="256" width="446" height="182" rx="12" fill="#152033" stroke="#334155"/>
+  <text x="54" y="284" fill="#34d399" font-size="14" font-weight="700">2. Read-Before-Edit 先读后改不变式</text>
+
+  <rect x="54" y="302" width="176" height="54" rx="8" fill="#0c4a6e" stroke="#38bdf8"/>
+  <text x="142" y="325" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">ws_read("math.ts")</text>
+  <text x="142" y="344" text-anchor="middle" fill="#bae6fd" font-size="10.5">登记 observedFiles 集合</text>
+
+  <rect x="278" y="302" width="182" height="54" rx="8" fill="#064e3b" stroke="#10b981"/>
+  <text x="369" y="325" text-anchor="middle" fill="#d1fae5" font-size="12" font-weight="700">ws_edit("math.ts")</text>
+  <text x="369" y="344" text-anchor="middle" fill="#a7f3d0" font-size="10.5">✅ 允许修改并返回 Diff</text>
+
+  <line x1="230" y1="329" x2="276" y2="329" stroke="#34d399" stroke-width="2" marker-end="url(#arrS4g)"/>
+
+  <rect x="54" y="372" width="406" height="44" rx="8" fill="#450a0a" stroke="#ef4444"/>
+  <text x="257" y="399" text-anchor="middle" fill="#fecaca" font-size="11.5" font-weight="700">❌ 未先读取就盲改 → READ_BEFORE_EDIT 直接拒绝（防幻觉覆盖！）</text>
+
+  <!-- Panel 3: Approval Policy -->
+  <rect x="500" y="256" width="446" height="182" rx="12" fill="#152033" stroke="#334155"/>
+  <text x="520" y="284" fill="#fbbf24" font-size="14" font-weight="700">3. 交互审批策略（allow-once / allow-session / deny）</text>
+
+  <rect x="520" y="304" width="134" height="50" rx="8" fill="#312e81" stroke="#818cf8"/>
+  <text x="587" y="326" text-anchor="middle" fill="#e0e7ff" font-size="11.5" font-weight="700">allow-once (y)</text>
+  <text x="587" y="344" text-anchor="middle" fill="#c7d2fe" font-size="10">仅本次放行</text>
+
+  <rect x="664" y="304" width="134" height="50" rx="8" fill="#064e3b" stroke="#10b981"/>
+  <text x="731" y="326" text-anchor="middle" fill="#d1fae5" font-size="11.5" font-weight="700">allow-session (a)</text>
+  <text x="731" y="344" text-anchor="middle" fill="#a7f3d0" font-size="10">本会话记住不打扰</text>
+
+  <rect x="808" y="304" width="118" height="50" rx="8" fill="#450a0a" stroke="#ef4444"/>
+  <text x="867" y="326" text-anchor="middle" fill="#fecaca" font-size="11.5" font-weight="700">deny (n)</text>
+  <text x="867" y="344" text-anchor="middle" fill="#fca5a5" font-size="10">拒绝并反馈模型</text>
+
+  <rect x="520" y="372" width="406" height="44" rx="8" fill="#1e293b" stroke="#f87171" stroke-width="1.4"/>
+  <text x="723" y="399" text-anchor="middle" fill="#fecaca" font-size="11.5">⚠️ 审批通过后仍需穿过单调守卫（禁止越界目录 &amp; .env*）！</text>
+</svg>

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 660" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <linearGradient id="bg9" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#172033"/>
+    </linearGradient>
+    <linearGradient id="gTop" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ec4899"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="gMid" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="gBase" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <marker id="arr9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="1040" height="660" rx="18" fill="url(#bg9)"/>
+  <text x="520" y="42" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700">从零构建 2026 生产级 AI Agent：9 阶段全景架构图</text>
+  <text x="520" y="66" text-anchor="middle" fill="#94a3b8" font-size="13">以 DeepSeek Harness (deepseek-ai/deepseek-harness) 为蓝本 · 纯 TypeScript 自底向上完整演进</text>
+
+  <!-- Layer 5: Stage 8 -->
+  <rect x="44" y="88" width="952" height="72" rx="12" fill="#2e1065" stroke="url(#gTop)" stroke-width="2"/>
+  <rect x="60" y="102" width="104" height="24" rx="6" fill="#db2777"/>
+  <text x="112" y="119" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">阶段 8 · 规划</text>
+  <text x="180" y="119" fill="#fce7f3" font-size="15" font-weight="700">Mini-DSH Studio：全栈 Web UI 实时流 + Agent Evals 自动化评测平台</text>
+  <text x="180" y="143" fill="#e9d5ff" font-size="12">Session-Follow SSE 推流 · 思考/工具/Diff 可视化卡片 · 审批弹窗 · 轨迹回放基准与回归打分</text>
+
+  <!-- Layer 4: Stage 6 & 7 -->
+  <rect x="44" y="176" width="466" height="90" rx="12" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="1.6"/>
+  <rect x="60" y="190" width="104" height="22" rx="6" fill="#7c3aed"/>
+  <text x="112" y="206" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">阶段 6 · 生态</text>
+  <text x="176" y="206" fill="#e9d5ff" font-size="14" font-weight="700">2026 前沿能力生态（Skills/MCP/PTC）</text>
+  <text x="60" y="232" fill="#cbd5e1" font-size="11.5">• Agent Skills 渐进式披露（防提示词膨胀）</text>
+  <text x="60" y="251" fill="#cbd5e1" font-size="11.5">• 手写 MCP stdio 客户端 &amp; PTC 程序化批量调用工具</text>
+
+  <rect x="530" y="176" width="466" height="90" rx="12" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.6"/>
+  <rect x="546" y="190" width="104" height="22" rx="6" fill="#9333ea"/>
+  <text x="598" y="206" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">阶段 7 · 规划</text>
+  <text x="662" y="206" fill="#f3e8ff" font-size="14" font-weight="700">长时自主与多智能体（Compaction/Teams）</text>
+  <text x="546" y="232" fill="#cbd5e1" font-size="11.5">• 工具配对平衡无损压缩 &amp; Goal 长期自主续跑</text>
+  <text x="546" y="251" fill="#cbd5e1" font-size="11.5">• 子代理树权限隔离 &amp; Agent Teams 共享任务 DAG</text>
+
+  <!-- Layer 3: Stage 5 -->
+  <rect x="44" y="282" width="952" height="72" rx="12" fill="#172554" stroke="#3b82f6" stroke-width="1.8"/>
+  <rect x="60" y="296" width="104" height="24" rx="6" fill="#2563eb"/>
+  <text x="112" y="313" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">阶段 5 · 核心</text>
+  <text x="180" y="313" fill="#bfdbfe" font-size="15" font-weight="700">Context Engineering + ReAct 智能体循环（Mini-Claude-Code）</text>
+  <text x="180" y="337" fill="#cbd5e1" font-size="12">静态 SystemPrompt 段落与动态运行时上下文分离 · followup / steer / inject 异步收件箱 · Turn/Step 状态机与优雅取消</text>
+
+  <!-- Layer 2: Stage 2, 3, 4 -->
+  <rect x="44" y="370" width="306" height="94" rx="12" fill="#0f2937" stroke="#06b6d4" stroke-width="1.6"/>
+  <rect x="60" y="384" width="96" height="22" rx="6" fill="#0891b2"/>
+  <text x="108" y="400" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">阶段 2 · 记忆</text>
+  <text x="60" y="426" fill="#a5f3fc" font-size="14" font-weight="700">事件溯源会话日志</text>
+  <text x="60" y="446" fill="#cbd5e1" font-size="11.5">Append-only · Surface 替换 · Fork · JSONL</text>
+
+  <rect x="367" y="370" width="306" height="94" rx="12" fill="#0f2937" stroke="#10b981" stroke-width="1.6"/>
+  <rect x="383" y="384" width="96" height="22" rx="6" fill="#059669"/>
+  <text x="431" y="400" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">阶段 3 · 网关</text>
+  <text x="383" y="426" fill="#a7f3d0" font-size="14" font-weight="700">LLM 流式协议与网关</text>
+  <text x="383" y="446" fill="#cbd5e1" font-size="11.5">StreamChunk · Assembler · Waterfall 重试</text>
+
+  <rect x="690" y="370" width="306" height="94" rx="12" fill="#0f2937" stroke="#f59e0b" stroke-width="1.6"/>
+  <rect x="706" y="384" width="96" height="22" rx="6" fill="#d97706"/>
+  <text x="754" y="400" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">阶段 4 · 双手</text>
+  <text x="706" y="426" fill="#fde68a" font-size="14" font-weight="700">受守卫工具流水线 &amp; Spill</text>
+  <text x="706" y="446" fill="#cbd5e1" font-size="11.5">3 段 Waterfall · 单调守卫 · 并发池/屏障</text>
+
+  <!-- Layer 1: Stage 1 (Completed Deep) -->
+  <rect x="44" y="480" width="952" height="72" rx="12" fill="#0f2d2e" stroke="url(#gBase)" stroke-width="2.2"/>
+  <rect x="60" y="494" width="118" height="24" rx="6" fill="#059669"/>
+  <text x="119" y="511" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">阶段 1 · 已精写 ✅</text>
+  <text x="194" y="511" fill="#a7f3d0" font-size="15" font-weight="700">万物皆插件：MiniCordis 微内核 &amp; 可热插拔自动化宿主引擎</text>
+  <text x="194" y="535" fill="#cbd5e1" font-size="12">Context IoC · 声明式 inject 与环检测 · 能力 Seam · 5 种事件模式 · 作用域树 LIFO 回收 · 配置热重载（HMR）</text>
+
+  <!-- Layer 0: Stage 0 (Completed Deep) -->
+  <rect x="44" y="568" width="952" height="72" rx="12" fill="#0c2a42" stroke="url(#gMid)" stroke-width="2.2"/>
+  <rect x="60" y="582" width="118" height="24" rx="6" fill="#0284c7"/>
+  <text x="119" y="599" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">阶段 0 · 已精写 ✅</text>
+  <text x="194" y="599" fill="#bae6fd" font-size="15" font-weight="700">LLM 底层与上下文经济学：dsh-chat-cli + KV-Cache 成本分析器</text>
+  <text x="194" y="623" fill="#cbd5e1" font-size="12">Token / 自回归 / 推理模型 · 原生 HTTP+SSE 字节流解析 · Prefix Caching 经济学 · Function Calling · Markdown 报告导出</text>
+
+  <!-- Vertical Arrows -->
+  <line x1="520" y1="568" x2="520" y2="554" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="197" y1="480" x2="197" y2="466" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="520" y1="480" x2="520" y2="466" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="843" y1="480" x2="843" y2="466" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="197" y1="370" x2="197" y2="356" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="520" y1="370" x2="520" y2="356" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="843" y1="370" x2="843" y2="356" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="277" y1="282" x2="277" y2="268" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="763" y1="282" x2="763" y2="268" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="277" y1="176" x2="360" y2="162" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+  <line x1="763" y1="176" x2="680" y2="162" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr9)"/>
+</svg>

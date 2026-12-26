@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 410" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#22d3ee"/>
+    </marker>
+  </defs>
+  <rect width="920" height="410" rx="14" fill="#0f172a"/>
+  <text x="460" y="36" text-anchor="middle" fill="#f8fafc" font-size="19" font-weight="700">阶段 2：仅追加日志（唯一真源）与 双视图派生模型</text>
+
+  <!-- Append-only Log Timeline -->
+  <text x="45" y="74" fill="#38bdf8" font-size="13.5" font-weight="700">1. Append-only Session Log（只增不删，同步落盘为 JSONL）</text>
+  <rect x="45" y="88" width="108" height="58" rx="8" fill="#1e293b" stroke="#64748b"/>
+  <text x="99" y="112" text-anchor="middle" fill="#94a3b8" font-size="11">seq=0</text>
+  <text x="99" y="132" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">turn/start</text>
+
+  <rect x="166" y="88" width="120" height="58" rx="8" fill="#1e3a5f" stroke="#38bdf8" stroke-dasharray="4 3"/>
+  <text x="226" y="110" text-anchor="middle" fill="#7dd3fc" font-size="11">seq=1 (被遮蔽)</text>
+  <text x="226" y="131" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="600">user/message</text>
+
+  <rect x="299" y="88" width="134" height="58" rx="8" fill="#1e3a5f" stroke="#38bdf8" stroke-dasharray="4 3"/>
+  <text x="366" y="110" text-anchor="middle" fill="#7dd3fc" font-size="11">seq=2 (被遮蔽)</text>
+  <text x="366" y="131" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="600">assistant/message</text>
+
+  <rect x="446" y="88" width="120" height="58" rx="8" fill="#064e3b" stroke="#10b981"/>
+  <text x="506" y="110" text-anchor="middle" fill="#6ee7b7" font-size="11">seq=3 (append)</text>
+  <text x="506" y="131" text-anchor="middle" fill="#ecfdf5" font-size="12" font-weight="600">user/message</text>
+
+  <rect x="579" y="88" width="296" height="58" rx="8" fill="#4c1d95" stroke="#c084fc" stroke-width="1.8"/>
+  <text x="727" y="110" text-anchor="middle" fill="#e9d5ff" font-size="11">seq=4 · surfaceOp: replace(1..2)</text>
+  <text x="727" y="131" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">user/message [压缩摘要]</text>
+
+  <!-- Replace arc -->
+  <path d="M 727 148 Q 500 194 295 148" fill="none" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrCyan)"/>
+  <text x="500" y="182" text-anchor="middle" fill="#d8b4fe" font-size="11.5">逻辑替换模型视图中的 seq 1~2，原日志丝毫不删！</text>
+
+  <!-- Bottom Two Views -->
+  <rect x="45" y="218" width="400" height="162" rx="12" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="245" y="246" text-anchor="middle" fill="#93c5fd" font-size="14" font-weight="700">视图 A：deriveMessages()（给大模型看）</text>
+  <rect x="70" y="264" width="165" height="44" rx="8" fill="#4c1d95" stroke="#c084fc"/>
+  <text x="152" y="291" text-anchor="middle" fill="#ffffff" font-size="12">[seq=4] 历史压缩摘要</text>
+  <rect x="255" y="264" width="165" height="44" rx="8" fill="#064e3b" stroke="#10b981"/>
+  <text x="337" y="291" text-anchor="middle" fill="#ffffff" font-size="12">[seq=3] 最新用户提问</text>
+  <text x="245" y="346" text-anchor="middle" fill="#cbd5e1" font-size="12">✅ 省 Token，避免超过上下文窗口上限</text>
+
+  <rect x="475" y="218" width="400" height="162" rx="12" fill="#0f2937" stroke="#10b981" stroke-width="1.5"/>
+  <text x="675" y="246" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="700">视图 B：transcript()（给人类回看/审计）</text>
+  <rect x="498" y="264" width="108" height="44" rx="8" fill="#1e3a5f" stroke="#38bdf8"/>
+  <text x="552" y="291" text-anchor="middle" fill="#e0f2fe" font-size="11.5">[seq=1] 原问题</text>
+  <rect x="620" y="264" width="108" height="44" rx="8" fill="#1e3a5f" stroke="#38bdf8"/>
+  <text x="674" y="291" text-anchor="middle" fill="#e0f2fe" font-size="11.5">[seq=2] 原回答</text>
+  <rect x="742" y="264" width="110" height="44" rx="8" fill="#064e3b" stroke="#10b981"/>
+  <text x="797" y="291" text-anchor="middle" fill="#ecfdf5" font-size="11.5">[seq=3] 新提问</text>
+  <text x="675" y="346" text-anchor="middle" fill="#cbd5e1" font-size="12">✅ 聊天记录永不丢失，支持任意点 Fork 与崩溃修复</text>
+</svg>

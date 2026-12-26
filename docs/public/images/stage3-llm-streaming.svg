@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L10 5 L0 9 z" fill="#34d399"/>
+    </marker>
+  </defs>
+  <rect width="920" height="390" rx="14" fill="#0f172a"/>
+  <text x="460" y="36" text-anchor="middle" fill="#f8fafc" font-size="19" font-weight="700">阶段 3：LLM 流式协议、Waterfall 中间件与双适配器架构</text>
+
+  <!-- Request box -->
+  <rect x="35" y="135" width="145" height="100" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="107" y="168" text-anchor="middle" fill="#e0f2fe" font-size="13.5" font-weight="700">LlmRequest</text>
+  <text x="107" y="192" text-anchor="middle" fill="#94a3b8" font-size="11">config + messages</text>
+  <text x="107" y="210" text-anchor="middle" fill="#94a3b8" font-size="11">+ tools + signal</text>
+
+  <!-- Waterfall middleware -->
+  <rect x="220" y="96" width="220" height="178" rx="12" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.6"/>
+  <text x="330" y="122" text-anchor="middle" fill="#ddd6fe" font-size="13.5" font-weight="700">llm/stream Waterfall</text>
+  <rect x="242" y="138" width="176" height="44" rx="8" fill="#312e81" stroke="#818cf8"/>
+  <text x="330" y="165" text-anchor="middle" fill="#e0e7ff" font-size="12">Token 遥测计数插件</text>
+  <rect x="242" y="196" width="176" height="54" rx="8" fill="#4c1d95" stroke="#c084fc"/>
+  <text x="330" y="219" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">llm-retry 自动重试</text>
+  <text x="330" y="238" text-anchor="middle" fill="#d8b4fe" font-size="10.5">429/5xx 退避重试</text>
+
+  <!-- Adapters -->
+  <rect x="485" y="96" width="185" height="80" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+  <text x="577" y="125" text-anchor="middle" fill="#d1fae5" font-size="13" font-weight="700">MockLlmAdapter</text>
+  <text x="577" y="147" text-anchor="middle" fill="#a7f3d0" font-size="11">离线确定性流式模拟</text>
+  <text x="577" y="165" text-anchor="middle" fill="#6ee7b7" font-size="10.5">零 API Key 即可跑全套</text>
+
+  <rect x="485" y="194" width="185" height="80" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="577" y="223" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700">DeepSeek SSE 适配器</text>
+  <text x="577" y="245" text-anchor="middle" fill="#bae6fd" font-size="11">解析 reasoning_content</text>
+  <text x="577" y="263" text-anchor="middle" fill="#7dd3fc" font-size="10.5">+ content + tool_calls</text>
+
+  <!-- StreamAssembler -->
+  <rect x="715" y="116" width="170" height="138" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="800" y="146" text-anchor="middle" fill="#fde68a" font-size="13.5" font-weight="700">StreamAssembler</text>
+  <text x="800" y="172" text-anchor="middle" fill="#cbd5e1" font-size="11.5">• reasoning-delta</text>
+  <text x="800" y="192" text-anchor="middle" fill="#cbd5e1" font-size="11.5">• text-delta</text>
+  <text x="800" y="212" text-anchor="middle" fill="#cbd5e1" font-size="11.5">• tool-call-delta</text>
+  <text x="800" y="236" text-anchor="middle" fill="#fbbf24" font-size="11">→ ContentBlock[]</text>
+
+  <!-- Arrows -->
+  <line x1="180" y1="185" x2="218" y2="185" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <line x1="440" y1="150" x2="483" y2="138" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <line x1="440" y1="220" x2="483" y2="232" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <line x1="670" y1="140" x2="713" y2="165" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrG)"/>
+  <line x1="670" y1="230" x2="713" y2="205" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrG)"/>
+
+  <!-- Bottom note -->
+  <rect x="35" y="308" width="850" height="54" rx="10" fill="#1e293b" stroke="#475569"/>
+  <text x="460" y="332" text-anchor="middle" fill="#f1f5f9" font-size="12.5" font-weight="600">核心原则：任何网络异常或 Abort 都由 LlmRuntime 收敛为终态 finish(error | aborted)，绝不抛未捕获异常冲垮主循环！</text>
+  <text x="460" y="352" text-anchor="middle" fill="#94a3b8" font-size="11.5">中途取消时，StreamAssembler 依然会保留已经流出的文本前缀（供 Agent 以 interrupted: true 落盘）。</text>
+</svg>

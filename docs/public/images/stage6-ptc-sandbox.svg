@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 390" width="980" height="390" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <marker id="arrB" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrR" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#f87171"/>
+    </marker>
+    <marker id="arrG" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#34d399"/>
+    </marker>
+  </defs>
+  <rect width="980" height="390" rx="16" fill="url(#bg)"/>
+  <text x="490" y="38" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700">阶段 6：PTC 程序化工具调用（1 步代码编排 N 次受守卫工具）</text>
+
+  <!-- LLM -->
+  <rect x="30" y="106" width="170" height="170" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="115" y="138" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">大模型 (1 次请求)</text>
+  <text x="115" y="168" text-anchor="middle" fill="#cbd5e1" font-size="11">调用 run_code 工具：</text>
+  <rect x="44" y="182" width="142" height="74" rx="6" fill="#0f172a"/>
+  <text x="52" y="202" fill="#34d399" font-size="10" font-family="monospace">const list = await</text>
+  <text x="52" y="218" fill="#34d399" font-size="10" font-family="monospace">  tools.ws_list({});</text>
+  <text x="52" y="234" fill="#34d399" font-size="10" font-family="monospace">return stats;</text>
+
+  <!-- Arrow to VM -->
+  <path d="M204,191 L252,191" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrB)"/>
+
+  <!-- Sandbox Box -->
+  <rect x="260" y="72" width="330" height="236" rx="12" fill="#0c192c" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="425" y="100" text-anchor="middle" fill="#fbbf24" font-size="14" font-weight="700">ctx.ptcRuntime · node:vm 隔离沙箱</text>
+  <text x="425" y="122" text-anchor="middle" fill="#fde68a" font-size="11">Object.create(null) 无原型 · 禁用 require / fs / net</text>
+
+  <rect x="282" y="138" width="286" height="58" rx="8" fill="#1e293b" stroke="#64748b"/>
+  <text x="425" y="162" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">同步 CPU 超时 + 异步截止 + AbortSignal</text>
+  <text x="425" y="182" text-anchor="middle" fill="#94a3b8" font-size="11">死循环 / 超时统一收敛为 result.error（不 throw）</text>
+
+  <rect x="282" y="208" width="286" height="44" rx="8" fill="#1e293b" stroke="#34d399"/>
+  <text x="425" y="235" text-anchor="middle" fill="#a7f3d0" font-size="12">tools.* 异步绑定 + console.* 输出捕获</text>
+
+  <rect x="282" y="262" width="286" height="32" rx="6" fill="#3b0764" stroke="#c084fc"/>
+  <text x="425" y="282" text-anchor="middle" fill="#e9d5ff" font-size="11">无损 JSON 边界校验（拦截函数 / Symbol / NaN）</text>
+
+  <!-- Arrow VM -> Guarded Pipeline -->
+  <path d="M594,166 L648,166" stroke="#f87171" stroke-width="2" marker-end="url(#arrR)"/>
+  <text x="621" y="156" text-anchor="middle" fill="#fca5a5" font-size="10">绑定回流</text>
+  <path d="M648,218 L594,218" stroke="#34d399" stroke-width="2" marker-end="url(#arrG)"/>
+  <text x="621" y="234" text-anchor="middle" fill="#6ee7b7" font-size="10">JSON 返回</text>
+
+  <!-- Stage 4 Pipeline -->
+  <rect x="656" y="72" width="294" height="236" rx="12" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+  <text x="803" y="100" text-anchor="middle" fill="#34d399" font-size="14" font-weight="700">Stage 4 受守卫工具流水线</text>
+  <rect x="678" y="118" width="250" height="32" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+  <text x="803" y="139" text-anchor="middle" fill="#e0f2fe" font-size="12">1. Schema 校验 + 作用域权限过滤</text>
+  <rect x="678" y="158" width="250" height="32" rx="6" fill="#0f172a" stroke="#f59e0b"/>
+  <text x="803" y="179" text-anchor="middle" fill="#fde68a" font-size="12">2. pre-execute 交互审批（fail-closed）</text>
+  <rect x="678" y="198" width="250" height="32" rx="6" fill="#0f172a" stroke="#f87171"/>
+  <text x="803" y="219" text-anchor="middle" fill="#fecaca" font-size="12">3. 单调安全守卫（拦截 .env / 越界）</text>
+  <rect x="678" y="238" width="250" height="50" rx="6" fill="#064e3b" stroke="#34d399"/>
+  <text x="803" y="260" text-anchor="middle" fill="#d1fae5" font-size="12">4. 真实执行 ws_* / mcp_*</text>
+  <text x="803" y="278" text-anchor="middle" fill="#a7f3d0" font-size="10">绝不允许 PTC 绕过任何一条安全红线</text>
+
+  <!-- Bottom comparison -->
+  <rect x="30" y="328" width="920" height="44" rx="8" fill="#0f172a" stroke="#475569"/>
+  <text x="490" y="355" text-anchor="middle" fill="#cbd5e1" font-size="12">传统方式：读取 5 个文件再统计 = 5～6 次 LLM 往返 + 中间原文反复计费　｜　PTC 方式：1 次 run_code 在沙箱内循环聚合 = 仅返回最终摘要 JSON！</text>
+</svg>
