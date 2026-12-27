@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">M02 流式传输解剖：TCP 分片截断 UTF-8 汉字与增量 SSE 解析</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">TCP 只保证字节序而不保证消息边界——3 字节汉字「你」(E4 BD A0) 随时可能在网络分片中间被劈开</text>
+
+  <!-- Top Band: Raw TCP Packet Stream -->
+  <rect x="32" y="112" width="1056" height="142" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="174" height="22" rx="4" fill="#1F2421"/>
+  <text x="135" y="141" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">原始 TCP 字节流 (无边界)</text>
+  <text x="1070" y="141" text-anchor="end" fill="#5A625E" font-size="11.5">汉字「你」= UTF-8 3 字节: E4 BD A0</text>
+
+  <!-- Packet 1 -->
+  <rect x="48" y="162" width="464" height="74" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="62" y="172" width="84" height="18" rx="3" fill="#0F6E66"/>
+  <text x="104" y="185" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">TCP Chunk #1</text>
+  <text x="158" y="185" fill="#5A625E" font-size="10.5">在多字节字符内部截断</text>
+
+  <rect x="62" y="198" width="320" height="28" rx="4" fill="#F2EDE4"/>
+  <text x="222" y="216" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">event: delta\ndata: {"t":"</text>
+  <rect x="390" y="198" width="52" height="28" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="416" y="216" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">E4</text>
+  <rect x="448" y="198" width="52" height="28" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="474" y="216" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">BD</text>
+
+  <!-- Split marker -->
+  <line x1="560" y1="158" x2="560" y2="242" stroke="#B45309" stroke-width="2" stroke-dasharray="4,3"/>
+  <rect x="520" y="188" width="80" height="22" rx="11" fill="#B45309"/>
+  <text x="560" y="203" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">分片边界切断</text>
+
+  <!-- Packet 2 -->
+  <rect x="608" y="162" width="464" height="74" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="622" y="172" width="84" height="18" rx="3" fill="#0F6E66"/>
+  <text x="664" y="185" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">TCP Chunk #2</text>
+  <text x="718" y="185" fill="#5A625E" font-size="10.5">携带有残缺汉字的第 3 个字节到达</text>
+
+  <rect x="622" y="198" width="52" height="28" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="648" y="216" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">A0</text>
+  <rect x="682" y="198" width="376" height="28" rx="4" fill="#F2EDE4"/>
+  <text x="870" y="216" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">好"}\n\nid: 42\n\n</text>
+
+  <!-- Arrows down to Dual Comparison -->
+  <line x1="290" y1="254" x2="290" y2="278" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <line x1="830" y1="254" x2="830" y2="278" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Middle Left: Naive Decode (Broken) -->
+  <rect x="32" y="282" width="516" height="156" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="48" y="296" width="144" height="22" rx="4" fill="#B45309"/>
+  <text x="120" y="311" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">✗ 朴素逐块解码 (错误)</text>
+  <text x="204" y="311" fill="#1F2421" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">chunk.toString('utf8')</text>
+
+  <rect x="48" y="330" width="222" height="58" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="60" y="350" fill="#5A625E" font-size="10.5">Chunk #1 独立解码 [E4 BD]</text>
+  <text x="60" y="373" fill="#B45309" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">→ ...{"t":"\uFFFD</text>
+
+  <rect x="284" y="330" width="248" height="58" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="296" y="350" fill="#5A625E" font-size="10.5">Chunk #2 独立解码 [A0]</text>
+  <text x="296" y="373" fill="#B45309" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">→ \uFFFD好"}\n\n</text>
+
+  <text x="48" y="416" fill="#B45309" font-size="11.5" font-weight="700">后果：产生不可逆替换符 U+FFFD，JSON 与中文内容永久损毁</text>
+
+  <!-- Middle Right: Incremental TextDecoder (Safe) -->
+  <rect x="572" y="282" width="516" height="156" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="588" y="296" width="144" height="22" rx="4" fill="#0F6E66"/>
+  <text x="660" y="311" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">✓ 增量流式解码 (正确)</text>
+  <text x="742" y="311" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">decoder.decode(chunk, { stream: true })</text>
+
+  <rect x="588" y="330" width="204" height="58" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="600" y="350" fill="#0F6E66" font-size="10.5" font-weight="700">1. Chunk #1 到达</text>
+  <text x="600" y="371" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">暂存不完整尾字节 [E4 BD]</text>
+
+  <line x1="792" y1="359" x2="818" y2="359" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="822" y="330" width="250" height="58" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="834" y="350" fill="#0F6E66" font-size="10.5" font-weight="700">2. Chunk #2 拼接 [E4 BD A0]</text>
+  <text x="834" y="371" fill="#1F2421" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">还原输出 → "你好"</text>
+
+  <text x="588" y="416" fill="#0F6E66" font-size="11.5" font-weight="700">流结束时调用 decoder.decode() 无参数 flush，确保尾部状态彻底清空</text>
+
+  <!-- Arrow down to SSE Parser -->
+  <line x1="830" y1="438" x2="830" y2="462" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Bottom Band: SSE Event Parser -->
+  <rect x="32" y="466" width="1056" height="128" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="52" y="492" fill="#1F2421" font-size="14.5" font-weight="700">SSE (Server-Sent Events) 行缓冲与事件帧解析器</text>
+  <text x="1068" y="492" text-anchor="end" fill="#5A625E" font-size="11">以空行 \n\n 作为单个事件提交边界（支持 \r\n）</text>
+
+  <!-- Field chips -->
+  <rect x="52" y="510" width="194" height="64" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="66" y="531" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">event: delta</text>
+  <text x="66" y="553" fill="#5A625E" font-size="10.8">事件类型标签</text>
+
+  <rect x="258" y="510" width="166" height="64" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="272" y="531" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">id: 42</text>
+  <text x="272" y="553" fill="#5A625E" font-size="10.8">断点续传游标</text>
+
+  <rect x="436" y="510" width="248" height="64" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="450" y="531" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">data: {"t":"你好"}</text>
+  <text x="450" y="553" fill="#5A625E" font-size="10.8">多行 data 自动用 \n 拼接</text>
+
+  <rect x="696" y="510" width="128" height="64" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.3"/>
+  <text x="760" y="531" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">\n\n 空行</text>
+  <text x="760" y="553" text-anchor="middle" fill="#5A625E" font-size="10.5">帧边界提交</text>
+
+  <line x1="824" y1="542" x2="854" y2="542" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <rect x="858" y="510" width="210" height="64" rx="6" fill="#1F2421"/>
+  <text x="963" y="531" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">派发完整 SSE 事件对象</text>
+  <text x="963" y="553" text-anchor="middle" fill="#D6CFC2" font-size="10.2" font-family="ui-monospace, Menlo, monospace">emit({ event, id, data })</text>
+</svg>

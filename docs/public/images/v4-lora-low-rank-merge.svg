@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">LoRA 低秩适配器：训练期旁路注入与推理期零延迟合并</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">冻结底座权重 W₀，仅训练极小低秩矩阵 B · A（B 初始化为 0）；部署时 merge_and_unload() 将 ΔW 融回原矩阵</text>
+
+  <!-- Left Panel: Training Phase -->
+  <rect x="32" y="102" width="600" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="236" height="24" rx="5" fill="#0F6E66"/>
+  <text x="166" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① 训练阶段：冻结主干 + 低秩旁路</text>
+
+  <!-- Input x -->
+  <rect x="242" y="424" width="180" height="40" rx="7" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <text x="332" y="449" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">输入激活 x ∈ ℝᵈ</text>
+
+  <!-- Split lines from x -->
+  <path d="M 282 424 L 182 376" fill="none" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <path d="M 382 424 L 468 388" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Frozen W_0 -->
+  <rect x="92" y="232" width="180" height="140" rx="8" fill="#F2EDE4" stroke="#5A625E" stroke-width="1.6"/>
+  <rect x="116" y="246" width="132" height="22" rx="4" fill="#5A625E"/>
+  <text x="182" y="261" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">FROZEN（无梯度）</text>
+  <text x="182" y="302" text-anchor="middle" fill="#1F2421" font-size="22" font-weight="700" font-family="ui-monospace, Menlo, monospace">W₀</text>
+  <text x="182" y="330" text-anchor="middle" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">shape: d × d</text>
+  <text x="182" y="352" text-anchor="middle" fill="#5A625E" font-size="10.2">requires_grad = False</text>
+
+  <!-- Trainable A (bottom) -->
+  <polygon points="366,384 570,384 522,334 414,334" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="468" y="361" text-anchor="middle" fill="#0F6E66" font-size="14" font-weight="700" font-family="ui-monospace, Menlo, monospace">A (r × d)</text>
+  <text x="468" y="377" text-anchor="middle" fill="#1F2421" font-size="10">初始化：Gaussian 𝒩(0, σ²)</text>
+
+  <!-- Bottleneck r badge -->
+  <line x1="468" y1="334" x2="468" y2="296" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <rect x="490" y="304" width="110" height="22" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="545" y="319" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">r ≪ d (如 r=16)</text>
+
+  <!-- Trainable B (top) -->
+  <polygon points="414,292 522,292 570,242 366,242" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="468" y="266" text-anchor="middle" fill="#0F6E66" font-size="14" font-weight="700" font-family="ui-monospace, Menlo, monospace">B (d × r)</text>
+  <text x="468" y="284" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700">初始化：全 0（保证初始 ΔW=0）</text>
+
+  <!-- Scaling alpha/r -->
+  <line x1="468" y1="242" x2="468" y2="206" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <rect x="490" y="210" width="96" height="22" rx="4" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="538" y="225" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">× (α / r)</text>
+
+  <!-- Sum node -->
+  <line x1="182" y1="232" x2="310" y2="188" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <line x1="468" y1="202" x2="354" y2="188" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <circle cx="332" cy="182" r="19" fill="#FFFFFF" stroke="#1F2421" stroke-width="2"/>
+  <text x="332" y="188" text-anchor="middle" fill="#1F2421" font-size="20" font-weight="700">+</text>
+
+  <!-- Output h -->
+  <rect x="208" y="148" width="248" height="0" opacity="0"/>
+  <text x="332" y="156" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">h = W₀x + (α/r)·B·A·x</text>
+
+  <!-- Parameter saving callout -->
+  <rect x="52" y="470" width="560" height="18" rx="4" fill="#E6F2F0"/>
+  <text x="332" y="483" text-anchor="middle" fill="#0F6E66" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">d=4096, r=16 → 参数量从 16.7M 降至 0.13M（压缩约 128×，仅存几 MB 适配器）</text>
+
+  <!-- Transition Arrow -->
+  <line x1="636" y1="298" x2="676" y2="298" stroke="#B45309" stroke-width="3" marker-end="url(#arr-amber)"/>
+
+  <!-- Right Panel: Merge & Unload -->
+  <rect x="682" y="102" width="406" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="698" y="118" width="244" height="24" rx="5" fill="#B45309"/>
+  <text x="820" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② 部署阶段：merge_and_unload()</text>
+
+  <!-- Equation box -->
+  <rect x="708" y="160" width="354" height="58" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="885" y="185" text-anchor="middle" fill="#B45309" font-size="13.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">W_merged = W₀ + (α / r) · B · A</text>
+  <text x="885" y="206" text-anchor="middle" fill="#5A625E" font-size="11">矩阵乘法满足分配律，线性合并无精度结构变化</text>
+
+  <line x1="885" y1="218" x2="885" y2="246" stroke="#B45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <!-- Single Merged Matrix -->
+  <rect x="748" y="250" width="274" height="122" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="885" y="286" text-anchor="middle" fill="#0F6E66" font-size="19" font-weight="700" font-family="ui-monospace, Menlo, monospace">W_merged</text>
+  <text x="885" y="314" text-anchor="middle" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">shape: d × d（单一权重矩阵）</text>
+  <rect x="782" y="330" width="206" height="24" rx="5" fill="#0F6E66"/>
+  <text x="885" y="346" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">推理零额外延迟 · 零旁路开销</text>
+
+  <!-- Target Modules note -->
+  <rect x="708" y="388" width="354" height="90" rx="8" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="724" y="410" fill="#1F2421" font-size="11.5" font-weight="700">常用挂载点（target_modules）</text>
+  <text x="724" y="432" fill="#0F6E66" font-size="10.8" font-family="ui-monospace, Menlo, monospace">Attention: q_proj, k_proj, v_proj, o_proj</text>
+  <text x="724" y="450" fill="#0F6E66" font-size="10.8" font-family="ui-monospace, Menlo, monospace">MLP:       gate_proj, up_proj, down_proj</text>
+  <text x="724" y="468" fill="#5A625E" font-size="10.5">只挂 q/v 通常不如全线性层挂载收敛稳健</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">多任务切换优势：同一底座模型 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">W₀</tspan> 可热挂载不同业务 LoRA 权重；单任务上线则执行 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">merge_and_unload()</tspan> 导出标准 Checkpoint</text>
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="638" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F00 裸机开发环境：五大核心工具组装图</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">写代码、跑模型、管版本、建工程各司其职，装好这五件套即可驱动全部八卷实验</text>
+
+  <!-- Top Hub: VS Code -->
+  <rect x="310" y="114" width="500" height="92" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="328" y="128" width="96" height="22" rx="4" fill="#0F6E66"/>
+  <text x="376" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">总控工作台</text>
+  <text x="438" y="145" fill="#1F2421" font-size="16" font-weight="700">5. VS Code 编辑器</text>
+  <text x="328" y="172" fill="#1F2421" font-size="12">统一承载文件树浏览、语法高亮、断点调试、内置终端与 Git 差异对比</text>
+  <text x="328" y="192" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">扩展推荐：Python · Pylance · TypeScript · Error Lens</text>
+
+  <!-- Arrows from Hub to Middle Layer -->
+  <line x1="430" y1="206" x2="290" y2="246" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="690" y1="206" x2="830" y2="246" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <!-- Middle Left: Terminal -->
+  <rect x="44" y="250" width="496" height="114" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="62" y="266" width="84" height="22" rx="4" fill="#1F2421"/>
+  <text x="104" y="281" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">指令入口</text>
+  <text x="158" y="283" fill="#1F2421" font-size="15.5" font-weight="700">1. Terminal 终端（Shell）</text>
+  <text x="62" y="309" fill="#5A625E" font-size="11.5">直接向操作系统下达文本指令，是运行所有工具的统一控制台</text>
+  <rect x="62" y="321" width="460" height="30" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="76" y="340" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">pwd (我在哪)  ·  ls (有什么)  ·  cd (切换目录)  ·  mkdir (新建)</text>
+
+  <!-- Middle Right: Git -->
+  <rect x="580" y="250" width="496" height="114" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="598" y="266" width="84" height="22" rx="4" fill="#B45309"/>
+  <text x="640" y="281" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">时间机器</text>
+  <text x="694" y="283" fill="#1F2421" font-size="15.5" font-weight="700">2. Git 版本控制</text>
+  <text x="598" y="309" fill="#5A625E" font-size="11.5">为每次可用改动拍摄快照，改坏代码时随时回滚到上一个健康版本</text>
+  <rect x="598" y="321" width="460" height="30" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="612" y="340" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">git status  ·  git add .  ·  git commit -m "save"  ·  git diff</text>
+
+  <!-- Arrows from Terminal/Git to Bottom Runtimes -->
+  <line x1="292" y1="364" x2="292" y2="404" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="828" y1="364" x2="828" y2="404" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Bottom Left: Python + .venv + PyTorch -->
+  <rect x="44" y="408" width="496" height="142" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="62" y="424" width="96" height="22" rx="4" fill="#0F6E66"/>
+  <text x="110" y="439" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">AI 训练引擎</text>
+  <text x="170" y="441" fill="#1F2421" font-size="15.5" font-weight="700">3. Python + .venv + PyTorch</text>
+  <rect x="62" y="458" width="144" height="52" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.1"/>
+  <text x="134" y="480" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">Python 3.11+</text>
+  <text x="134" y="497" text-anchor="middle" fill="#5A625E" font-size="10">解释器底座</text>
+  <rect x="220" y="458" width="144" height="52" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.1"/>
+  <text x="292" y="480" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">.venv 隔离箱</text>
+  <text x="292" y="497" text-anchor="middle" fill="#5A625E" font-size="10">独立依赖不冲突</text>
+  <rect x="378" y="458" width="144" height="52" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.1"/>
+  <text x="450" y="480" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">PyTorch</text>
+  <text x="450" y="497" text-anchor="middle" fill="#5A625E" font-size="10">张量 / 自动求导 / GPU</text>
+  <text x="62" y="534" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">服务主仓：llm-from-scratch/（预训练 · SFT · LoRA · RL）</text>
+
+  <!-- Bottom Right: Node + pnpm -->
+  <rect x="580" y="408" width="496" height="142" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="598" y="424" width="96" height="22" rx="4" fill="#B45309"/>
+  <text x="646" y="439" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">工程与界面</text>
+  <text x="706" y="441" fill="#1F2421" font-size="15.5" font-weight="700">4. Node.js + pnpm</text>
+  <rect x="598" y="458" width="220" height="52" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="708" y="480" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">Node.js (LTS)</text>
+  <text x="708" y="497" text-anchor="middle" fill="#5A625E" font-size="10">浏览器外的 JS/TS 运行时</text>
+  <rect x="836" y="458" width="222" height="52" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="947" y="480" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">pnpm 包管理器</text>
+  <text x="947" y="497" text-anchor="middle" fill="#5A625E" font-size="10">硬链接共享依赖 · Monorepo</text>
+  <text x="598" y="534" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">服务主仓：my-dsh/（内核 · MCP · Ink CLI · Web · Electron）</text>
+
+  <!-- Bottom Verification Strip -->
+  <rect x="32" y="572" width="1056" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="600" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">装机自检命令：<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">git --version</tspan> · <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">python3 --version</tspan> · <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">node -v</tspan> · <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">pnpm -v</tspan>（四条均输出版本号即就绪）</text>
+</svg>

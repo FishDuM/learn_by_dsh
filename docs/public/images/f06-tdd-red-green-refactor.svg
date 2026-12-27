@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F06 TDD 测试驱动开发：Red → Green → Refactor 小步闭环</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">先写会失败的契约测试锁住预期，再写刚好能通过的最小实现，最后带着安全网从容重构代码结构</text>
+
+  <!-- Main Frame -->
+  <rect x="32" y="110" width="1056" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Step 1: RED -->
+  <rect x="52" y="142" width="302" height="248" rx="12" fill="#FFFFFF" stroke="#B45309" stroke-width="2.2"/>
+  <rect x="52" y="142" width="302" height="44" rx="11" fill="#B45309"/>
+  <rect x="52" y="170" width="302" height="16" fill="#B45309"/>
+  <text x="203" y="170" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">1. RED（红灯：先写测试）</text>
+
+  <rect x="70" y="202" width="266" height="70" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="84" y="224" fill="#B45309" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">test('空数组返回 0', () =&gt; {</text>
+  <text x="94" y="242" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">expect(sum([])).toBe(0)</text>
+  <text x="84" y="260" fill="#B45309" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">})   // ✗ FAIL: sum is undefined</text>
+
+  <text x="72" y="298" fill="#1F2421" font-size="11.5" font-weight="700">目标：把需求翻译成可验证契约</text>
+  <text x="72" y="320" fill="#5A625E" font-size="11">• 只测对外行为，不锁死内部实现细节</text>
+  <text x="72" y="340" fill="#5A625E" font-size="11">• 必须亲眼看到测试失败，确认不是假绿</text>
+  <text x="72" y="362" fill="#B45309" font-size="10.6" font-weight="700">纪律：没写失败测试前，不写生产代码</text>
+
+  <!-- Arrow RED -> GREEN -->
+  <line x1="354" y1="266" x2="404" y2="266" stroke="#0F6E66" stroke-width="2.5" marker-end="url(#arr-teal)"/>
+
+  <!-- Step 2: GREEN -->
+  <rect x="409" y="142" width="302" height="248" rx="12" fill="#FFFFFF" stroke="#0F6E66" stroke-width="2.2"/>
+  <rect x="409" y="142" width="302" height="44" rx="11" fill="#0F6E66"/>
+  <rect x="409" y="170" width="302" height="16" fill="#0F6E66"/>
+  <text x="560" y="170" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">2. GREEN（绿灯：最小实现）</text>
+
+  <rect x="427" y="202" width="266" height="70" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="441" y="224" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">export function sum(xs: number[]) {</text>
+  <text x="451" y="242" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">return xs.reduce((a, b) =&gt; a+b, 0)</text>
+  <text x="441" y="260" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">}    // ✓ PASS (1/1)</text>
+
+  <text x="429" y="298" fill="#1F2421" font-size="11.5" font-weight="700">目标：尽快让测试由红变绿</text>
+  <text x="429" y="320" fill="#5A625E" font-size="11">• 只写刚好满足当前测试的最简单代码</text>
+  <text x="429" y="340" fill="#5A625E" font-size="11">• 暂不做过度抽象、不顺手加未来需求</text>
+  <text x="429" y="362" fill="#0F6E66" font-size="10.6" font-weight="700">纪律：先把「能跑对」这一步稳稳落袋</text>
+
+  <!-- Arrow GREEN -> REFACTOR -->
+  <line x1="711" y1="266" x2="761" y2="266" stroke="#1F2421" stroke-width="2.5" marker-end="url(#arr-ink)"/>
+
+  <!-- Step 3: REFACTOR -->
+  <rect x="766" y="142" width="302" height="248" rx="12" fill="#FFFFFF" stroke="#1F2421" stroke-width="2.2"/>
+  <rect x="766" y="142" width="302" height="44" rx="11" fill="#1F2421"/>
+  <rect x="766" y="170" width="302" height="16" fill="#1F2421"/>
+  <text x="917" y="170" text-anchor="middle" fill="#FAF8F4" font-size="16" font-weight="700">3. REFACTOR（重构：打磨结构）</text>
+
+  <rect x="784" y="202" width="266" height="70" rx="7" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="798" y="224" fill="#1F2421" font-size="10.8" font-weight="700">在不改变外部行为的前提下：</text>
+  <text x="798" y="242" fill="#5A625E" font-size="10.6">• 消除重复逻辑、拆清函数职责</text>
+  <text x="798" y="260" fill="#0F6E66" font-size="10.6" font-weight="700">• 每次改动后重跑测试，保持全绿 ✓</text>
+
+  <text x="786" y="298" fill="#1F2421" font-size="11.5" font-weight="700">目标：趁安全网在，清理坏味道</text>
+  <text x="786" y="320" fill="#5A625E" font-size="11">• 改善命名、提取纯函数、简化分支</text>
+  <text x="786" y="340" fill="#5A625E" font-size="11">• 测坏了立刻回退，心智负担极低</text>
+  <text x="786" y="362" fill="#1F2421" font-size="10.6" font-weight="700">纪律：不同时「改需求」和「做重构」</text>
+
+  <!-- Loop back arrow REFACTOR -> RED -->
+  <path d="M 917 390 L 917 420 L 203 420 L 203 394" fill="none" stroke="#B45309" stroke-width="2.2" stroke-dasharray="6,3" marker-end="url(#arr-ochre)"/>
+  <rect x="424" y="407" width="272" height="24" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="560" y="423" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">循环进入下一个边界用例（负数 / NaN / 大数组）</text>
+
+  <!-- Comparison / Value strip -->
+  <rect x="52" y="446" width="1016" height="44" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="72" y="472" fill="#0F6E66" font-size="11.5" font-weight="700">为什么小步循环更稳？</text>
+  <text x="234" y="472" fill="#1F2421" font-size="11.2">把「修 Bug」变成「先写复现测试（Red）→ 修复（Green）→ 清理（Refactor）」，改完就永远不会再悄悄回归。</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">节拍口诀：<tspan fill="#B45309">Red</tspan>（定契约，见红）→ <tspan fill="#0F6E66">Green</tspan>（最小写，见绿）→ <tspan fill="#1F2421">Refactor</tspan>（保绿，变干净）</text>
+</svg>

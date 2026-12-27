@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F06 排错双斧：自顶向下读堆栈 + git bisect 二分定位回归</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">报错先跳过框架内部栈帧、直奔第一行自己写的代码；跨提交找「哪次改坏了」用二分搜索 O(log n)</text>
+
+  <!-- Left Panel: Reading Stack Trace -->
+  <rect x="32" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="268" height="26" rx="5" fill="#B45309"/>
+  <text x="182" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">斧一：阅读堆栈（从上往下找第一帧用户代码）</text>
+
+  <!-- Stack Trace Terminal Box -->
+  <rect x="48" y="166" width="484" height="232" rx="8" fill="#1F2421"/>
+  <text x="66" y="192" fill="#FEF3E6" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">TypeError: Cannot read properties of undefined</text>
+  <text x="66" y="210" fill="#FEF3E6" font-size="10.8" font-family="ui-monospace, Menlo, monospace">(reading 'id')   ← 1. 先读错误类型和缺了什么</text>
+
+  <!-- Internal frame 1 (skip) -->
+  <rect x="62" y="226" width="456" height="30" rx="5" fill="#2A302C"/>
+  <text x="74" y="245" fill="#9AA39E" font-size="10.4" font-family="ui-monospace, Menlo, monospace">at JSON.parse (&lt;anonymous&gt;)              [跳过: 内置]</text>
+
+  <!-- Internal frame 2 (skip) -->
+  <rect x="62" y="262" width="456" height="30" rx="5" fill="#2A302C"/>
+  <text x="74" y="281" fill="#9AA39E" font-size="10.4" font-family="ui-monospace, Menlo, monospace">at node_modules/express/lib/router.js:91 [跳过: 依赖]</text>
+
+  <!-- User frame (HIGHLIGHT) -->
+  <rect x="62" y="298" width="456" height="36" rx="5" fill="#B45309"/>
+  <text x="74" y="320" fill="#FFFFFF" font-size="10.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">at loadUser (src/services/auth.ts:42:18) ← 点开这里!</text>
+
+  <!-- Caller frame -->
+  <rect x="62" y="340" width="456" height="28" rx="5" fill="#2A302C"/>
+  <text x="74" y="358" fill="#D6CFC2" font-size="10.4" font-family="ui-monospace, Menlo, monospace">at handleLogin (src/routes/login.ts:19:9) [上游调用]</text>
+
+  <text x="66" y="387" fill="#D6CFC2" font-size="10">Python 提示：Traceback 顺序相反，报错行在<tspan fill="#FEF3E6" font-weight="700">最底部</tspan>；同样跳过 site-packages</text>
+
+  <!-- Tips Card Left -->
+  <rect x="48" y="412" width="484" height="72" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="66" y="436" fill="#B45309" font-size="11.8" font-weight="700">三步定位法</text>
+  <text x="66" y="457" fill="#1F2421" font-size="11">① 先看报错第一句「是谁 undefined / 找不到」  ② 跳过 node_modules / runtime</text>
+  <text x="66" y="475" fill="#1F2421" font-size="11">③ 直接打开第一帧 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">src/</tspan> 文件和行号，检查入参是从哪一层传空了</text>
+
+  <!-- Right Panel: git bisect -->
+  <rect x="572" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="126" width="278" height="26" rx="5" fill="#0F6E66"/>
+  <text x="727" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">斧二：git bisect（二分查找首个坏提交）</text>
+
+  <!-- Commit Array Diagram -->
+  <rect x="588" y="166" width="484" height="196" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="830" y="191" text-anchor="middle" fill="#5A625E" font-size="11" font-weight="600">1000 个提交里查谁改坏了：逐个查 1000 次 vs 二分只需 10 次</text>
+
+  <!-- Row 1: Initial range -->
+  <text x="606" y="222" fill="#1F2421" font-size="10.2" font-weight="700">第 1 轮</text>
+  <rect x="652" y="206" width="44" height="24" rx="4" fill="#0F6E66"/>
+  <text x="674" y="222" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">good</text>
+  <rect x="702" y="206" width="38" height="24" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <rect x="746" y="206" width="38" height="24" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <rect x="790" y="206" width="38" height="24" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="809" y="222" text-anchor="middle" fill="#B45309" font-size="9.5" font-weight="700">测!</text>
+  <rect x="834" y="206" width="38" height="24" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <rect x="878" y="206" width="38" height="24" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <rect x="922" y="206" width="38" height="24" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <rect x="966" y="206" width="44" height="24" rx="4" fill="#B45309"/>
+  <text x="988" y="222" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">bad</text>
+  <text x="1038" y="222" text-anchor="middle" fill="#5A625E" font-size="9.5">→ 砍半</text>
+
+  <!-- Row 2: Narrowed range -->
+  <text x="606" y="264" fill="#1F2421" font-size="10.2" font-weight="700">第 2 轮</text>
+  <rect x="652" y="248" width="132" height="24" rx="4" fill="#FAF8F4" stroke="#D6CFC2" stroke-dasharray="3,2"/>
+  <text x="718" y="264" text-anchor="middle" fill="#9AA39E" font-size="9.5">已排除（全好）</text>
+  <rect x="790" y="248" width="38" height="24" rx="4" fill="#0F6E66"/>
+  <text x="809" y="264" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">good</text>
+  <rect x="834" y="248" width="38" height="24" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <rect x="878" y="248" width="38" height="24" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="897" y="264" text-anchor="middle" fill="#B45309" font-size="9.5" font-weight="700">测!</text>
+  <rect x="922" y="248" width="38" height="24" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <rect x="966" y="248" width="44" height="24" rx="4" fill="#B45309"/>
+  <text x="988" y="264" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">bad</text>
+  <text x="1038" y="264" text-anchor="middle" fill="#5A625E" font-size="9.5">→ 再砍</text>
+
+  <!-- Row 3: Found culprit -->
+  <text x="606" y="306" fill="#1F2421" font-size="10.2" font-weight="700">第 3 轮</text>
+  <rect x="652" y="290" width="220" height="24" rx="4" fill="#FAF8F4" stroke="#D6CFC2" stroke-dasharray="3,2"/>
+  <text x="762" y="306" text-anchor="middle" fill="#9AA39E" font-size="9.5">已排除</text>
+  <rect x="878" y="290" width="82" height="24" rx="4" fill="#B45309"/>
+  <text x="919" y="306" text-anchor="middle" fill="#FFFFFF" font-size="9.8" font-weight="700">★ 首个坏提交</text>
+  <rect x="966" y="290" width="44" height="24" rx="4" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="988" y="306" text-anchor="middle" fill="#B45309" font-size="9.5">bad</text>
+
+  <!-- Auto bisect tip -->
+  <rect x="606" y="328" width="448" height="22" rx="4" fill="#E6F2F0"/>
+  <text x="830" y="343" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">进阶：git bisect run npm test  （自动跑完定位凶手）</text>
+
+  <!-- Commands Card Right -->
+  <rect x="588" y="376" width="484" height="108" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="606" y="400" fill="#0F6E66" font-size="11.5" font-weight="700">标准操作步骤</text>
+  <text x="606" y="421" fill="#1F2421" font-size="10.6" font-family="ui-monospace, Menlo, monospace">git bisect start</text>
+  <text x="606" y="439" fill="#B45309" font-size="10.6" font-family="ui-monospace, Menlo, monospace">git bisect bad              <tspan fill="#5A625E"># 当前版本已坏</tspan></text>
+  <text x="606" y="457" fill="#0F6E66" font-size="10.6" font-family="ui-monospace, Menlo, monospace">git bisect good v1.2.0      <tspan fill="#5A625E"># 已知好标签/提交</tspan></text>
+  <text x="606" y="475" fill="#1F2421" font-size="10.6" font-family="ui-monospace, Menlo, monospace">git bisect reset            <tspan fill="#5A625E"># 查完务必复位！</tspan></text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">排错心法：不靠猜、不瞎加 print —— 空间上用 <tspan fill="#B45309">堆栈</tspan> 直击第一帧用户代码，时间上用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">git bisect</tspan> 二分锁定回归提交</text>
+</svg>

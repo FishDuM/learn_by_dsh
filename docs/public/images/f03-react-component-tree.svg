@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F03 组件树拆解：把对话页面拆成可复用的 React 组件</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">左边是用户在浏览器看到的页面布局，右边是对应的组件层级与 Props 数据流向</text>
+
+  <!-- Left Panel: UI Layout Mockup -->
+  <rect x="32" y="110" width="440" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="166" height="24" rx="5" fill="#1F2421"/>
+  <text x="131" y="142" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">页面视觉区域（Chat UI）</text>
+
+  <!-- Browser Window Frame -->
+  <rect x="48" y="164" width="408" height="320" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <!-- Window top bar -->
+  <rect x="48" y="164" width="408" height="28" rx="7" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <circle cx="66" cy="178" r="4" fill="#D6CFC2"/>
+  <circle cx="80" cy="178" r="4" fill="#D6CFC2"/>
+  <circle cx="94" cy="178" r="4" fill="#D6CFC2"/>
+  <text x="252" y="182" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">App (localhost:5173)</text>
+
+  <!-- Sidebar Region -->
+  <rect x="60" y="204" width="112" height="268" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="116" y="224" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">Sidebar</text>
+  <rect x="70" y="236" width="92" height="24" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+  <text x="116" y="252" text-anchor="middle" fill="#1F2421" font-size="10">＋ 新建对话</text>
+  <rect x="70" y="268" width="92" height="22" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="78" y="283" fill="#5A625E" font-size="9.5">代码重构讨论</text>
+  <rect x="70" y="296" width="92" height="22" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="78" y="311" fill="#5A625E" font-size="9.5">SQL 查询优化</text>
+  <rect x="70" y="324" width="92" height="22" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="78" y="339" fill="#5A625E" font-size="9.5">日志排查笔记</text>
+
+  <!-- MessageList Region -->
+  <rect x="184" y="204" width="260" height="202" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="314" y="224" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">MessageList</text>
+
+  <!-- MessageBubble 1 (user) -->
+  <rect x="266" y="236" width="166" height="36" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="276" y="251" fill="#0F6E66" font-size="9" font-weight="700" font-family="ui-monospace, Menlo, monospace">MessageBubble (user)</text>
+  <text x="276" y="265" fill="#1F2421" font-size="9.5">请帮我解释 useEffect 清理函数</text>
+
+  <!-- MessageBubble 2 (assistant) -->
+  <rect x="196" y="282" width="196" height="48" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="206" y="297" fill="#0F6E66" font-size="9" font-weight="700" font-family="ui-monospace, Menlo, monospace">MessageBubble (assistant)</text>
+  <text x="206" y="311" fill="#1F2421" font-size="9.5">在组件卸载或依赖变化前，React 会</text>
+  <text x="206" y="324" fill="#1F2421" font-size="9.5">先执行 return 的清理回调……</text>
+
+  <!-- MessageBubble 3 (user) -->
+  <rect x="284" y="340" width="148" height="36" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="294" y="355" fill="#0F6E66" font-size="9" font-weight="700" font-family="ui-monospace, Menlo, monospace">MessageBubble (user)</text>
+  <text x="294" y="369" fill="#1F2421" font-size="9.5">能给个中止请求的例子吗？</text>
+
+  <text x="314" y="396" text-anchor="middle" fill="#5A625E" font-size="9.5">同一个组件按 messages.map() 复用多次</text>
+
+  <!-- Composer Region -->
+  <rect x="184" y="416" width="260" height="56" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="196" y="434" fill="#B45309" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">Composer</text>
+  <rect x="196" y="440" width="182" height="22" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="204" y="455" fill="#5A625E" font-size="9.5">输入消息内容…</text>
+  <rect x="386" y="440" width="48" height="22" rx="4" fill="#B45309"/>
+  <text x="410" y="455" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">发送</text>
+
+  <!-- Right Panel: React Component Tree -->
+  <rect x="496" y="110" width="592" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="512" y="126" width="188" height="24" rx="5" fill="#0F6E66"/>
+  <text x="606" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">组件树（Component Tree）</text>
+
+  <!-- Root Node: App -->
+  <rect x="688" y="168" width="208" height="62" rx="9" fill="#1F2421"/>
+  <text x="792" y="193" text-anchor="middle" fill="#FAF8F4" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;App /&gt;</text>
+  <text x="792" y="214" text-anchor="middle" fill="#D6CFC2" font-size="10.5">持有状态：sessions, messages, draft</text>
+
+  <!-- Arrows from App to 3 children -->
+  <path d="M 730 230 C 730 260, 594 252, 594 282" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <path d="M 792 230 L 792 282" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <path d="M 854 230 C 854 260, 990 252, 990 282" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Prop labels on arrows -->
+  <rect x="576" y="246" width="82" height="18" rx="4" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="0.9"/>
+  <text x="617" y="259" text-anchor="middle" fill="#B45309" font-size="9.5" font-family="ui-monospace, Menlo, monospace">sessions</text>
+
+  <rect x="752" y="246" width="80" height="18" rx="4" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="0.9"/>
+  <text x="792" y="259" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-family="ui-monospace, Menlo, monospace">messages</text>
+
+  <rect x="920" y="246" width="76" height="18" rx="4" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="0.9"/>
+  <text x="958" y="259" text-anchor="middle" fill="#B45309" font-size="9.5" font-family="ui-monospace, Menlo, monospace">onSend()</text>
+
+  <!-- Child 1: Sidebar -->
+  <rect x="514" y="290" width="160" height="72" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="514" y="290" width="160" height="22" rx="7" fill="#FEF3E6"/>
+  <text x="594" y="305" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;Sidebar /&gt;</text>
+  <text x="594" y="329" text-anchor="middle" fill="#1F2421" font-size="10.5">会话列表与新建按钮</text>
+  <text x="594" y="348" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">onSelect(id)</text>
+
+  <!-- Child 2: MessageList -->
+  <rect x="712" y="290" width="160" height="72" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="712" y="290" width="160" height="22" rx="7" fill="#E6F2F0"/>
+  <text x="792" y="305" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;MessageList /&gt;</text>
+  <text x="792" y="329" text-anchor="middle" fill="#1F2421" font-size="10.5">负责滚动与列表遍历</text>
+  <text x="792" y="348" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">messages.map(...)</text>
+
+  <!-- Child 3: Composer -->
+  <rect x="910" y="290" width="160" height="72" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="910" y="290" width="160" height="22" rx="7" fill="#FEF3E6"/>
+  <text x="990" y="305" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;Composer /&gt;</text>
+  <text x="990" y="329" text-anchor="middle" fill="#1F2421" font-size="10.5">输入框与发送 / 停止</text>
+  <text x="990" y="348" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">value, onChange</text>
+
+  <!-- Arrows from MessageList to MessageBubble instances -->
+  <path d="M 756 362 L 660 404" fill="none" stroke="#0F6E66" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+  <path d="M 792 362 L 792 404" fill="none" stroke="#0F6E66" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+  <path d="M 828 362 L 924 404" fill="none" stroke="#0F6E66" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+  <!-- Grandchildren: 3 MessageBubble instances -->
+  <rect x="572" y="410" width="136" height="58" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="640" y="431" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;MessageBubble /&gt;</text>
+  <text x="640" y="451" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">key="m1" role="user"</text>
+
+  <rect x="724" y="410" width="136" height="58" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="792" y="431" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;MessageBubble /&gt;</text>
+  <text x="792" y="451" text-anchor="middle" fill="#1F2421" font-size="9.5" font-family="ui-monospace, Menlo, monospace">key="m2" role="asst"</text>
+
+  <rect x="876" y="410" width="136" height="58" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="944" y="431" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;MessageBubble /&gt;</text>
+  <text x="944" y="451" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">key="m3" role="user"</text>
+
+  <!-- Dashed note about reuse -->
+  <text x="792" y="489" text-anchor="middle" fill="#5A625E" font-size="10.5">↑ 数据自上而下通过 props 传递，事件自下而上通过回调函数通知父组件</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">核心原则：每个组件只管一件事 · 重复 UI（如 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">MessageBubble</tspan>）写一次，靠不同的 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">props</tspan> 与稳定 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">key</tspan> 渲染出多份</text>
+</svg>

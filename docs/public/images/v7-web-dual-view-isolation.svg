@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 7 · 双视图严格隔离：单一事件日志驱动 ui-chat 与 ui-trajectory</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/apps/web · Append-Only Raw Log → 纯函数投影 → 零共享可变状态</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left: Single Raw Event Log -->
+  <rect x="52" y="124" width="266" height="350" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.5"/>
+  <rect x="68" y="138" width="212" height="24" rx="5" fill="#1F2421"/>
+  <text x="174" y="154" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">单一事实源：原始事件日志</text>
+
+  <rect x="68" y="176" width="234" height="36" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="80" y="198" fill="#1F2421" font-size="9.8" font-family="ui-monospace, Menlo, monospace">#01 user.prompt   "fix test"</text>
+
+  <rect x="68" y="220" width="234" height="36" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="80" y="242" fill="#0F6E66" font-size="9.8" font-family="ui-monospace, Menlo, monospace">#02 model.delta   "Checking.."</text>
+
+  <rect x="68" y="264" width="234" height="36" rx="6" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="80" y="286" fill="#B45309" font-size="9.8" font-family="ui-monospace, Menlo, monospace">#03 tool.call     shell.exec</text>
+
+  <rect x="68" y="308" width="234" height="36" rx="6" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="80" y="330" fill="#B45309" font-size="9.8" font-family="ui-monospace, Menlo, monospace">#04 tool.result   exit=0 12ms</text>
+
+  <rect x="68" y="352" width="234" height="36" rx="6" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="80" y="374" fill="#0F6E66" font-size="9.8" font-family="ui-monospace, Menlo, monospace">#05 approval.ok   actor=user</text>
+
+  <rect x="68" y="396" width="234" height="36" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="80" y="418" fill="#1F2421" font-size="9.8" font-family="ui-monospace, Menlo, monospace">#06 usage.report  tok=1,240</text>
+
+  <text x="185" y="458" text-anchor="middle" fill="#5A625E" font-size="9.6">只追加（append-only），严禁就地修改</text>
+
+  <!-- Bifurcation Arrows -->
+  <path d="M 318 240 L 380 240 L 380 202 L 420 202" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <path d="M 318 358 L 380 358 L 380 396 L 420 396" fill="none" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+
+  <!-- Middle: Pure Projection Functions -->
+  <rect x="424" y="136" width="218" height="132" rx="9" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="533" y="160" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">projectChatView()</text>
+  <text x="533" y="184" text-anchor="middle" fill="#1F2421" font-size="9.8">过滤高频内部重试与调试帧</text>
+  <text x="533" y="202" text-anchor="middle" fill="#5A625E" font-size="9.6">合并连续 model.delta 为气泡</text>
+  <text x="533" y="220" text-anchor="middle" fill="#5A625E" font-size="9.6">折叠工具细节为紧凑状态徽标</text>
+  <rect x="444" y="232" width="178" height="22" rx="4" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="533" y="247" text-anchor="middle" fill="#0F6E66" font-size="9.4" font-weight="700">纯函数 · 仅依赖原始 event[]</text>
+
+  <!-- Hard Isolation Barrier -->
+  <line x1="420" y1="299" x2="1068" y2="299" stroke="#B45309" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="646" y="286" width="236" height="26" rx="13" fill="#FAF8F4" stroke="#B45309" stroke-width="1.4"/>
+  <text x="764" y="303" text-anchor="middle" fill="#B45309" font-size="9.8" font-weight="700">✕ 禁止共享 React State / Store</text>
+
+  <rect x="424" y="330" width="218" height="132" rx="9" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="533" y="354" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">projectTrajectoryView()</text>
+  <text x="533" y="378" text-anchor="middle" fill="#1F2421" font-size="9.8">完整保留每一帧原始 payload</text>
+  <text x="533" y="396" text-anchor="middle" fill="#5A625E" font-size="9.6">计算 span 耗时、重试链与父子 ID</text>
+  <text x="533" y="414" text-anchor="middle" fill="#5A625E" font-size="9.6">标注 token 计费与审批策略命中</text>
+  <rect x="444" y="426" width="178" height="22" rx="4" fill="#FFFFFF" stroke="#B45309"/>
+  <text x="533" y="441" text-anchor="middle" fill="#B45309" font-size="9.4" font-weight="700">纯函数 · 仅依赖原始 event[]</text>
+
+  <!-- Projection to View Arrows -->
+  <line x1="642" y1="202" x2="674" y2="202" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="642" y1="396" x2="674" y2="396" stroke="#B45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <!-- Right Top: ui-chat -->
+  <rect x="678" y="136" width="388" height="132" rx="9" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="692" y="148" width="124" height="22" rx="4" fill="#0F6E66"/>
+  <text x="754" y="163" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">ui-chat</text>
+  <text x="826" y="163" fill="#5A625E" font-size="9.8">面向用户的简洁对话视图</text>
+
+  <rect x="692" y="178" width="174" height="32" rx="6" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <text x="704" y="198" fill="#1F2421" font-size="9.6">用户：修复失败的测试</text>
+  <rect x="692" y="218" width="358" height="38" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="0.9"/>
+  <text x="704" y="235" fill="#1F2421" font-size="9.6">助手：已定位空数组边界并提交补丁，测试全部通过。</text>
+  <text x="704" y="249" fill="#0F6E66" font-size="9" font-family="ui-monospace, Menlo, monospace">[查看 Diff]   [撤销修改]</text>
+
+  <!-- Right Bottom: ui-trajectory -->
+  <rect x="678" y="330" width="388" height="132" rx="9" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="692" y="342" width="150" height="22" rx="4" fill="#B45309"/>
+  <text x="767" y="357" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">ui-trajectory</text>
+  <text x="852" y="357" fill="#5A625E" font-size="9.8">面向排障的完整轨迹审计</text>
+
+  <!-- Timeline Gantt bars -->
+  <rect x="692" y="374" width="358" height="18" rx="3" fill="#F2EDE4"/>
+  <rect x="692" y="374" width="120" height="18" rx="3" fill="#0F6E66"/>
+  <text x="698" y="387" fill="#FFFFFF" font-size="9" font-family="ui-monospace, Menlo, monospace">llm.turn 420ms</text>
+  <rect x="818" y="374" width="84" height="18" rx="3" fill="#B45309"/>
+  <text x="824" y="387" fill="#FFFFFF" font-size="9" font-family="ui-monospace, Menlo, monospace">shell 12ms</text>
+  <rect x="908" y="374" width="102" height="18" rx="3" fill="#1F2421"/>
+  <text x="914" y="387" fill="#FAF8F4" font-size="9" font-family="ui-monospace, Menlo, monospace">verify 180ms</text>
+
+  <rect x="692" y="398" width="358" height="52" rx="5" fill="#FAF8F4" stroke="#D6CFC2"/>
+  <text x="702" y="415" fill="#1F2421" font-size="9.4" font-family="ui-monospace, Menlo, monospace">{"seq":3,"parent":"turn_1","tool":"shell.exec",</text>
+  <text x="702" y="429" fill="#5A625E" font-size="9.4" font-family="ui-monospace, Menlo, monospace"> "exit":0,"sandbox":"worktree","tokens":1240}</text>
+  <text x="702" y="443" fill="#B45309" font-size="9.1">支持按 seq 跳转回放 · 导出 JSONL 复盘</text>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">核心不变量：ui-chat 的折叠或 UI 异常绝不能丢失 ui-trajectory 中的审计帧；两者永远从同一份原始事件流独立投影。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/apps/web/src/projections/{chat,trajectory}.ts · components/{ChatView,TrajectoryView}.tsx</text>
+</svg>

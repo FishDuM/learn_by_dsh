@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="638" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F00 虚拟环境隔离与双主仓工作区布局</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">为什么不要直接往系统 Python 装包？用 .venv 隔离依赖，让模型仓与 Agent 仓边界清晰</text>
+
+  <!-- Left Panel: System Python vs .venv -->
+  <rect x="32" y="112" width="516" height="442" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="174" height="22" rx="4" fill="#0F6E66"/>
+  <text x="135" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">左图：独立工具箱隔离</text>
+  <text x="48" y="176" fill="#1F2421" font-size="15.5" font-weight="700">系统 Python vs .venv 虚拟环境</text>
+
+  <!-- Bad: Global pollution -->
+  <rect x="48" y="194" width="484" height="148" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="64" y="217" fill="#B45309" font-size="12.5" font-weight="700">✗ 直接全局安装（pip install 到系统目录）</text>
+  <rect x="64" y="232" width="212" height="58" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="170" y="254" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">项目 A 需要 torch 2.3</text>
+  <text x="170" y="274" text-anchor="middle" fill="#5A625E" font-size="10.2">numpy 1.26</text>
+  <rect x="304" y="232" width="212" height="58" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="410" y="254" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">项目 B 需要 torch 2.6</text>
+  <text x="410" y="274" text-anchor="middle" fill="#5A625E" font-size="10.2">numpy 2.1（互相覆盖！）</text>
+  <line x1="276" y1="261" x2="304" y2="261" stroke="#B45309" stroke-width="2"/>
+  <text x="290" y="253" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">⚡</text>
+  <text x="64" y="318" fill="#B45309" font-size="11">结果：版本冲突报错、系统自带脚本损坏，只能推倒重装</text>
+
+  <!-- Good: .venv isolated -->
+  <rect x="48" y="358" width="484" height="178" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="64" y="381" fill="#0F6E66" font-size="12.5" font-weight="700">✓ 每个项目自带 .venv 独立工具箱</text>
+  <rect x="64" y="396" width="212" height="92" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="170" y="418" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">llm-from-scratch/.venv/</text>
+  <text x="170" y="439" text-anchor="middle" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">torch 2.6 · numpy 2.1</text>
+  <text x="170" y="458" text-anchor="middle" fill="#5A625E" font-size="10">删掉文件夹即可彻底清理</text>
+  <text x="170" y="476" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700">绝不污染系统环境</text>
+
+  <rect x="304" y="396" width="212" height="92" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="410" y="418" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">其它实验/.venv/</text>
+  <text x="410" y="439" text-anchor="middle" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">torch 2.3 · numpy 1.26</text>
+  <text x="410" y="458" text-anchor="middle" fill="#5A625E" font-size="10">彼此完全隔离、并行共存</text>
+  <text x="410" y="476" text-anchor="middle" fill="#5A625E" font-size="10">.gitignore 自动忽略</text>
+
+  <text x="64" y="518" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">python3 -m venv .venv  &amp;&amp;  source .venv/bin/activate</text>
+
+  <!-- Right Panel: Dual Workspace Layout -->
+  <rect x="572" y="112" width="516" height="442" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="128" width="174" height="22" rx="4" fill="#B45309"/>
+  <text x="675" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">右图：双主仓目录树</text>
+  <text x="588" y="176" fill="#1F2421" font-size="15.5" font-weight="700">~/workspace/ 双仓库工程结构</text>
+
+  <!-- Root folder box -->
+  <rect x="588" y="194" width="484" height="342" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="604" y="208" width="178" height="26" rx="5" fill="#1F2421"/>
+  <text x="693" y="225" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">📁 ~/workspace/</text>
+
+  <!-- Branch 1: llm-from-scratch -->
+  <line x1="628" y1="234" x2="628" y2="338" stroke="#0F6E66" stroke-width="1.8"/>
+  <line x1="628" y1="262" x2="650" y2="262" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="650" y="246" width="406" height="128" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="666" y="268" fill="#0F6E66" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">llm-from-scratch/  (Python 主仓)</text>
+  <text x="676" y="290" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">├── .venv/          <tspan fill="#5A625E">独立 PyTorch 虚拟环境</tspan></text>
+  <text x="676" y="310" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">├── src/            <tspan fill="#5A625E">BPE · V4/mHC · Engram · RL</tspan></text>
+  <text x="676" y="330" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">├── data/           <tspan fill="#5A625E">训练语料与评测集</tspan></text>
+  <text x="676" y="350" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">└── checkpoints/    <tspan fill="#5A625E">权重快照（不提交 Git）</tspan></text>
+
+  <!-- Branch 2: my-dsh -->
+  <line x1="628" y1="338" x2="628" y2="418" stroke="#B45309" stroke-width="1.8"/>
+  <line x1="628" y1="418" x2="650" y2="418" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="650" y="388" width="406" height="130" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="666" y="410" fill="#B45309" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">my-dsh/  (TypeScript Monorepo)</text>
+  <text x="676" y="432" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">├── pnpm-workspace.yaml</text>
+  <text x="676" y="452" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">├── packages/*      <tspan fill="#5A625E">内核 · 沙箱 · MCP · SDK</tspan></text>
+  <text x="676" y="472" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">├── apps/cli|web|desktop</text>
+  <text x="676" y="492" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">└── node_modules/   <tspan fill="#5A625E">pnpm 硬链接共享（不提交）</tspan></text>
+
+  <!-- Bottom Takeaway Strip -->
+  <rect x="32" y="572" width="1056" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="600" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">黄金习惯：写 Python 先激活 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">(.venv)</tspan> 提示符 · 写 TS 统一用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">pnpm</tspan> 管理 · 两个依赖目录都写入 <tspan font-family="ui-monospace, Menlo, monospace">.gitignore</tspan></text>
+</svg>

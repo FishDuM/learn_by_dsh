@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">知识蒸馏（Knowledge Distillation）：大模型推理轨迹与暗知识迁移</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">小模型直接跑 RL 往往天花板有限；借助教师模型的高质量 R1 轨迹（CE Loss）与软概率分布（KL Loss），可低成本获得强推理能力</text>
+
+  <!-- Main Diagram Container -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Teacher Model (Left Top) -->
+  <rect x="56" y="138" width="286" height="148" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.6"/>
+  <rect x="74" y="154" width="180" height="24" rx="5" fill="#1F2421"/>
+  <text x="164" y="170" text-anchor="middle" fill="#FAF8F4" font-size="11.2" font-weight="700">教师模型 Teacher（冻结）</text>
+  <text x="199" y="206" text-anchor="middle" fill="#1F2421" font-size="14" font-weight="700">前沿大推理模型（如 R1）</text>
+  <text x="199" y="232" text-anchor="middle" fill="#5A625E" font-size="10.8">1. 输出完整 &lt;think&gt; 推理链文本 y</text>
+  <text x="199" y="252" text-anchor="middle" fill="#5A625E" font-size="10.8">2. 可选：提供词表级 Logits z_T</text>
+  <text x="199" y="272" text-anchor="middle" fill="#B45309" font-size="10.2" font-family="ui-monospace, Menlo, monospace">黑盒 API 仅得文本 / 白盒还得分布</text>
+
+  <!-- Student Model (Left Bottom) -->
+  <rect x="56" y="324" width="286" height="148" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="74" y="340" width="196" height="24" rx="5" fill="#0F6E66"/>
+  <text x="172" y="356" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700">学生模型 Student（可训练）</text>
+  <text x="199" y="392" text-anchor="middle" fill="#0F6E66" font-size="14" font-weight="700">端侧/小参数密集模型</text>
+  <text x="199" y="418" text-anchor="middle" fill="#1F2421" font-size="10.8">例如 1.5B / 7B / 8B / 14B</text>
+  <text x="199" y="438" text-anchor="middle" fill="#5A625E" font-size="10.5">前向输出 Student Logits z_S</text>
+  <text x="199" y="458" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-family="ui-monospace, Menlo, monospace">部署成本降 10×–100×</text>
+
+  <!-- Arrow from Teacher to Two Paths -->
+  <path d="M 342 192 L 414 192" fill="none" stroke="#1F2421" stroke-width="2.2" marker-end="url(#arr-ink)"/>
+  <path d="M 342 238 L 382 238 L 382 326 L 414 326" fill="none" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+
+  <!-- Path A: Black-box Sequence-Level KD (SFT/CE) -->
+  <rect x="420" y="138" width="336" height="128" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="436" y="152" width="224" height="22" rx="4" fill="#0F6E66"/>
+  <text x="548" y="167" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">路径 A：序列级蒸馏（SFT / CE）</text>
+  <text x="436" y="196" fill="#1F2421" font-size="11">仅需教师生成的正确 (x, &lt;think&gt;…y) 文本：</text>
+  <rect x="436" y="208" width="304" height="30" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="588" y="227" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">L_CE = -Σ log P_S(y_t | x, y_{&lt;t})</text>
+  <text x="436" y="254" fill="#5A625E" font-size="10">优点：无需对齐词表、无须暴露教师权重</text>
+
+  <!-- Path B: White-box Logits KD (KL) -->
+  <rect x="420" y="286" width="336" height="128" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="436" y="300" width="224" height="22" rx="4" fill="#B45309"/>
+  <text x="548" y="315" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">路径 B：分布级蒸馏（KL 暗知识）</text>
+  <text x="436" y="344" fill="#1F2421" font-size="11">温度 τ 软化概率，传递次优候选词关系：</text>
+  <rect x="436" y="356" width="304" height="30" rx="5" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+  <text x="588" y="375" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">L_KL = τ² · KL( softmax(z_T/τ) ‖ P_S^τ )</text>
+  <text x="436" y="402" fill="#5A625E" font-size="10">要求：同词表（或做映射）；常搭配 τ=2~4</text>
+
+  <!-- Student arrow to both losses -->
+  <path d="M 342 396 L 396 396 L 396 226 L 414 226" fill="none" stroke="#0F6E66" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-teal)"/>
+  <path d="M 342 396 L 414 396" fill="none" stroke="#0F6E66" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-teal)"/>
+
+  <!-- Total Loss & Result (Right) -->
+  <path d="M 756 202 L 796 254" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <path d="M 756 350 L 796 298" fill="none" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+
+  <rect x="802" y="168" width="266" height="218" rx="10" fill="#FAF8F4" stroke="#1F2421" stroke-width="1.6"/>
+  <rect x="818" y="184" width="234" height="24" rx="5" fill="#1F2421"/>
+  <text x="935" y="200" text-anchor="middle" fill="#FAF8F4" font-size="11.2" font-weight="700">联合目标与反向更新</text>
+  <rect x="818" y="220" width="234" height="38" rx="6" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.2"/>
+  <text x="935" y="244" text-anchor="middle" fill="#1F2421" font-size="11.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">L = (1-α)·L_CE + α·L_KL</text>
+  <text x="818" y="284" fill="#1F2421" font-size="10.8">• 数据过滤同样关键：只蒸馏验证</text>
+  <text x="818" y="302" fill="#1F2421" font-size="10.8">  器通过的轨迹（防错误传播）</text>
+  <text x="818" y="326" fill="#0F6E66" font-size="10.8" font-weight="700">• 实证结论：蒸馏小模型通常大幅</text>
+  <text x="818" y="344" fill="#0F6E66" font-size="10.8" font-weight="700">  超过同尺寸模型直接跑纯 RL</text>
+  <text x="818" y="370" fill="#5A625E" font-size="9.8">进阶：蒸馏后再接一轮轻量 RL 精调</text>
+
+  <!-- Note bar -->
+  <rect x="420" y="428" width="648" height="44" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="744" y="454" text-anchor="middle" fill="#1F2421" font-size="10.8">提示：当教师输出 &lt;think&gt; 过长导致小模型上下文吃紧时，应按 token 预算分桶并筛选简洁且正确的解法</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">实用建议：单卡玩家打造本地强推理小模型，最高性价比路线是「<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">R1 轨迹蒸馏 SFT</tspan> + 验证器轻量 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">GRPO</tspan>」</text>
+</svg>

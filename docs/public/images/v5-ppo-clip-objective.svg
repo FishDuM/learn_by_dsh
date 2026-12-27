@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">PPO 裁剪代理目标（Clipped Surrogate Objective）几何直觉</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">限制新旧策略概率比 r_t = π_θ / π_old 在信任域 [1-ε, 1+ε] 内，避免单步更新迈得太猛导致策略崩溃</text>
+
+  <!-- Formula Banner -->
+  <rect x="32" y="102" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="132" text-anchor="middle" fill="#1F2421" font-size="13.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">L_CLIP(θ) = E[ min( r_t(θ) · Â_t ,  clip(r_t(θ), 1-ε, 1+ε) · Â_t ) ]    |    r_t = π_θ(a_t|s_t) / π_old(a_t|s_t)</text>
+
+  <!-- Left Plot: A > 0 -->
+  <rect x="32" y="168" width="514" height="328" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="182" width="236" height="24" rx="5" fill="#0F6E66"/>
+  <text x="166" y="198" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① 正优势 Â_t &gt; 0（好动作，想拉高概率）</text>
+
+  <!-- Plot Area Left -->
+  <rect x="86" y="222" width="424" height="214" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <!-- Shaded clip region [1-e, 1+e] -->
+  <rect x="218" y="222" width="160" height="214" fill="#E6F2F0" opacity="0.65"/>
+  <!-- Axes -->
+  <line x1="86" y1="364" x2="510" y2="364" stroke="#1F2421" stroke-width="1.4"/>
+  <line x1="298" y1="222" x2="298" y2="436" stroke="#5A625E" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <!-- Vertical dashed lines for 1-e and 1+e -->
+  <line x1="218" y1="222" x2="218" y2="436" stroke="#0F6E66" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <line x1="378" y1="222" x2="378" y2="436" stroke="#0F6E66" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+  <!-- Unclipped line (dashed) -->
+  <line x1="120" y1="428" x2="480" y2="236" stroke="#5A625E" stroke-width="1.6" stroke-dasharray="5,4"/>
+
+  <!-- Clipped Objective (solid teal, flat above 1+e) -->
+  <path d="M 120 428 L 378 290 L 494 290" fill="none" stroke="#0F6E66" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="378" cy="290" r="5" fill="#0F6E66" stroke="#FFFFFF" stroke-width="1.8"/>
+
+  <!-- Labels Left -->
+  <text x="218" y="454" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">1-ε</text>
+  <text x="298" y="454" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">1.0</text>
+  <text x="378" y="454" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">1+ε</text>
+  <text x="488" y="380" text-anchor="end" fill="#5A625E" font-size="10">r_t</text>
+
+  <text x="436" y="276" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700">平顶截断（梯度=0）</text>
+  <text x="436" y="308" text-anchor="middle" fill="#5A625E" font-size="10">不再继续奖励过度增大 r_t</text>
+  <text x="288" y="478" text-anchor="middle" fill="#1F2421" font-size="11">当 r_t &gt; 1+ε 时，目标封顶在 (1+ε)·Â_t，防止单步贪心过度拉升</text>
+
+  <!-- Right Plot: A < 0 -->
+  <rect x="574" y="168" width="514" height="328" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="590" y="182" width="236" height="24" rx="5" fill="#B45309"/>
+  <text x="708" y="198" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② 负优势 Â_t &lt; 0（差动作，想压低概率）</text>
+
+  <!-- Plot Area Right -->
+  <rect x="628" y="222" width="424" height="214" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <!-- Shaded clip region [1-e, 1+e] -->
+  <rect x="760" y="222" width="160" height="214" fill="#FEF3E6" opacity="0.7"/>
+  <!-- Axes -->
+  <line x1="628" y1="292" x2="1052" y2="292" stroke="#1F2421" stroke-width="1.4"/>
+  <line x1="840" y1="222" x2="840" y2="436" stroke="#5A625E" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <!-- Vertical dashed lines for 1-e and 1+e -->
+  <line x1="760" y1="222" x2="760" y2="436" stroke="#B45309" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <line x1="920" y1="222" x2="920" y2="436" stroke="#B45309" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+  <!-- Unclipped line (dashed) -->
+  <line x1="660" y1="234" x2="1020" y2="424" stroke="#5A625E" stroke-width="1.6" stroke-dasharray="5,4"/>
+
+  <!-- Clipped Objective (solid amber, flat below 1-e) -->
+  <path d="M 642 288 L 760 288 L 1020 424" fill="none" stroke="#B45309" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="760" cy="288" r="5" fill="#B45309" stroke="#FFFFFF" stroke-width="1.8"/>
+
+  <!-- Labels Right -->
+  <text x="760" y="454" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">1-ε</text>
+  <text x="840" y="454" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">1.0</text>
+  <text x="920" y="454" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">1+ε</text>
+  <text x="1030" y="308" text-anchor="end" fill="#5A625E" font-size="10">r_t</text>
+
+  <text x="702" y="274" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700">平顶截断（梯度=0）</text>
+  <text x="702" y="310" text-anchor="middle" fill="#5A625E" font-size="10">不再继续惩罚过度压低 r_t</text>
+  <text x="830" y="478" text-anchor="middle" fill="#1F2421" font-size="11">当 r_t &lt; 1-ε 时，目标封顶在 (1-ε)·Â_t，防止把差动作概率砸穿到 0</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">直觉总结：<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">min()</tspan> 取悲观下界——「好动作别吹过头，差动作别踩太死」，常用裁剪半径 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">ε = 0.2</tspan>（DAPO 进阶引入非对称 Clip-Higher）</text>
+</svg>

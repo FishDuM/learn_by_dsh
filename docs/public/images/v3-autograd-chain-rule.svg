@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">自动微分计算图与链式法则：z = (a·b + c)²</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">上方青色路径前向求值并缓存中间结果；下方赭色路径从 dz/dz = 1 出发，沿局部导数逐层回传梯度</text>
+
+  <!-- Forward Pass Band -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+
+  <!-- Legend pills -->
+  <rect x="48" y="116" width="196" height="24" rx="5" fill="#0F6E66"/>
+  <text x="146" y="132" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">→ 前向求值 Forward (data)</text>
+  <rect x="256" y="116" width="214" height="24" rx="5" fill="#B45309"/>
+  <text x="363" y="132" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">← 反向传播 Backward (grad)</text>
+  <text x="1070" y="132" text-anchor="end" fill="#5A625E" font-size="11.5">数值示例：a=2, b=3, c=1 → d=6, e=7, z=49</text>
+
+  <!-- Column 1: Leaf Inputs -->
+  <!-- Node a -->
+  <rect x="56" y="162" width="166" height="86" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="139" y="187" text-anchor="middle" fill="#0F6E66" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">a = 2</text>
+  <text x="139" y="207" text-anchor="middle" fill="#5A625E" font-size="11">叶子节点 (leaf)</text>
+  <rect x="74" y="216" width="130" height="22" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="139" y="231" text-anchor="middle" fill="#B45309" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">a.grad = 42</text>
+
+  <!-- Node b -->
+  <rect x="56" y="268" width="166" height="86" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="139" y="293" text-anchor="middle" fill="#0F6E66" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">b = 3</text>
+  <text x="139" y="313" text-anchor="middle" fill="#5A625E" font-size="11">叶子节点 (leaf)</text>
+  <rect x="74" y="322" width="130" height="22" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="139" y="337" text-anchor="middle" fill="#B45309" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">b.grad = 28</text>
+
+  <!-- Node c -->
+  <rect x="56" y="388" width="166" height="86" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="139" y="413" text-anchor="middle" fill="#0F6E66" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">c = 1</text>
+  <text x="139" y="433" text-anchor="middle" fill="#5A625E" font-size="11">叶子节点 (leaf)</text>
+  <rect x="74" y="442" width="130" height="22" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="139" y="457" text-anchor="middle" fill="#B45309" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">c.grad = 14</text>
+
+  <!-- Op 1: Mul (*) -->
+  <circle cx="322" cy="258" r="28" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="322" y="264" text-anchor="middle" fill="#0F6E66" font-size="22" font-weight="700" font-family="ui-monospace, Menlo, monospace">×</text>
+  <text x="322" y="218" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">MulBackward</text>
+
+  <!-- Forward arrows a,b -> Mul -->
+  <path d="M 222 195 L 296 244" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <path d="M 222 300 L 296 268" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Backward arrows Mul -> a,b -->
+  <path d="M 294 256 L 224 226" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <rect x="228" y="212" width="60" height="17" rx="3" fill="#FEF3E6"/>
+  <text x="258" y="224" text-anchor="middle" fill="#B45309" font-size="9.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">×b = 3</text>
+
+  <path d="M 294 278 L 224 328" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <rect x="234" y="303" width="56" height="17" rx="3" fill="#FEF3E6"/>
+  <text x="262" y="315" text-anchor="middle" fill="#B45309" font-size="9.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">×a = 2</text>
+
+  <!-- Arrow Mul -> d -->
+  <line x1="350" y1="250" x2="394" y2="250" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="398" y1="268" x2="353" y2="268" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+
+  <!-- Node d -->
+  <rect x="400" y="212" width="154" height="92" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="477" y="238" text-anchor="middle" fill="#0F6E66" font-size="14.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">d = a·b = 6</text>
+  <text x="477" y="259" text-anchor="middle" fill="#5A625E" font-size="10.8">中间张量</text>
+  <rect x="414" y="269" width="126" height="22" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="477" y="284" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">∂z/∂d = 14</text>
+
+  <!-- Op 2: Add (+) -->
+  <circle cx="628" cy="322" r="28" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="628" y="329" text-anchor="middle" fill="#0F6E66" font-size="22" font-weight="700" font-family="ui-monospace, Menlo, monospace">+</text>
+  <text x="628" y="282" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">AddBackward</text>
+
+  <!-- Forward arrows d,c -> Add -->
+  <path d="M 554 256 L 605 302" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <path d="M 222 422 L 598 332" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Backward arrows Add -> d,c -->
+  <path d="M 599 314 L 556 276" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <rect x="546" y="294" width="44" height="16" rx="3" fill="#FEF3E6"/>
+  <text x="568" y="306" text-anchor="middle" fill="#B45309" font-size="9.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">×1</text>
+
+  <path d="M 602 344 L 224 452" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <rect x="372" y="396" width="112" height="18" rx="3" fill="#FEF3E6" stroke="#D6CFC2" stroke-width="0.8"/>
+  <text x="428" y="409" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">加法直通 ×1 → 14</text>
+
+  <!-- Arrow Add -> e -->
+  <line x1="656" y1="312" x2="698" y2="312" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="702" y1="332" x2="659" y2="332" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+
+  <!-- Node e -->
+  <rect x="704" y="276" width="144" height="92" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="776" y="302" text-anchor="middle" fill="#0F6E66" font-size="14.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">e = d+c = 7</text>
+  <text x="776" y="323" text-anchor="middle" fill="#5A625E" font-size="10.8">中间张量</text>
+  <rect x="716" y="333" width="120" height="22" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="776" y="348" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">∂z/∂e = 14</text>
+
+  <!-- Op 3: Pow (^2) -->
+  <circle cx="910" cy="322" r="28" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="910" y="328" text-anchor="middle" fill="#0F6E66" font-size="16" font-weight="700" font-family="ui-monospace, Menlo, monospace">(·)²</text>
+  <text x="910" y="282" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">PowBackward</text>
+
+  <!-- Forward/Backward e <-> Pow -->
+  <line x1="848" y1="312" x2="879" y2="312" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="882" y1="332" x2="851" y2="332" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <rect x="844" y="346" width="68" height="18" rx="3" fill="#FEF3E6"/>
+  <text x="878" y="359" text-anchor="middle" fill="#B45309" font-size="9.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">×2e = 14</text>
+
+  <!-- Forward/Backward Pow <-> z -->
+  <line x1="938" y1="312" x2="968" y2="312" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="972" y1="332" x2="941" y2="332" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+
+  <!-- Node z (output) -->
+  <rect x="974" y="274" width="98" height="96" rx="8" fill="#0F6E66"/>
+  <text x="1023" y="302" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700" font-family="ui-monospace, Menlo, monospace">z = 49</text>
+  <text x="1023" y="323" text-anchor="middle" fill="#E6F2F0" font-size="10.5">标量输出</text>
+  <rect x="984" y="334" width="78" height="22" rx="4" fill="#B45309"/>
+  <text x="1023" y="349" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">∂z/∂z = 1</text>
+
+  <!-- Summary formula strip inside card -->
+  <rect x="646" y="408" width="424" height="66" rx="7" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="664" y="431" fill="#1F2421" font-size="11.8" font-weight="700">链式法则连乘校验：</text>
+  <text x="664" y="454" fill="#B45309" font-size="11.2" font-family="ui-monospace, Menlo, monospace">∂z/∂a = 1 × (2e) × 1 × b = 1 × 14 × 1 × 3 = 42</text>
+
+  <!-- Bottom Note Bar -->
+  <rect x="32" y="510" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="540" text-anchor="middle" fill="#1F2421" font-size="12.2">工程要点：<tspan fill="#0F6E66" font-weight="700">乘法算子</tspan> 需缓存两个输入值以便反传互换乘数；<tspan fill="#B45309" font-weight="700">加法算子</tspan> 是梯度分流器（原样复制给各分支）；多条路径汇合时梯度做 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700">+=</tspan> 累加。</text>
+</svg>

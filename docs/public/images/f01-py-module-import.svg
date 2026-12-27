@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F01 模块导入树与 try / except / finally 安全网</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">把代码拆分进模块和包，避免巨型单文件；用异常捕获安全网优雅处理不可避免的运行时故障</text>
+
+  <!-- Left Panel: Package & Import Tree -->
+  <rect x="32" y="112" width="516" height="422" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="166" height="22" rx="4" fill="#0F6E66"/>
+  <text x="131" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">左图：包与模块树</text>
+  <text x="48" y="176" fill="#1F2421" font-size="15.5" font-weight="700">Python 包目录结构与 import 查找路径</text>
+
+  <rect x="48" y="194" width="484" height="224" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="64" y="208" width="184" height="26" rx="5" fill="#1F2421"/>
+  <text x="156" y="225" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">📁 llm-from-scratch/</text>
+
+  <line x1="88" y1="234" x2="88" y2="394" stroke="#0F6E66" stroke-width="1.8"/>
+  <line x1="88" y1="262" x2="112" y2="262" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="112" y="247" width="398" height="30" rx="5" fill="#E6F2F0"/>
+  <text x="124" y="266" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">main.py  <tspan fill="#5A625E" font-weight="400">← 入口脚本</tspan></text>
+
+  <line x1="88" y1="306" x2="112" y2="306" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="112" y="290" width="398" height="114" rx="6" fill="#FAF8F4" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="124" y="311" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">📦 my_llm/  <tspan fill="#5A625E" font-weight="400">(含 __init__.py 成为包)</tspan></text>
+  <text x="136" y="335" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">├── __init__.py     <tspan fill="#5A625E">对外导出接口</tspan></text>
+  <text x="136" y="357" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">├── tokenizer.py    <tspan fill="#5A625E">def encode(text)</tspan></text>
+  <text x="136" y="379" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">└── model.py        <tspan fill="#5A625E">class MiniGPT</tspan></text>
+
+  <!-- Import snippet -->
+  <rect x="48" y="432" width="484" height="84" rx="8" fill="#1F2421"/>
+  <text x="66" y="458" fill="#5EEAD4" font-size="11.8" font-family="ui-monospace, Menlo, monospace">from my_llm.tokenizer import encode</text>
+  <text x="66" y="482" fill="#FCD34D" font-size="11.8" font-family="ui-monospace, Menlo, monospace">from my_llm.model import MiniGPT</text>
+  <text x="66" y="503" fill="#9CA3AF" font-size="10.5"># 运行：python -m my_llm.train（始终用 -m 避免路径错乱）</text>
+
+  <!-- Right Panel: try / except / finally safety net -->
+  <rect x="572" y="112" width="516" height="422" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="128" width="174" height="22" rx="4" fill="#B45309"/>
+  <text x="675" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">右图：异常处理流</text>
+  <text x="588" y="176" fill="#1F2421" font-size="15.5" font-weight="700">try / except / finally 三道安全网</text>
+
+  <!-- try box -->
+  <rect x="648" y="198" width="364" height="68" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="664" y="210" width="60" height="22" rx="4" fill="#0F6E66"/>
+  <text x="694" y="225" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">try</text>
+  <text x="736" y="226" fill="#1F2421" font-size="12.5" font-weight="700">尝试执行可能出错的代码</text>
+  <text x="664" y="252" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">data = json.loads(raw_text)</text>
+
+  <!-- Fork arrows -->
+  <path d="M 740 266 L 740 292 L 690 292 L 690 318" fill="none" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <text x="664" y="294" fill="#0F6E66" font-size="10.5" font-weight="700">无错</text>
+  <path d="M 920 266 L 920 292 L 948 292 L 948 318" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <text x="958" y="294" fill="#B45309" font-size="10.5" font-weight="700">出错</text>
+
+  <!-- Normal path -->
+  <rect x="592" y="322" width="196" height="68" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="690" y="348" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">正常继续执行</text>
+  <text x="690" y="370" text-anchor="middle" fill="#5A625E" font-size="10.5">直接跳过 except 分支</text>
+
+  <!-- except box -->
+  <rect x="816" y="322" width="256" height="68" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="830" y="334" width="128" height="22" rx="4" fill="#B45309"/>
+  <text x="894" y="349" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">except JSONDecode</text>
+  <text x="830" y="376" fill="#1F2421" font-size="11">接住特定异常：记录日志 / 返回默认值</text>
+
+  <!-- Merge arrows to finally -->
+  <path d="M 690 390 L 690 422 L 770 422 L 770 434" fill="none" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <path d="M 944 390 L 944 422 L 890 422 L 890 434" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <!-- finally box -->
+  <rect x="592" y="438" width="480" height="78" rx="8" fill="#1F2421"/>
+  <rect x="610" y="452" width="76" height="22" rx="4" fill="#FAF8F4"/>
+  <text x="648" y="467" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">finally</text>
+  <text x="700" y="468" fill="#5EEAD4" font-size="12.5" font-weight="700">无论成功还是失败，100% 必定执行</text>
+  <text x="610" y="496" fill="#D6CFC2" font-size="11">清理临时资源、关闭网络连接、保存最后状态（绝不吞掉未知 Bug）</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="552" width="1056" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="580" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">安全准则：永远精确捕获具体异常（如 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">except FileNotFoundError:</tspan>），严禁写裸 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">except: pass</tspan> 掩盖真正故障</text>
+</svg>

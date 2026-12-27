@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">ChatML 对话模板与 SFT Loss Masking（只对助手回复计算梯度）</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">System 与 User Token 的 label 设为 -100（PyTorch CrossEntropyLoss 默认 ignore_index），模型只学习如何生成 Assistant 内容与结束符</text>
+
+  <!-- Panel 1: ChatML Token Sequence -->
+  <rect x="32" y="102" width="1056" height="248" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="248" height="24" rx="5" fill="#1F2421"/>
+  <text x="172" y="134" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">① 拼接后的 Token 序列与 Loss Mask</text>
+
+  <!-- Legend -->
+  <rect x="708" y="120" width="16" height="16" rx="3" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="730" y="133" fill="#5A625E" font-size="11.2">label = -100（屏蔽梯度）</text>
+  <rect x="890" y="120" width="16" height="16" rx="3" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="912" y="133" fill="#0F6E66" font-size="11.2" font-weight="700">label = token_id（计算 Loss）</text>
+
+  <!-- Row Labels -->
+  <text x="50" y="182" fill="#5A625E" font-size="11" font-weight="700">Token</text>
+  <text x="50" y="232" fill="#5A625E" font-size="11" font-weight="700">input_ids</text>
+  <text x="50" y="276" fill="#5A625E" font-size="11" font-weight="700">labels</text>
+  <text x="50" y="318" fill="#5A625E" font-size="11" font-weight="700">梯度流</text>
+
+  <!-- System Block -->
+  <rect x="128" y="156" width="218" height="44" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="237" y="175" text-anchor="middle" fill="#5A625E" font-size="10.2" font-weight="700">SYSTEM（提示词）</text>
+  <text x="237" y="191" text-anchor="middle" fill="#1F2421" font-size="10.4" font-family="ui-monospace, Menlo, monospace">&lt;|im_start|&gt;system\n你是助手&lt;|im_end|&gt;</text>
+
+  <rect x="128" y="210" width="218" height="32" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="237" y="230" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">[151644, 8948, 198, ..., 151645]</text>
+
+  <rect x="128" y="254" width="218" height="32" rx="5" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="237" y="274" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">[-100, -100, -100, ..., -100]</text>
+
+  <rect x="128" y="298" width="218" height="30" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="237" y="317" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700">× 不参与反向传播（mask=0）</text>
+
+  <!-- User Block -->
+  <rect x="358" y="156" width="222" height="44" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="469" y="175" text-anchor="middle" fill="#5A625E" font-size="10.2" font-weight="700">USER（用户提问）</text>
+  <text x="469" y="191" text-anchor="middle" fill="#1F2421" font-size="10.4" font-family="ui-monospace, Menlo, monospace">&lt;|im_start|&gt;user\n1+1=?&lt;|im_end|&gt;</text>
+
+  <rect x="358" y="210" width="222" height="32" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="469" y="230" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">[151644, 872, 198, ..., 151645]</text>
+
+  <rect x="358" y="254" width="222" height="32" rx="5" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="469" y="274" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">[-100, -100, -100, ..., -100]</text>
+
+  <rect x="358" y="298" width="222" height="30" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="469" y="317" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700">× 不参与反向传播（mask=0）</text>
+
+  <!-- Assistant Role Header (masked) -->
+  <rect x="592" y="156" width="144" height="44" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="664" y="175" text-anchor="middle" fill="#5A625E" font-size="10.2" font-weight="700">角色头</text>
+  <text x="664" y="191" text-anchor="middle" fill="#1F2421" font-size="10.1" font-family="ui-monospace, Menlo, monospace">&lt;|im_start|&gt;assistant\n</text>
+
+  <rect x="592" y="210" width="144" height="32" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="664" y="230" text-anchor="middle" fill="#5A625E" font-size="10.3" font-family="ui-monospace, Menlo, monospace">[151644, 77091, 198]</text>
+
+  <rect x="592" y="254" width="144" height="32" rx="5" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="664" y="274" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">[-100, -100, -100]</text>
+
+  <rect x="592" y="298" width="144" height="30" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="664" y="317" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700">× mask=0</text>
+
+  <!-- Assistant Response (ACTIVE) -->
+  <rect x="748" y="156" width="228" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="862" y="175" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">ASSISTANT 正文（监督目标）</text>
+  <text x="862" y="191" text-anchor="middle" fill="#1F2421" font-size="10.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">答案是 2。</text>
+
+  <rect x="748" y="210" width="228" height="32" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="862" y="230" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">[98123, 20412, 220, 17, 1773]</text>
+
+  <rect x="748" y="254" width="228" height="32" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="862" y="274" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">[98123, 20412, 220, 17, 1773]</text>
+
+  <rect x="748" y="298" width="228" height="30" rx="5" fill="#0F6E66"/>
+  <text x="862" y="317" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">✓ 计算 CE Loss &amp; 更新权重</text>
+
+  <!-- EOS Token (ACTIVE) -->
+  <rect x="986" y="156" width="84" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="1028" y="175" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700">结束符</text>
+  <text x="1028" y="191" text-anchor="middle" fill="#1F2421" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;|im_end|&gt;</text>
+
+  <rect x="986" y="210" width="84" height="32" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="1028" y="230" text-anchor="middle" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">151645</text>
+
+  <rect x="986" y="254" width="84" height="32" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="1028" y="274" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">151645</text>
+
+  <rect x="986" y="298" width="84" height="30" rx="5" fill="#0F6E66"/>
+  <text x="1028" y="317" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">✓ 学会停</text>
+
+  <!-- Bottom Row: Two Explanation Cards -->
+  <!-- Left Card: Next-Token Shift -->
+  <rect x="32" y="366" width="516" height="132" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="382" width="188" height="22" rx="4" fill="#0F6E66"/>
+  <text x="142" y="397" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">② 自回归错位对齐（Shift）</text>
+  <text x="48" y="427" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">shift_logits = logits[:, :-1, :]</text>
+  <text x="48" y="447" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">shift_labels = labels[:, 1:]</text>
+  <text x="48" y="476" fill="#5A625E" font-size="11.2">注意最后一个位置 &lt;|im_end|&gt; 必须保留在 labels 中，否则模型</text>
+  <text x="48" y="492" fill="#5A625E" font-size="11.2">推理时不知道何时结束生成，会陷入无限复读。</text>
+
+  <!-- Right Card: Masked Loss Formula -->
+  <rect x="572" y="366" width="516" height="132" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="382" width="212" height="22" rx="4" fill="#B45309"/>
+  <text x="694" y="397" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">③ PyTorch 实现与常见踩坑</text>
+  <rect x="588" y="414" width="484" height="36" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="830" y="436" text-anchor="middle" fill="#0F6E66" font-size="11.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">F.cross_entropy(logits, labels, ignore_index=-100)</text>
+  <text x="588" y="472" fill="#5A625E" font-size="11.2">• 若未屏蔽 user prompt：模型会浪费容量去背诵用户提问风格</text>
+  <text x="588" y="490" fill="#5A625E" font-size="11.2">• 多轮对话：对每一轮 assistant 正文及 EOS 分别解除屏蔽</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">工程检查点：打印解码后的 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">[tok for tok, lab in zip(ids, labels) if lab != -100]</tspan>，确认只剩下纯助手回复与 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">&lt;|im_end|&gt;</tspan></text>
+</svg>

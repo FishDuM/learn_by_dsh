@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 6 · 读模型与检索：Projection 同步折叠、冷读缓存与倒排索引</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/packages/session · 从单一事件流派生摘要视图、降低重复解压开销并支撑毫秒级历史检索</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left: Source Event Stream -->
+  <rect x="52" y="148" width="218" height="304" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.5"/>
+  <rect x="68" y="162" width="186" height="24" rx="5" fill="#1F2421"/>
+  <text x="161" y="178" text-anchor="middle" fill="#FAF8F4" font-size="10.8" font-weight="700">单一事实源：Event Stream</text>
+
+  <rect x="68" y="202" width="186" height="36" rx="5" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="161" y="224" text-anchor="middle" fill="#1F2421" font-size="9.6" font-family="ui-monospace, Menlo, monospace">seq:1  session.created</text>
+
+  <rect x="68" y="246" width="186" height="36" rx="5" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="161" y="268" text-anchor="middle" fill="#1F2421" font-size="9.6" font-family="ui-monospace, Menlo, monospace">seq:2  user.message</text>
+
+  <rect x="68" y="290" width="186" height="36" rx="5" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="161" y="312" text-anchor="middle" fill="#1F2421" font-size="9.6" font-family="ui-monospace, Menlo, monospace">seq:3  tool.call / result</text>
+
+  <rect x="68" y="334" width="186" height="36" rx="5" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="161" y="356" text-anchor="middle" fill="#0F6E66" font-size="9.6" font-family="ui-monospace, Menlo, monospace">seq:4  assistant.delta</text>
+
+  <rect x="68" y="378" width="186" height="36" rx="5" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="161" y="400" text-anchor="middle" fill="#1F2421" font-size="9.6" font-family="ui-monospace, Menlo, monospace">seq:N  turn.completed</text>
+
+  <text x="161" y="438" text-anchor="middle" fill="#5A625E" font-size="9.5">严格按 seq 单调递增广播</text>
+
+  <!-- Branch Arrows from Event Stream to 3 Paths -->
+  <path d="M 270 220 L 326 220 L 326 186 L 360 186" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <path d="M 270 300 L 360 300" fill="none" stroke="#1F2421" stroke-width="2.2" marker-end="url(#arr-ink)"/>
+  <path d="M 270 380 L 326 380 L 326 414 L 360 414" fill="none" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+
+  <!-- Path 1: Sync SessionProjectionRegistry -->
+  <rect x="364" y="122" width="440" height="114" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="380" y="136" width="268" height="22" rx="4" fill="#0F6E66"/>
+  <text x="514" y="151" text-anchor="middle" fill="#FFFFFF" font-size="10.4" font-weight="700">1. 同步折叠：SessionProjectionRegistry</text>
+
+  <rect x="380" y="168" width="128" height="54" rx="6" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="444" y="189" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">标题 / 摘要</text>
+  <text x="444" y="207" text-anchor="middle" fill="#5A625E" font-size="9" font-family="ui-monospace, Menlo, monospace">titleReducer</text>
+
+  <rect x="520" y="168" width="128" height="54" rx="6" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="584" y="189" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">Token 账本</text>
+  <text x="584" y="207" text-anchor="middle" fill="#5A625E" font-size="9" font-family="ui-monospace, Menlo, monospace">usageReducer</text>
+
+  <rect x="660" y="168" width="128" height="54" rx="6" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="724" y="189" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">任务状态</text>
+  <text x="724" y="207" text-anchor="middle" fill="#5A625E" font-size="9" font-family="ui-monospace, Menlo, monospace">planReducer</text>
+
+  <!-- Path 2: Cold-read Cache -->
+  <rect x="364" y="248" width="440" height="104" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <rect x="380" y="262" width="232" height="22" rx="4" fill="#1F2421"/>
+  <text x="496" y="277" text-anchor="middle" fill="#FAF8F4" font-size="10.4" font-weight="700">2. 冷读缓存：Cold-Read Cache</text>
+
+  <rect x="380" y="294" width="206" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="483" y="313" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">键：{ sessionId, mtime, size }</text>
+  <text x="483" y="329" text-anchor="middle" fill="#5A625E" font-size="9.2">命中则直接返回投影 JSON</text>
+
+  <rect x="598" y="294" width="190" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="693" y="313" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">未命中 → 流式回放重建</text>
+  <text x="693" y="329" text-anchor="middle" fill="#5A625E" font-size="9.2">LRU 容量上限 + 失效自动丢弃</text>
+
+  <!-- Path 3: Inverted Search Index -->
+  <rect x="364" y="364" width="440" height="112" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="380" y="378" width="268" height="22" rx="4" fill="#B45309"/>
+  <text x="514" y="393" text-anchor="middle" fill="#FFFFFF" font-size="10.4" font-weight="700">3. 倒排索引：SessionSearchIndex</text>
+
+  <rect x="380" y="410" width="194" height="50" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <text x="477" y="430" text-anchor="middle" fill="#1F2421" font-size="9.6" font-weight="700">分词 (中文切分 + 英文词元)</text>
+  <text x="477" y="447" text-anchor="middle" fill="#B45309" font-size="9" font-family="ui-monospace, Menlo, monospace">term → Set&lt;(sid, seq)&gt;</text>
+
+  <rect x="588" y="410" width="200" height="50" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <text x="688" y="430" text-anchor="middle" fill="#1F2421" font-size="9.6" font-weight="700">增量更新 &amp; 片段高亮</text>
+  <text x="688" y="447" text-anchor="middle" fill="#5A625E" font-size="9.2">按相关性 + 时间衰减排序</text>
+
+  <!-- Right Column: Read API Consumers -->
+  <line x1="804" y1="179" x2="848" y2="236" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="804" y1="300" x2="848" y2="300" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <line x1="804" y1="420" x2="848" y2="364" stroke="#B45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <rect x="852" y="156" width="216" height="288" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="852" y="156" width="216" height="32" rx="9" fill="#1F2421"/>
+  <rect x="852" y="176" width="216" height="12" fill="#1F2421"/>
+  <text x="960" y="177" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">读侧消费者（零写锁）</text>
+
+  <rect x="870" y="206" width="180" height="58" rx="7" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="960" y="229" text-anchor="middle" fill="#0F6E66" font-size="10.4" font-weight="700">侧栏会话列表</text>
+  <text x="960" y="248" text-anchor="middle" fill="#5A625E" font-size="9.4">O(1) 读取 Projection</text>
+
+  <rect x="870" y="278" width="180" height="58" rx="7" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <text x="960" y="301" text-anchor="middle" fill="#1F2421" font-size="10.4" font-weight="700">历史会话恢复</text>
+  <text x="960" y="320" text-anchor="middle" fill="#5A625E" font-size="9.4">冷读缓存规避重复解压</text>
+
+  <rect x="870" y="350" width="180" height="58" rx="7" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="960" y="373" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700">全局关键字搜索</text>
+  <text x="960" y="392" text-anchor="middle" fill="#5A625E" font-size="9.4">倒排表直达命中 seq</text>
+
+  <text x="960" y="429" text-anchor="middle" fill="#5A625E" font-size="9.2">投影与索引可随时从日志重建</text>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">读写分离约束：只有 event log 是权威真相；Projection、冷读缓存与倒排索引均为可丢弃、可确定性重建的派生视图。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/packages/session/src/projections.ts · cache.ts · search-index.ts</text>
+</svg>

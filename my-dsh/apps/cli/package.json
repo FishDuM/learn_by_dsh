@@ -1,0 +1,16 @@
+{
+  "name": "@my-dsh/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/cli.ts"
+  },
+  "bin": {
+    "dsh": "./src/cli.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ../../tsconfig.json",
+    "start": "tsx src/cli.ts"
+  }
+}

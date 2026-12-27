@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">强化学习基础脉络：MDP 闭环 → REINFORCE 基线 → GAE 优势估计</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">从原始回报 G_t 的高方差难题出发，逐步引入基准线 b 与 TD 残差 δ_t，让策略梯度更新更稳健</text>
+
+  <!-- Column 1: MDP Loop -->
+  <rect x="32" y="102" width="332" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="212" height="24" rx="5" fill="#1F2421"/>
+  <text x="154" y="134" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">① LLM 视角下的 MDP 循环</text>
+
+  <!-- Agent Box -->
+  <rect x="86" y="166" width="224" height="72" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="198" y="194" text-anchor="middle" fill="#0F6E66" font-size="13.5" font-weight="700">策略模型 Policy π_θ</text>
+  <text x="198" y="218" text-anchor="middle" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">a_t ~ π_θ(· | s_t)</text>
+
+  <!-- Environment Box -->
+  <rect x="86" y="302" width="224" height="72" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <text x="198" y="330" text-anchor="middle" fill="#B45309" font-size="13.5" font-weight="700">环境 / 验证器 Env</text>
+  <text x="198" y="354" text-anchor="middle" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">s_{t+1} = concat(s_t, a_t)</text>
+
+  <!-- Action arrow (right side) -->
+  <path d="M 310 202 L 336 202 L 336 338 L 314 338" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <rect x="282" y="256" width="70" height="28" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="317" y="274" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">动作 a_t</text>
+
+  <!-- State & Reward arrow (left side) -->
+  <path d="M 86 338 L 58 338 L 58 202 L 82 202" fill="none" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+  <rect x="38" y="250" width="84" height="40" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+  <text x="80" y="267" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700">状态 s_{t+1}</text>
+  <text x="80" y="282" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700">奖励 r_t</text>
+
+  <!-- LLM mapping card -->
+  <rect x="48" y="394" width="300" height="86" rx="8" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="64" y="416" fill="#1F2421" font-size="11.2" font-weight="700">LLM 生成任务对应关系：</text>
+  <text x="64" y="436" fill="#5A625E" font-size="10.5">• s_t：prompt + 已生成的历史 tokens</text>
+  <text x="64" y="454" fill="#5A625E" font-size="10.5">• a_t：当前步采样出的下一个 token</text>
+  <text x="64" y="472" fill="#5A625E" font-size="10.5">• r_T：通常仅在结束符时给出终局奖励</text>
+
+  <!-- Column 2: REINFORCE + Baseline -->
+  <rect x="380" y="102" width="348" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="396" y="118" width="240" height="24" rx="5" fill="#B45309"/>
+  <text x="516" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② REINFORCE 与减基线降方差</text>
+
+  <!-- Naive REINFORCE -->
+  <rect x="396" y="158" width="316" height="92" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.3"/>
+  <text x="412" y="182" fill="#B45309" font-size="11.8" font-weight="700">原始策略梯度（高方差）</text>
+  <text x="412" y="206" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">∇J = E[ ∇log π_θ(a_t|s_t) · G_t ]</text>
+  <text x="412" y="226" fill="#5A625E" font-size="10.2">痛点：若 G_t 恒为正，坏动作概率也被拉高；</text>
+  <text x="412" y="242" fill="#5A625E" font-size="10.2">仅靠蒙特卡洛采样噪声极大，训练剧烈震荡。</text>
+
+  <line x1="554" y1="250" x2="554" y2="278" stroke="#B45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <!-- Subtract Baseline -->
+  <rect x="396" y="282" width="316" height="106" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="412" y="306" fill="#0F6E66" font-size="11.8" font-weight="700">减去无偏基线 b(s_t)（如 V(s_t) 或组均值）</text>
+  <text x="412" y="330" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">∇J = E[ ∇log π_θ · (G_t - b(s_t)) ]</text>
+  <text x="412" y="354" fill="#1F2421" font-size="10.5">• 比平均好 (A &gt; 0) → 增大该 token 概率</text>
+  <text x="412" y="372" fill="#1F2421" font-size="10.5">• 比平均差 (A &lt; 0) → 压低该 token 概率</text>
+
+  <!-- Unbiased proof badge -->
+  <rect x="396" y="404" width="316" height="76" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="554" y="428" text-anchor="middle" fill="#1F2421" font-size="11.2" font-weight="700">数学性质：期望无偏，方差剧降</text>
+  <text x="554" y="450" text-anchor="middle" fill="#0F6E66" font-size="10.6" font-family="ui-monospace, Menlo, monospace">E[ ∇log π_θ(a|s) · b(s) ] = 0</text>
+  <text x="554" y="468" text-anchor="middle" fill="#5A625E" font-size="10">只要 b 只依赖状态 s（与动作 a 无关）即成立</text>
+
+  <!-- Column 3: GAE -->
+  <rect x="744" y="102" width="344" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="760" y="118" width="236" height="24" rx="5" fill="#0F6E66"/>
+  <text x="878" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">③ GAE 广义优势估计（λ 权衡）</text>
+
+  <!-- TD Residual -->
+  <rect x="760" y="158" width="312" height="78" rx="8" fill="#FAF8F4" stroke="#1F2421" stroke-width="1.2"/>
+  <text x="776" y="182" fill="#1F2421" font-size="11.6" font-weight="700">单步 TD 残差（惊讶度）</text>
+  <text x="776" y="206" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">δ_t = r_t + γ·V(s_{t+1}) - V(s_t)</text>
+  <text x="776" y="226" fill="#5A625E" font-size="10.2">反映当前动作比 Critic 预期好多少</text>
+
+  <line x1="916" y1="236" x2="916" y2="262" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- GAE Formula -->
+  <rect x="760" y="266" width="312" height="92" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="776" y="290" fill="#0F6E66" font-size="11.8" font-weight="700">指数加权多步残差</text>
+  <text x="776" y="316" fill="#1F2421" font-size="11.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">Â_t^GAE = Σ (γλ)^l · δ_{t+l}</text>
+  <text x="776" y="340" fill="#5A625E" font-size="10.2" font-family="ui-monospace, Menlo, monospace">递推：Â_t = δ_t + γ·λ·Â_{t+1}</text>
+
+  <!-- Bias-Variance Slider -->
+  <rect x="760" y="374" width="312" height="106" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="916" y="396" text-anchor="middle" fill="#1F2421" font-size="11.2" font-weight="700">λ ∈ [0, 1] 控制偏差-方差权衡</text>
+  <!-- Bar -->
+  <line x1="788" y1="422" x2="1044" y2="422" stroke="#1F2421" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="788" cy="422" r="6" fill="#B45309"/>
+  <circle cx="1014" cy="422" r="7" fill="#0F6E66"/>
+  <circle cx="1044" cy="422" r="6" fill="#1F2421"/>
+  <text x="788" y="444" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700">λ = 0</text>
+  <text x="788" y="458" text-anchor="middle" fill="#5A625E" font-size="9.5">低方差/高偏差</text>
+  <text x="788" y="471" text-anchor="middle" fill="#5A625E" font-size="9.5">(纯 1-step TD)</text>
+
+  <text x="976" y="444" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700">λ = 0.95</text>
+  <text x="976" y="458" text-anchor="middle" fill="#0F6E66" font-size="9.5">PPO 默认</text>
+
+  <text x="1044" y="444" text-anchor="middle" fill="#1F2421" font-size="10" font-weight="700">λ = 1</text>
+  <text x="1044" y="458" text-anchor="middle" fill="#5A625E" font-size="9.5">无偏/高方差</text>
+  <text x="1044" y="471" text-anchor="middle" fill="#5A625E" font-size="9.5">(MC 回报)</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">核心演进：PPO 用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">Critic + GAE</tspan> 稳住梯度；而后面的 GRPO 直接用同题组均值替代 Critic，进一步砍掉一半显存</text>
+</svg>

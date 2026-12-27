@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">DeepSeek MLA 多头潜在注意力：低秩压缩与解耦 RoPE</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">推理时不再缓存巨大的多头 K/V 矩阵，只缓存极小的共享潜向量 c_t^KV 与 64 维解耦位置向量 k_t^R</text>
+
+  <!-- Left Panel: Standard MHA -->
+  <rect x="32" y="102" width="440" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="236" height="24" rx="5" fill="#B45309"/>
+  <text x="166" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">标准 MHA：全量缓存 K 和 V（显存瓶颈）</text>
+
+  <!-- Hidden state h_t -->
+  <rect x="164" y="164" width="176" height="42" rx="7" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <text x="252" y="190" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">h_t (d_model)</text>
+
+  <!-- Arrows down to K, V -->
+  <path d="M 206 206 L 146 250" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <path d="M 298 206 L 358 250" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <text x="148" y="232" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">W^K</text>
+  <text x="342" y="232" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">W^V</text>
+
+  <!-- Massive KV Cache boxes -->
+  <rect x="64" y="256" width="166" height="148" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <text x="147" y="282" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">K Cache</text>
+  <text x="147" y="302" text-anchor="middle" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">n_h × d_h</text>
+  <g fill="#B45309" opacity="0.22">
+    <rect x="80" y="316" width="134" height="16" rx="3"/>
+    <rect x="80" y="338" width="134" height="16" rx="3"/>
+    <rect x="80" y="360" width="134" height="16" rx="3"/>
+  </g>
+  <text x="147" y="392" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="700">每个头独立一份</text>
+
+  <rect x="274" y="256" width="166" height="148" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <text x="357" y="282" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">V Cache</text>
+  <text x="357" y="302" text-anchor="middle" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">n_h × d_h</text>
+  <g fill="#B45309" opacity="0.22">
+    <rect x="290" y="316" width="134" height="16" rx="3"/>
+    <rect x="290" y="338" width="134" height="16" rx="3"/>
+    <rect x="290" y="360" width="134" height="16" rx="3"/>
+  </g>
+  <text x="357" y="392" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="700">每个头独立一份</text>
+
+  <!-- Memory badge -->
+  <rect x="64" y="424" width="376" height="50" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="252" y="446" text-anchor="middle" fill="#B45309" font-size="11.8" font-weight="700">每 token 缓存维度 = 2 × n_h × d_h</text>
+  <text x="252" y="464" text-anchor="middle" fill="#5A625E" font-size="10.8">例：128 头 × 128 维 × 2 = <tspan font-weight="700" fill="#B45309">32,768</tspan> 标量/token/层</text>
+
+  <!-- Right Panel: DeepSeek MLA -->
+  <rect x="492" y="102" width="596" height="394" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="508" y="118" width="286" height="24" rx="5" fill="#0F6E66"/>
+  <text x="651" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">DeepSeek MLA：只缓存潜向量 c_t^KV + k_t^R</text>
+
+  <!-- Hidden state h_t -->
+  <rect x="702" y="158" width="176" height="40" rx="7" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <text x="790" y="183" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">h_t (d_model)</text>
+
+  <!-- Split down arrows -->
+  <path d="M 744 198 L 664 236" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <path d="M 836 198 L 936 236" fill="none" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+  <text x="668" y="218" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">降维 W^DKV</text>
+  <text x="900" y="218" fill="#B45309" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">W^KR + RoPE</text>
+
+  <!-- Cached latent vector c_t^KV -->
+  <rect x="546" y="242" width="236" height="68" rx="8" fill="#0F6E66"/>
+  <text x="664" y="268" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">c_t^KV  (d_c = 512)</text>
+  <text x="664" y="289" text-anchor="middle" fill="#E6F2F0" font-size="10.8">✓ 写入 KV Cache（不含位置旋转）</text>
+
+  <!-- Cached decoupled RoPE k_t^R -->
+  <rect x="836" y="242" width="206" height="68" rx="8" fill="#B45309"/>
+  <text x="939" y="268" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">k_t^R  (d_R = 64)</text>
+  <text x="939" y="289" text-anchor="middle" fill="#FEF3E6" font-size="10.8">✓ 写入 KV Cache（全头共享）</text>
+
+  <!-- Up-projection arrows (Absorbed into W^Q / W^O at inference) -->
+  <path d="M 622 310 L 600 352" fill="none" stroke="#0F6E66" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-teal)"/>
+  <path d="M 706 310 L 728 352" fill="none" stroke="#0F6E66" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-teal)"/>
+
+  <rect x="526" y="356" width="144" height="50" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="598" y="378" text-anchor="middle" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">k_t^C = W^UK c_t^KV</text>
+  <text x="598" y="396" text-anchor="middle" fill="#5A625E" font-size="10">推理期可吸收进 W^Q</text>
+
+  <rect x="684" y="356" width="144" height="50" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="756" y="378" text-anchor="middle" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">v_t^C = W^UV c_t^KV</text>
+  <text x="756" y="396" text-anchor="middle" fill="#5A625E" font-size="10">推理期可吸收进 W^O</text>
+
+  <!-- Concat note -->
+  <path d="M 939 310 L 939 352" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <rect x="844" y="356" width="212" height="50" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="950" y="378" text-anchor="middle" fill="#B45309" font-size="11.2" font-weight="700">拼接完成打分</text>
+  <text x="950" y="396" text-anchor="middle" fill="#5A625E" font-size="10.4" font-family="ui-monospace, Menlo, monospace">k_t = [k_t^C ; k_t^R]</text>
+
+  <!-- Compression badge -->
+  <rect x="526" y="424" width="530" height="50" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="791" y="446" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">每 token 缓存维度 = 512 + 64 = 576 标量/token/层（压缩率 ≈ 93%~98%！）</text>
+  <text x="791" y="464" text-anchor="middle" fill="#5A625E" font-size="10.8">因不含 RoPE 旋转矩阵，W^UK 可与 W^Q 预先相乘（矩阵吸收），解码无需显式解压 K/V。</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="510" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="540" text-anchor="middle" fill="#1F2421" font-size="12.2">为何必须 <tspan fill="#B45309" font-weight="700">解耦 RoPE</tspan>？因为 RoPE 位置旋转矩阵 R_t 随 token 位置变化，会夹在 W^Q 和 W^UK 之间，阻断两者的线性合并；将位置信息拆到独立 64 维 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700">k_t^R</tspan> 后主干即可无缝吸收。</text>
+</svg>

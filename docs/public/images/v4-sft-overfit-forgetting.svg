@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">SFT 训练曲线：健康收敛 vs 过拟合与灾难性遗忘</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">只盯 Train Loss 下降会误判效果；验证集拐点（Early Stop）与通用能力留存才是指令微调的真实标尺</text>
+
+  <!-- Main Plot Panel -->
+  <rect x="32" y="102" width="690" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="248" height="24" rx="5" fill="#0F6E66"/>
+  <text x="172" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① 训练与验证 Loss 演变轨迹</text>
+
+  <!-- Plot Area -->
+  <rect x="96" y="162" width="596" height="266" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <!-- Shaded Phases -->
+  <rect x="96" y="162" width="210" height="266" fill="#E6F2F0" opacity="0.55"/>
+  <rect x="306" y="162" width="144" height="266" fill="#FFFFFF" opacity="0.45"/>
+  <rect x="450" y="162" width="242" height="266" fill="#FEF3E6" opacity="0.55"/>
+
+  <!-- Horizontal Grid -->
+  <line x1="96" y1="215" x2="692" y2="215" stroke="#D6CFC2" stroke-width="0.8" stroke-dasharray="4,4"/>
+  <line x1="96" y1="268" x2="692" y2="268" stroke="#D6CFC2" stroke-width="0.8" stroke-dasharray="4,4"/>
+  <line x1="96" y1="321" x2="692" y2="321" stroke="#D6CFC2" stroke-width="0.8" stroke-dasharray="4,4"/>
+  <line x1="96" y1="374" x2="692" y2="374" stroke="#D6CFC2" stroke-width="0.8" stroke-dasharray="4,4"/>
+
+  <!-- Phase dividers -->
+  <line x1="306" y1="162" x2="306" y2="428" stroke="#0F6E66" stroke-width="1.4" stroke-dasharray="5,3"/>
+  <line x1="450" y1="162" x2="450" y2="428" stroke="#B45309" stroke-width="1.4" stroke-dasharray="5,3"/>
+
+  <!-- Phase Labels at Top -->
+  <text x="201" y="182" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">格式对齐期</text>
+  <text x="378" y="182" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">最佳停止窗口</text>
+  <text x="571" y="182" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">过拟合 / 遗忘区</text>
+
+  <!-- Axes -->
+  <line x1="96" y1="428" x2="696" y2="428" stroke="#1F2421" stroke-width="1.6"/>
+  <line x1="96" y1="158" x2="96" y2="428" stroke="#1F2421" stroke-width="1.6"/>
+
+  <!-- Y Axis Labels -->
+  <text x="88" y="170" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">2.4</text>
+  <text x="88" y="219" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">1.8</text>
+  <text x="88" y="272" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">1.2</text>
+  <text x="88" y="325" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0.6</text>
+  <text x="88" y="378" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0.2</text>
+  <text x="88" y="430" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0.0</text>
+  <text x="56" y="295" text-anchor="middle" fill="#5A625E" font-size="11.2" transform="rotate(-90 56 295)">Cross-Entropy Loss</text>
+
+  <!-- X Axis Labels -->
+  <text x="96" y="448" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0</text>
+  <text x="215" y="448" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">1 epoch</text>
+  <text x="378" y="448" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">2 epoch</text>
+  <text x="530" y="448" text-anchor="middle" fill="#B45309" font-size="10.5" font-family="ui-monospace, Menlo, monospace">4 epoch</text>
+  <text x="680" y="448" text-anchor="end" fill="#B45309" font-size="10.5" font-family="ui-monospace, Menlo, monospace">6+ epoch</text>
+
+  <!-- Curve 1: Train Loss (drops sharply towards 0.05) -->
+  <path d="M 102 186 C 145 256, 200 310, 306 346 C 385 370, 480 392, 684 408" fill="none" stroke="#0F6E66" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Curve 2: Val Loss (SFT domain - drops then climbs) -->
+  <path d="M 102 198 C 150 264, 210 318, 306 330 C 350 335, 390 326, 450 296 C 520 262, 600 228, 684 202" fill="none" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Curve 3: Base/General Task PPL drift (dashed) -->
+  <path d="M 102 276 C 180 278, 280 274, 378 264 C 450 250, 520 218, 684 176" fill="none" stroke="#1F2421" stroke-width="2.2" stroke-dasharray="6,4" stroke-linecap="round"/>
+
+  <!-- Optimal point -->
+  <circle cx="348" cy="332" r="6" fill="#0F6E66" stroke="#FFFFFF" stroke-width="2"/>
+  <line x1="348" y1="338" x2="348" y2="395" stroke="#0F6E66" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <rect x="286" y="388" width="124" height="24" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="348" y="404" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">Checkpoint 最佳点</text>
+
+  <!-- Inline legend -->
+  <rect x="114" y="460" width="560" height="26" rx="5" fill="#F2EDE4"/>
+  <line x1="130" y1="473" x2="154" y2="473" stroke="#0F6E66" stroke-width="3"/>
+  <text x="162" y="477" fill="#1F2421" font-size="10.8" font-weight="700">Train Loss</text>
+  <line x1="258" y1="473" x2="282" y2="473" stroke="#B45309" stroke-width="3"/>
+  <text x="290" y="477" fill="#1F2421" font-size="10.8" font-weight="700">Val Loss（指令验证集）</text>
+  <line x1="452" y1="473" x2="476" y2="473" stroke="#1F2421" stroke-width="2.2" stroke-dasharray="5,3"/>
+  <text x="484" y="477" fill="#1F2421" font-size="10.8" font-weight="700">通用知识 Loss（上升=遗忘）</text>
+
+  <!-- Right Panel: Diagnostic Cards -->
+  <rect x="742" y="102" width="346" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="758" y="118" width="188" height="24" rx="5" fill="#B45309"/>
+  <text x="852" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② 典型症状与缓解手段</text>
+
+  <!-- Symptom 1 -->
+  <rect x="758" y="156" width="314" height="96" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="774" y="178" fill="#B45309" font-size="12" font-weight="700">过拟合（Overfitting）</text>
+  <text x="774" y="198" fill="#1F2421" font-size="11">• Train Loss 趋近 0，Val Loss 掉头向上</text>
+  <text x="774" y="216" fill="#1F2421" font-size="11">• 死记训练集原话，换种问法就复读或答偏</text>
+  <text x="774" y="236" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">对策：epoch ≤ 2–3 · weight_decay · 去重</text>
+
+  <!-- Symptom 2 -->
+  <rect x="758" y="266" width="314" height="102" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="774" y="288" fill="#1F2421" font-size="12" font-weight="700">灾难性遗忘（Catastrophic Forgetting）</text>
+  <text x="774" y="308" fill="#1F2421" font-size="11">• 学会了新格式，却忘了预训练代码/常识</text>
+  <text x="774" y="326" fill="#1F2421" font-size="11">• 学习率过大，梯度更新冲毁底座权重分布</text>
+  <text x="774" y="346" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">对策：低 lr (1e-5~2e-5) · 混入 5–10% 通用数据</text>
+
+  <!-- Symptom 3 -->
+  <rect x="758" y="382" width="314" height="98" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="774" y="404" fill="#0F6E66" font-size="12" font-weight="700">健康 SFT 收敛准则</text>
+  <text x="774" y="424" fill="#1F2421" font-size="11">• Val Loss 平稳降至平台期，不再大幅下降</text>
+  <text x="774" y="442" fill="#1F2421" font-size="11">• 输出结构稳定且通用基准分数波动 &lt; 1%</text>
+  <text x="774" y="462" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">小批量高质量 &gt; 大批量重复噪音</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">黄金纪律：保存 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">eval_steps</tspan> 中间检查点，用独立验证集与通用任务回放（Replay）共同决定最终 Checkpoint，而不是盲取最后一个 Epoch</text>
+</svg>

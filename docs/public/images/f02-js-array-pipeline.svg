@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" width="1120" height="600" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="598" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">JS 数组流水线：map 变形 → filter 过滤 → reduce 归并</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">声明式链式调用替代手写可变 for 循环——每一步只产生新数组，原数据保持不可变</text>
+
+  <!-- Input Array Band -->
+  <rect x="32" y="112" width="1056" height="86" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="150" height="22" rx="4" fill="#1F2421"/>
+  <text x="123" y="143" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">输入原始数组 (不可变)</text>
+  <text x="48" y="172" fill="#5A625E" font-size="11.5" font-family="ui-monospace, Menlo, monospace">const nums =</text>
+
+  <!-- 5 input items -->
+  <rect x="176" y="132" width="76" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="214" y="161" text-anchor="middle" fill="#1F2421" font-size="16" font-weight="700" font-family="ui-monospace, Menlo, monospace">1</text>
+
+  <rect x="276" y="132" width="76" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="314" y="161" text-anchor="middle" fill="#1F2421" font-size="16" font-weight="700" font-family="ui-monospace, Menlo, monospace">2</text>
+
+  <rect x="376" y="132" width="76" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="414" y="161" text-anchor="middle" fill="#1F2421" font-size="16" font-weight="700" font-family="ui-monospace, Menlo, monospace">3</text>
+
+  <rect x="476" y="132" width="76" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="514" y="161" text-anchor="middle" fill="#1F2421" font-size="16" font-weight="700" font-family="ui-monospace, Menlo, monospace">4</text>
+
+  <rect x="576" y="132" width="76" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="614" y="161" text-anchor="middle" fill="#1F2421" font-size="16" font-weight="700" font-family="ui-monospace, Menlo, monospace">5</text>
+
+  <text x="688" y="159" fill="#5A625E" font-size="12">长度 = 5 个元素，进入三条加工工位依次传递</text>
+
+  <!-- Connector down to 3 stations -->
+  <line x1="210" y1="198" x2="210" y2="224" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Station 1: map -->
+  <rect x="32" y="228" width="332" height="226" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="48" y="242" width="118" height="24" rx="4" fill="#0F6E66"/>
+  <text x="107" y="258" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">1. map 逐项变形</text>
+  <text x="348" y="258" text-anchor="end" fill="#5A625E" font-size="10.5">长度不变 (5 → 5)</text>
+
+  <rect x="48" y="276" width="300" height="32" rx="5" fill="#E6F2F0"/>
+  <text x="198" y="297" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">.map(x =&gt; x * 10)</text>
+
+  <!-- Conveyor belt inside map -->
+  <line x1="56" y1="358" x2="340" y2="358" stroke="#D6CFC2" stroke-width="6" stroke-linecap="round"/>
+  <rect x="52" y="330" width="52" height="38" rx="6" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="78" y="354" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">10</text>
+  <rect x="112" y="330" width="52" height="38" rx="6" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="138" y="354" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">20</text>
+  <rect x="172" y="330" width="52" height="38" rx="6" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="198" y="354" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">30</text>
+  <rect x="232" y="330" width="52" height="38" rx="6" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="258" y="354" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">40</text>
+  <rect x="292" y="330" width="52" height="38" rx="6" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="318" y="354" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">50</text>
+
+  <text x="48" y="400" fill="#1F2421" font-size="11.5" font-weight="700">一对一映射函数</text>
+  <text x="48" y="420" fill="#5A625E" font-size="11">每个元素都独立经过同一转换规则</text>
+  <text x="48" y="438" fill="#5A625E" font-size="11">常见场景：提取字段、格式化时间戳、DTO 转换</text>
+
+  <!-- Arrow Station 1 -> Station 2 -->
+  <line x1="364" y1="341" x2="390" y2="341" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Station 2: filter -->
+  <rect x="394" y="228" width="332" height="226" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="410" y="242" width="122" height="24" rx="4" fill="#B45309"/>
+  <text x="471" y="258" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">2. filter 筛除不符</text>
+  <text x="710" y="258" text-anchor="end" fill="#5A625E" font-size="10.5">只留为真 (5 → 3)</text>
+
+  <rect x="410" y="276" width="300" height="32" rx="5" fill="#FEF3E6"/>
+  <text x="560" y="297" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">.filter(x =&gt; x &gt;= 30)</text>
+
+  <!-- Conveyor with dropped items -->
+  <line x1="418" y1="358" x2="702" y2="358" stroke="#D6CFC2" stroke-width="6" stroke-linecap="round"/>
+  <rect x="414" y="330" width="52" height="38" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <text x="440" y="354" text-anchor="middle" fill="#9AA09C" font-size="12" text-decoration="line-through" font-family="ui-monospace, Menlo, monospace">10</text>
+  <rect x="474" y="330" width="52" height="38" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <text x="500" y="354" text-anchor="middle" fill="#9AA09C" font-size="12" text-decoration="line-through" font-family="ui-monospace, Menlo, monospace">20</text>
+  <rect x="534" y="330" width="52" height="38" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="560" y="354" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">30</text>
+  <rect x="594" y="330" width="52" height="38" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="620" y="354" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">40</text>
+  <rect x="654" y="330" width="52" height="38" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="680" y="354" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">50</text>
+
+  <text x="410" y="400" fill="#1F2421" font-size="11.5" font-weight="700">谓词布尔安检门</text>
+  <text x="410" y="420" fill="#5A625E" font-size="11">返回 true 保留原值，false 丢弃且不改变原值</text>
+  <text x="410" y="438" fill="#5A625E" font-size="11">常见场景：剔除 null/空串、筛选有效消息</text>
+
+  <!-- Arrow Station 2 -> Station 3 -->
+  <line x1="726" y1="341" x2="752" y2="341" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Station 3: reduce -->
+  <rect x="756" y="228" width="332" height="226" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <rect x="772" y="242" width="126" height="24" rx="4" fill="#1F2421"/>
+  <text x="835" y="258" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">3. reduce 折叠归并</text>
+  <text x="1072" y="258" text-anchor="end" fill="#5A625E" font-size="10.5">多 → 一 (3 → 1)</text>
+
+  <rect x="772" y="276" width="300" height="32" rx="5" fill="#F2EDE4"/>
+  <text x="922" y="297" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">.reduce((acc, x) =&gt; acc + x, 0)</text>
+
+  <!-- Folding visual -->
+  <rect x="772" y="326" width="176" height="46" rx="6" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="860" y="346" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0 + 30 → 30 + 40 → 70 + 50</text>
+  <text x="860" y="363" text-anchor="middle" fill="#1F2421" font-size="10.5">acc 累加器逐步滚雪球</text>
+
+  <line x1="948" y1="349" x2="974" y2="349" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <rect x="978" y="322" width="94" height="54" rx="8" fill="#1F2421"/>
+  <text x="1025" y="343" text-anchor="middle" fill="#D6CFC2" font-size="9.5">最终结果</text>
+  <text x="1025" y="365" text-anchor="middle" fill="#FAF8F4" font-size="19" font-weight="700" font-family="ui-monospace, Menlo, monospace">120</text>
+
+  <text x="772" y="400" fill="#1F2421" font-size="11.5" font-weight="700">总是传初始值 (如 0 / {} / [])</text>
+  <text x="772" y="420" fill="#5A625E" font-size="11">空数组不传初始值会直接抛 TypeError</text>
+  <text x="772" y="438" fill="#5A625E" font-size="11">常见场景：统计总 token、按 role 分组索引</text>
+
+  <!-- Bottom Code Summary Strip -->
+  <rect x="32" y="476" width="1056" height="98" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="52" y="502" fill="#0F6E66" font-size="13" font-weight="700">完整链式写法 vs 原数组不变性验证</text>
+
+  <rect x="52" y="514" width="668" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="68" y="541" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">const total = nums.map(x =&gt; x * 10).filter(x =&gt; x &gt;= 30).reduce((a, b) =&gt; a + b, 0); // 120</text>
+
+  <rect x="740" y="514" width="328" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="756" y="541" fill="#5A625E" font-size="12" font-family="ui-monospace, Menlo, monospace">nums // 仍是 [1, 2, 3, 4, 5]</text>
+</svg>

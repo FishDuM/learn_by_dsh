@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">AdamW 解耦权重衰减与 Cosine Warmup 学习率调度</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">左：一阶动量 m_t 与二阶自适应方差 v_t 分离更新；右：先线性预热防止早期梯度震荡，再按余弦曲线平滑退火</text>
+
+  <!-- Left Panel: AdamW Update Step -->
+  <rect x="32" y="102" width="514" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="228" height="24" rx="5" fill="#0F6E66"/>
+  <text x="162" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① AdamW 单步参数更新</text>
+
+  <!-- Gradient input -->
+  <rect x="196" y="158" width="186" height="42" rx="7" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <text x="289" y="184" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">当前梯度 g_t = ∇L(θ)</text>
+
+  <!-- Split arrows -->
+  <path d="M 244 200 L 160 228" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <path d="M 334 200 L 418 228" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Momentum box -->
+  <rect x="52" y="232" width="220" height="84" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="162" y="255" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700">一阶动量（方向记忆）</text>
+  <text x="162" y="278" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">m_t = β₁·m_{t-1} + (1−β₁)·g_t</text>
+  <text x="162" y="300" text-anchor="middle" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">β₁ = 0.90  |  m̂_t = m_t / (1−β₁ᵗ)</text>
+
+  <!-- Variance box -->
+  <rect x="306" y="232" width="220" height="84" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="416" y="255" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">二阶矩（步长缩放）</text>
+  <text x="416" y="278" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">v_t = β₂·v_{t-1} + (1−β₂)·g_t²</text>
+  <text x="416" y="300" text-anchor="middle" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">β₂ = 0.95  |  v̂_t = v_t / (1−β₂ᵗ)</text>
+
+  <!-- Converge arrows -->
+  <path d="M 162 316 L 236 350" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <path d="M 416 316 L 342 350" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Adaptive step box -->
+  <rect x="76" y="354" width="426" height="58" rx="8" fill="#FAF8F4" stroke="#1F2421" stroke-width="1.5"/>
+  <text x="289" y="378" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">解耦权重衰减（Decoupled Weight Decay）</text>
+  <text x="289" y="399" text-anchor="middle" fill="#0F6E66" font-size="12.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">θ_t = θ_{t-1} − η_t·λ·θ_{t-1} − η_t · m̂_t / (√v̂_t + ε)</text>
+
+  <!-- Highlight tags -->
+  <rect x="56" y="428" width="212" height="48" rx="6" fill="#E6F2F0"/>
+  <text x="162" y="448" text-anchor="middle" fill="#0F6E66" font-size="11.2" font-weight="700">为何不把 λθ 并入 g_t？</text>
+  <text x="162" y="466" text-anchor="middle" fill="#5A625E" font-size="10.5">避免被 √v̂_t 除掉而失真</text>
+
+  <rect x="292" y="428" width="230" height="48" rx="6" fill="#FEF3E6"/>
+  <text x="407" y="448" text-anchor="middle" fill="#B45309" font-size="11.2" font-weight="700">LLM 常用默认超参</text>
+  <text x="407" y="466" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">β=(0.9,0.95), λ=0.1, ε=1e-8</text>
+
+  <!-- Right Panel: Cosine Warmup LR Curve -->
+  <rect x="566" y="102" width="522" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="582" y="118" width="268" height="24" rx="5" fill="#B45309"/>
+  <text x="716" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② Cosine Warmup 学习率 η_t 曲线</text>
+
+  <!-- Plot Grid -->
+  <rect x="634" y="176" width="420" height="232" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <!-- Horizontal grid lines -->
+  <line x1="634" y1="222" x2="1054" y2="222" stroke="#D6CFC2" stroke-width="0.8" stroke-dasharray="4,4"/>
+  <line x1="634" y1="280" x2="1054" y2="280" stroke="#D6CFC2" stroke-width="0.8" stroke-dasharray="4,4"/>
+  <line x1="634" y1="338" x2="1054" y2="338" stroke="#D6CFC2" stroke-width="0.8" stroke-dasharray="4,4"/>
+
+  <!-- Warmup zone shading -->
+  <rect x="634" y="176" width="76" height="232" fill="#E6F2F0" opacity="0.6"/>
+  <!-- Cosine zone shading -->
+  <rect x="710" y="176" width="344" height="232" fill="#FEF3E6" opacity="0.35"/>
+
+  <!-- Divider line at T_warmup -->
+  <line x1="710" y1="176" x2="710" y2="408" stroke="#0F6E66" stroke-width="1.5" stroke-dasharray="5,3"/>
+
+  <!-- Axes -->
+  <line x1="634" y1="408" x2="1058" y2="408" stroke="#1F2421" stroke-width="1.6"/>
+  <line x1="634" y1="172" x2="634" y2="408" stroke="#1F2421" stroke-width="1.6"/>
+
+  <!-- LR Curve: Linear warmup (634,404) -> (710,196), then Cosine decay to (1054,376) -->
+  <path d="M 634 404 L 710 196" fill="none" stroke="#0F6E66" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 710 196 C 790 196, 860 286, 920 330 C 972 367, 1018 376, 1054 376" fill="none" stroke="#B45309" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Peak dot -->
+  <circle cx="710" cy="196" r="5.5" fill="#0F6E66" stroke="#FFFFFF" stroke-width="2"/>
+  <circle cx="1054" cy="376" r="4.5" fill="#B45309" stroke="#FFFFFF" stroke-width="1.5"/>
+
+  <!-- Y axis labels -->
+  <text x="626" y="200" text-anchor="end" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">η_max</text>
+  <text x="626" y="380" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">η_min</text>
+  <text x="626" y="408" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0</text>
+  <text x="596" y="294" text-anchor="middle" fill="#5A625E" font-size="11" transform="rotate(-90 596 294)">学习率 η_t</text>
+
+  <!-- X axis labels -->
+  <text x="634" y="426" text-anchor="middle" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">0</text>
+  <text x="710" y="426" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">T_warmup</text>
+  <text x="882" y="426" text-anchor="middle" fill="#5A625E" font-size="10.8">训练步数 step t</text>
+  <text x="1046" y="426" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">T_total</text>
+
+  <!-- Phase labels inside chart -->
+  <text x="672" y="194" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700">预热</text>
+  <text x="886" y="218" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">余弦退火阶段 Cosine Decay</text>
+  <text x="886" y="238" text-anchor="middle" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">η_min + 0.5(η_max−η_min)(1 + cos(π·p))</text>
+
+  <!-- Bottom note inside right panel -->
+  <rect x="590" y="442" width="474" height="36" rx="6" fill="#F2EDE4"/>
+  <text x="827" y="465" text-anchor="middle" fill="#1F2421" font-size="11.2">通常取 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700" fill="#0F6E66">T_warmup = 1%~5% · T_total</tspan>，<tspan font-family="ui-monospace, Menlo, monospace" font-weight="700" fill="#B45309">η_min = 0.1 × η_max</tspan>；末期小步长精细收敛。</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="510" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="540" text-anchor="middle" fill="#1F2421" font-size="12.2">训练稳定性三件套：<tspan fill="#0F6E66" font-weight="700">Gradient Clipping (max_norm=1.0)</tspan> 截断尖峰梯度 + <tspan fill="#B45309" font-weight="700">Bias Correction</tspan> 修正前几步零初始化偏差 + <tspan font-weight="700">不对 Bias/LayerNorm 做权重衰减</tspan>。</text>
+</svg>

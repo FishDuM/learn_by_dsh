@@ -19,8 +19,21 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const ROOT = process.cwd()
-// 可通过环境变量 MIN_PROSE_CHARS 临时覆盖每章纯正文最低字数门槛
-const MIN_PROSE_CHARS = Number(process.env.MIN_PROSE_CHARS ?? 2800)
+const rawArgs = process.argv.slice(2)
+const guideMode = rawArgs.includes('--guide')
+let minCharsOverride = null
+const args = []
+for (let i = 0; i < rawArgs.length; i++) {
+  if (rawArgs[i] === '--guide') continue
+  if (rawArgs[i] === '--min-chars' && rawArgs[i + 1]) {
+    minCharsOverride = Number(rawArgs[i + 1])
+    i += 1
+    continue
+  }
+  args.push(rawArgs[i])
+}
+// 可通过环境变量 MIN_PROSE_CHARS 或 --min-chars 覆盖每章纯正文最低字数门槛
+const MIN_PROSE_CHARS = Number(minCharsOverride ?? process.env.MIN_PROSE_CHARS ?? 2800)
 
 // 禁止出现的占位/偷懒式截断写法，确保教程里的代码可完整复现
 const FORBIDDEN_OMISSION_PATTERNS = [
@@ -31,7 +44,7 @@ const FORBIDDEN_OMISSION_PATTERNS = [
   /\/\/\s*其余代码略/,
 ]
 
-// 禁止出现的补丁式/甩锅给官方仓库的表达，保持全书一气呵成的独立工程书体验
+// 禁止出现的补丁式/甩锅给官方仓库/旧人设/AI 套话表达
 const FORBIDDEN_PATCHWORK_PATTERNS = [
   /边界对照/,
   /精简版省略/,
@@ -40,6 +53,28 @@ const FORBIDDEN_PATCHWORK_PATTERNS = [
   /对照官方源码深潜/,
   /已全面升级为/,
   /Mini-DSH\s*与官方/,
+  /大一新生/,
+  /新生起步/,
+  /新生训练营/,
+  /大学计算机新生/,
+  /file:\/\/\//,
+  /神兵利器/,
+  /偷懒神器/,
+  /超级简单/,
+  /超级省心/,
+  /最魔法/,
+  /令人激动/,
+  /恭喜！/,
+  /别灰心/,
+  /一文吃透/,
+  /彻底告别/,
+  /无缝衔接/,
+  /战舰/,
+  /核弹级/,
+  /保姆级/,
+  /秒懂/,
+  /赋能/,
+  /完美闭环/,
 ]
 
 /**
@@ -125,8 +160,7 @@ function verifyFile(relPath, options = { guideMode: false }) {
       if (!/完整项目源码清单|完整源码/.test(allHeadings)) errors.push('大作业章节缺少「完整项目源码清单」小节')
       if (!/验收/.test(allHeadings)) errors.push('大作业章节缺少「验收清单」小节')
     } else {
-      if (!/(思考题|实验|动手)/.test(allHeadings)) errors.push('正文章节缺少「动手实验/思考题」小节')
-      if (!/(拓展|前沿)/.test(allHeadings)) errors.push('正文章节缺少「前沿拓展」小节')
+      if (!/(思考|实验|练习|动手)/.test(allHeadings)) errors.push('正文章节缺少「动手/练习/思考」小节')
     }
   }
 
@@ -165,22 +199,36 @@ function verifyFile(relPath, options = { guideMode: false }) {
     verifiedFiles += 1
   }
 
-  // 6. 检查代码块外是否存在未用反引号包裹的裸 `{{...}}`（会触发 VitePress Vue 编译报错！）
+  // 6. 检查代码块外是否存在未用反引号包裹的裸 `{{...}}` 或可疑大写 HTML/Vue 标签
+  const allowedHtmlTags = new Set(['br','hr','img','a','p','div','span','sub','sup','strong','em','code','pre','table','tr','td','th','ul','ol','li','details','summary','blockquote'])
   for (const { lineNo, text } of proseLines) {
     const withoutInlineCode = text.replace(/`[^`]*`/g, '')
     if (/\{\{[^}]+\}\}/.test(withoutInlineCode)) {
       errors.push(`L${lineNo} 在代码块外包含未反引号包裹的 {{...}}，请改为 \`{{...}}\` 避免 Vue 模板报错`)
     }
+    const tagRegex = /<([A-Za-z][A-Za-z0-9_-]*)(?:\s[^>]*)?>/g
+    let tm
+    while ((tm = tagRegex.exec(withoutInlineCode)) !== null) {
+      const tagName = tm[1]
+      if (!allowedHtmlTags.has(tagName.toLowerCase())) {
+        errors.push(`L${lineNo} 在代码块外包含未转义标签 <${tagName}>，请用反引号包裹避免 Vue 编译报错`)
+      }
+    }
   }
 
-  // 7. 检查引用的 /images/*.svg 是否真实存在
+  // 7. 检查引用的 /images/*.svg 是否真实存在，并要求每篇正文至少嵌入 2 张配图
   const imgRegex = /!\[[^\]]*\]\((\/images\/[^)\s]+)\)/g
+  let imgCount = 0
   while ((match = imgRegex.exec(proseJoined)) !== null) {
+    imgCount += 1
     const imgRel = match[1]
     const imgFull = path.join(ROOT, 'docs/public', imgRel)
     if (!fs.existsSync(imgFull)) {
       errors.push(`引用的图片资源不存在: ${imgRel} (期望路径: docs/public${imgRel})`)
     }
+  }
+  if (!options.guideMode && imgCount < 2) {
+    errors.push(`配图数量不足：当前 ${imgCount} 张，要求每篇正文 >= 2 张 SVG 图解`)
   }
 
   // 8. 零补丁与零甩锅检查（仅检查正文，不扫描同步进来的真实 TS 代码）
@@ -203,11 +251,8 @@ function verifyFile(relPath, options = { guideMode: false }) {
   }
 }
 
-const rawArgs = process.argv.slice(2)
-const guideMode = rawArgs.includes('--guide')
-const args = rawArgs.filter((a) => a !== '--guide')
 if (args.length === 0) {
-  console.error('用法: node scripts/verify-chapter.mjs [--guide] <markdown文件路径> [...]')
+  console.error('用法: node scripts/verify-chapter.mjs [--guide] [--min-chars N] <markdown文件路径> [...]')
   process.exit(1)
 }
 

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">TS 核心武器库：可辨识联合、泛型 &lt;T&gt; 与模块声明合并</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">用类型系统把错误状态显式建模，消除隐式 null 炸弹与重复复制粘贴</text>
+
+  <!-- Top Band: Discriminated Union -->
+  <rect x="32" y="112" width="1056" height="206" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="224" height="22" rx="4" fill="#1F2421"/>
+  <text x="160" y="141" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">1. 可辨识联合类型与类型收窄</text>
+  <text x="1070" y="141" text-anchor="end" fill="#5A625E" font-size="11.5">共同标签字段 ok 让编译器自动分支收窄</text>
+
+  <!-- Union Source -->
+  <rect x="48" y="164" width="356" height="134" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="66" y="190" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">type Result&lt;T&gt; =</text>
+  <rect x="64" y="202" width="324" height="36" rx="5" fill="#E6F2F0"/>
+  <text x="76" y="225" fill="#0F6E66" font-size="11.5" font-family="ui-monospace, Menlo, monospace">| { ok: true;  value: T }</text>
+  <rect x="64" y="246" width="324" height="36" rx="5" fill="#FEF3E6"/>
+  <text x="76" y="269" fill="#B45309" font-size="11.5" font-family="ui-monospace, Menlo, monospace">| { ok: false; error: string }</text>
+
+  <!-- Narrowing switch -->
+  <line x1="404" y1="231" x2="450" y2="231" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <rect x="456" y="194" width="160" height="74" rx="8" fill="#1F2421"/>
+  <text x="536" y="226" text-anchor="middle" fill="#FAF8F4" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">if (res.ok)</text>
+  <text x="536" y="248" text-anchor="middle" fill="#D6CFC2" font-size="10.5">编译器收窄守卫</text>
+
+  <path d="M 616 218 L 672 194" stroke="#0F6E66" stroke-width="2" fill="none" marker-end="url(#arr-teal)"/>
+  <path d="M 616 244 L 672 268" stroke="#B45309" stroke-width="2" fill="none" marker-end="url(#arr-ochre)"/>
+
+  <!-- True branch -->
+  <rect x="678" y="162" width="390" height="62" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="694" y="187" fill="#0F6E66" font-size="11.5" font-weight="700">✓ true 分支：安全访问 res.value</text>
+  <text x="694" y="209" fill="#5A625E" font-size="11">此时访问 res.error 会直接报编译错误</text>
+
+  <!-- False branch -->
+  <rect x="678" y="236" width="390" height="62" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="694" y="261" fill="#B45309" font-size="11.5" font-weight="700">✗ false 分支：安全访问 res.error</text>
+  <text x="694" y="283" fill="#5A625E" font-size="11">无需 ! 强制断言，彻底杜绝空指针崩溃</text>
+
+  <!-- Bottom Left: Generics -->
+  <rect x="32" y="338" width="516" height="256" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="48" y="352" width="186" height="24" rx="4" fill="#0F6E66"/>
+  <text x="141" y="368" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. 泛型 &lt;T&gt; 可复用类型容器</text>
+
+  <text x="48" y="402" fill="#5A625E" font-size="11.5">把「类型」也当作参数传递，一份逻辑安全服务多种数据：</text>
+
+  <!-- Generic box illustration -->
+  <rect x="48" y="418" width="214" height="106" rx="8" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="155" y="444" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">function wrap&lt;T&gt;(x: T)</text>
+  <rect x="86" y="460" width="138" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="155" y="487" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">Result&lt;T&gt;</text>
+
+  <line x1="262" y1="452" x2="298" y2="438" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="262" y1="490" x2="298" y2="504" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="304" y="418" width="228" height="46" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="418" y="446" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">Result&lt;string&gt; // text</text>
+
+  <rect x="304" y="478" width="228" height="46" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="418" y="506" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">Result&lt;Session[]&gt; // list</text>
+
+  <text x="48" y="556" fill="#1F2421" font-size="11.5" font-weight="700">对比 any：</text>
+  <text x="118" y="556" fill="#5A625E" font-size="11.5">any 会丢弃所有类型线索；&lt;T&gt; 完整保留输入→输出联动关系</text>
+  <text x="48" y="576" fill="#5A625E" font-size="11">支持约束：&lt;T extends { id: string }&gt; 限制必须具备某字段</text>
+
+  <!-- Bottom Right: declare module merging -->
+  <rect x="572" y="338" width="516" height="256" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="588" y="352" width="222" height="24" rx="4" fill="#B45309"/>
+  <text x="699" y="368" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">3. declare module 声明合并</text>
+
+  <text x="588" y="402" fill="#5A625E" font-size="11.5">不改第三方源码，为已有库或框架安全扩展自定义类型：</text>
+
+  <rect x="588" y="418" width="226" height="106" rx="7" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="602" y="440" fill="#5A625E" font-size="10.5" font-weight="700">原库自带声明 (.d.ts)</text>
+  <text x="602" y="464" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">interface Context {</text>
+  <text x="616" y="484" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">reqId: string;</text>
+  <text x="602" y="504" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">}</text>
+
+  <rect x="846" y="418" width="226" height="106" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="860" y="440" fill="#B45309" font-size="10.5" font-weight="700">项目扩展增强 (types.d.ts)</text>
+  <text x="860" y="464" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">declare module "@my/core" {</text>
+  <text x="872" y="484" fill="#B45309" font-size="10.5" font-family="ui-monospace, Menlo, monospace">interface Context {</text>
+  <text x="884" y="502" fill="#B45309" font-size="10.5" font-family="ui-monospace, Menlo, monospace">userId?: string; }</text>
+
+  <text x="830" y="476" text-anchor="middle" fill="#B45309" font-size="18" font-weight="700">+</text>
+
+  <rect x="588" y="538" width="484" height="38" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="830" y="562" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">合并结果：Context = { reqId: string; userId?: string }</text>
+</svg>

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 7 · 桌面端架构：Electron 进程隔离与 desktop-host Worker</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/apps/desktop · Main (sandbox: true) ↔ Preload (contextBridge) ↔ Renderer ↔ Worker (listen(0))</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Process 1: Renderer -->
+  <rect x="52" y="128" width="222" height="278" rx="10" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="66" y="142" width="194" height="24" rx="5" fill="#0F6E66"/>
+  <text x="163" y="158" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">Renderer 渲染进程</text>
+
+  <rect x="68" y="182" width="190" height="58" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="163" y="205" text-anchor="middle" fill="#1F2421" font-size="10.4" font-weight="700">React Web Studio UI</text>
+  <text x="163" y="223" text-anchor="middle" fill="#5A625E" font-size="9.4">复用 apps/web 构建产物</text>
+
+  <rect x="68" y="252" width="190" height="68" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.1"/>
+  <text x="163" y="274" text-anchor="middle" fill="#0F6E66" font-size="9.8" font-weight="700">强沙箱默认关闭权限</text>
+  <text x="163" y="292" text-anchor="middle" fill="#1F2421" font-size="9.2" font-family="ui-monospace, Menlo, monospace">sandbox: true</text>
+  <text x="163" y="307" text-anchor="middle" fill="#1F2421" font-size="9.2" font-family="ui-monospace, Menlo, monospace">nodeIntegration: false</text>
+
+  <rect x="68" y="332" width="190" height="56" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="163" y="354" text-anchor="middle" fill="#5A625E" font-size="9.4">仅能访问 window.dsh 桥接 API</text>
+  <text x="163" y="370" text-anchor="middle" fill="#5A625E" font-size="9.2">零文件系统与子进程直连权限</text>
+
+  <!-- Arrow Renderer <-> Preload -->
+  <line x1="274" y1="258" x2="310" y2="258" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="310" y1="276" x2="274" y2="276" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <!-- Process 2: Preload -->
+  <rect x="314" y="128" width="196" height="278" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <rect x="328" y="142" width="168" height="24" rx="5" fill="#1F2421"/>
+  <text x="412" y="158" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">Preload 安全桥</text>
+
+  <rect x="328" y="182" width="168" height="86" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="412" y="204" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">contextBridge</text>
+  <text x="412" y="222" text-anchor="middle" fill="#5A625E" font-size="9.2">exposeInMainWorld('dsh')</text>
+  <text x="412" y="240" text-anchor="middle" fill="#1F2421" font-size="9">严禁直接透传 ipcRenderer</text>
+  <text x="412" y="255" text-anchor="middle" fill="#1F2421" font-size="9">仅暴露白名单方法</text>
+
+  <rect x="328" y="282" width="168" height="106" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="340" y="302" fill="#1F2421" font-size="9.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">getEndpoint()</text>
+  <text x="340" y="320" fill="#1F2421" font-size="9.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">openExternalSafe()</text>
+  <text x="340" y="338" fill="#1F2421" font-size="9.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">onHostEvent(cb)</text>
+  <text x="340" y="356" fill="#1F2421" font-size="9.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">restartHost()</text>
+  <text x="340" y="376" fill="#5A625E" font-size="8.8">contextIsolation: true</text>
+
+  <!-- Arrow Preload <-> Main -->
+  <line x1="510" y1="258" x2="546" y2="258" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="546" y1="276" x2="510" y2="276" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <!-- Process 3: Main -->
+  <rect x="550" y="128" width="234" height="278" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.6"/>
+  <rect x="564" y="142" width="206" height="24" rx="5" fill="#1F2421"/>
+  <text x="667" y="158" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">Main 主进程 (Supervisor)</text>
+
+  <rect x="564" y="182" width="206" height="62" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="667" y="204" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">窗口生命周期与 CSP 策略</text>
+  <text x="667" y="222" text-anchor="middle" fill="#5A625E" font-size="9.2">BrowserWindow + 导航白名单</text>
+  <text x="667" y="236" text-anchor="middle" fill="#5A625E" font-size="9.2">拦截非法外链与弹窗请求</text>
+
+  <rect x="564" y="256" width="206" height="66" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="667" y="278" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700">Worker 监管与重启</text>
+  <text x="667" y="296" text-anchor="middle" fill="#1F2421" font-size="9.2">生成一次性 boot token 注入</text>
+  <text x="667" y="311" text-anchor="middle" fill="#5A625E" font-size="9.2">监听 exit/fatal 并执行退避重启</text>
+
+  <rect x="564" y="334" width="206" height="54" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="667" y="356" text-anchor="middle" fill="#1F2421" font-size="9.6" font-weight="700">IPC 路由与权限校验</text>
+  <text x="667" y="372" text-anchor="middle" fill="#5A625E" font-size="9">校验 event.senderFrame 来源</text>
+
+  <!-- Arrow Main <-> Worker -->
+  <line x1="784" y1="258" x2="824" y2="258" stroke="#B45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <line x1="824" y1="276" x2="784" y2="276" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Process 4: desktop-host worker -->
+  <rect x="828" y="128" width="240" height="278" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="842" y="142" width="212" height="24" rx="5" fill="#B45309"/>
+  <text x="948" y="158" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">desktop-host Worker</text>
+
+  <rect x="842" y="182" width="212" height="62" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="948" y="204" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">server.listen(0, '127.0.0.1')</text>
+  <text x="948" y="222" text-anchor="middle" fill="#5A625E" font-size="9.2">操作系统分配随机空闲端口</text>
+  <text x="948" y="236" text-anchor="middle" fill="#5A625E" font-size="9.2">避免多开桌面实例端口冲突</text>
+
+  <rect x="842" y="256" width="212" height="66" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="948" y="278" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">@my-dsh/* 微内核运行时</text>
+  <text x="948" y="296" text-anchor="middle" fill="#5A625E" font-size="9.2">Session / Tools / Sandbox / LLM</text>
+  <text x="948" y="311" text-anchor="middle" fill="#5A625E" font-size="9.2">SSE 流仅接受 Bearer bootToken</text>
+
+  <rect x="842" y="334" width="212" height="54" rx="7" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="948" y="356" text-anchor="middle" fill="#0F6E66" font-size="9.6" font-weight="700">故障域隔离</text>
+  <text x="948" y="372" text-anchor="middle" fill="#1F2421" font-size="9">Worker 崩溃不拖垮窗口 UI 线程</text>
+
+  <!-- Bottom Security Bar inside Main Canvas -->
+  <rect x="52" y="424" width="1016" height="52" rx="8" fill="#1F2421"/>
+  <text x="560" y="446" text-anchor="middle" fill="#E6F2F0" font-size="11" font-weight="700">三道安全边界：① Renderer 沙箱化（无 Node）   ② Preload 白名单桥接   ③ Worker 仅监听 127.0.0.1:0 + 随机 Bearer Token</text>
+  <text x="560" y="464" text-anchor="middle" fill="#D6CFC2" font-size="9.8">Renderer 通过 fetch/EventSource 直连随机回环端口流式收发事件；控制面指令一律经 Preload → Main 校验后转发。</text>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">核心原则：UI 永远不持有高危系统权限，运行时引擎作为可重启的子进程受 Main 监管，端口零硬编码。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/apps/desktop/src/{main,preload,host-worker}.ts</text>
+</svg>

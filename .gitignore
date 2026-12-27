@@ -12,6 +12,20 @@ docs/.vitepress/dist/
 .env.local
 .env.*.local
 
+# Python / PyTorch 虚拟环境与权重缓存
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.pt
+*.pth
+*.safetensors
+*.bin
+
+# my-dsh 子包构建产物与临时目录
+my-dsh/**/dist/
+.my-dsh-tmp/
+
 # 运行示例产生的临时会话数据
 .mini-dsh-data/
 *.jsonl.tmp

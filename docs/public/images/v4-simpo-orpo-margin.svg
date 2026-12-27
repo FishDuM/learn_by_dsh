@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">偏好对齐三兄弟：DPO vs SimPO vs ORPO 核心机制对比</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">从参考模型依赖、长度归一化到 SFT+对齐一体化，看清三类离线偏好优化目标的工程取舍</text>
+
+  <!-- Matrix Table Card -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Table Header Row -->
+  <rect x="48" y="118" width="176" height="44" rx="6" fill="#1F2421"/>
+  <text x="136" y="145" text-anchor="middle" fill="#FAF8F4" font-size="12.5" font-weight="700">对比维度</text>
+
+  <rect x="234" y="118" width="272" height="44" rx="6" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <text x="370" y="145" text-anchor="middle" fill="#1F2421" font-size="13.5" font-weight="700">DPO（2023）</text>
+
+  <rect x="516" y="118" width="272" height="44" rx="6" fill="#0F6E66"/>
+  <text x="652" y="145" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">SimPO（2024）</text>
+
+  <rect x="798" y="118" width="274" height="44" rx="6" fill="#B45309"/>
+  <text x="935" y="145" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">ORPO（2024）</text>
+
+  <!-- Row 1: Reference Model -->
+  <rect x="48" y="172" width="176" height="52" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="136" y="202" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">参考模型 π_ref</text>
+
+  <rect x="234" y="172" width="272" height="52" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="370" y="195" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">必须保留冻结 π_ref</text>
+  <text x="370" y="213" text-anchor="middle" fill="#5A625E" font-size="10.2">（或提前离线缓存 logprob）</text>
+
+  <rect x="516" y="172" width="272" height="52" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="652" y="195" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">无需 π_ref（Reference-Free）</text>
+  <text x="652" y="213" text-anchor="middle" fill="#1F2421" font-size="10.2">直接优化平均对数似然</text>
+
+  <rect x="798" y="172" width="274" height="52" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="935" y="195" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">无需 π_ref（Reference-Free）</text>
+  <text x="935" y="213" text-anchor="middle" fill="#1F2421" font-size="10.2">与 SFT 单阶段合并训练</text>
+
+  <!-- Row 2: Training Stages -->
+  <rect x="48" y="232" width="176" height="52" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="136" y="262" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">训练阶段数</text>
+
+  <rect x="234" y="232" width="272" height="52" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="370" y="262" text-anchor="middle" fill="#1F2421" font-size="11.2">2 阶段：先 SFT → 再 DPO</text>
+
+  <rect x="516" y="232" width="272" height="52" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="652" y="262" text-anchor="middle" fill="#1F2421" font-size="11.2">2 阶段：先 SFT → 再 SimPO</text>
+
+  <rect x="798" y="232" width="274" height="52" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="935" y="255" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">1 阶段：SFT + OR 联合优化</text>
+  <text x="935" y="273" text-anchor="middle" fill="#5A625E" font-size="10.2">显存与流程最省</text>
+
+  <!-- Row 3: Core Objective -->
+  <rect x="48" y="292" width="176" height="72" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="136" y="332" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">隐式奖励 / 损失</text>
+
+  <rect x="234" y="292" width="272" height="72" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="370" y="319" text-anchor="middle" fill="#1F2421" font-size="10.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">r = β · log(π_θ(y|x) / π_ref(y|x))</text>
+  <text x="370" y="344" text-anchor="middle" fill="#5A625E" font-size="10.2" font-family="ui-monospace, Menlo, monospace">L = -log σ(r_w - r_l)</text>
+
+  <rect x="516" y="292" width="272" height="72" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="652" y="319" text-anchor="middle" fill="#0F6E66" font-size="10.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">r = (β / |y|) · log π_θ(y|x)</text>
+  <text x="652" y="344" text-anchor="middle" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">L = -log σ(r_w - r_l - γ)</text>
+
+  <rect x="798" y="292" width="274" height="72" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="935" y="319" text-anchor="middle" fill="#B45309" font-size="10.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">L = L_SFT(y_w) + λ · L_OR</text>
+  <text x="935" y="344" text-anchor="middle" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">OR = odds(y_w) / odds(y_l)</text>
+
+  <!-- Row 4: Length Bias -->
+  <rect x="48" y="372" width="176" height="52" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="136" y="402" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">长度偏置控制</text>
+
+  <rect x="234" y="372" width="272" height="52" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="370" y="395" text-anchor="middle" fill="#B45309" font-size="11">偏爱冗长输出（logprob 累加）</text>
+  <text x="370" y="413" text-anchor="middle" fill="#5A625E" font-size="10">需额外加长度惩罚</text>
+
+  <rect x="516" y="372" width="272" height="52" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="652" y="395" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">原生 1/|y| 长度归一化</text>
+  <text x="652" y="413" text-anchor="middle" fill="#1F2421" font-size="10">并加目标边界 γ 强制拉大差距</text>
+
+  <rect x="798" y="372" width="274" height="52" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="935" y="395" text-anchor="middle" fill="#1F2421" font-size="11">odds 使用几何平均概率</text>
+  <text x="935" y="413" text-anchor="middle" fill="#5A625E" font-size="10">对长度相对钝感</text>
+
+  <!-- Row 5: Best Use Case -->
+  <rect x="48" y="432" width="176" height="48" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="136" y="460" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">推荐适用场景</text>
+
+  <rect x="234" y="432" width="272" height="48" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="370" y="460" text-anchor="middle" fill="#1F2421" font-size="11">强基线 · 需要严格 KL 锚定</text>
+
+  <rect x="516" y="432" width="272" height="48" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="652" y="460" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">追求紧凑回答 · 省显存</text>
+
+  <rect x="798" y="432" width="274" height="48" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="935" y="460" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">小模型单阶段快速 SFT+对齐</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">调参要点：DPO 的 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">β ∈ [0.05, 0.2]</tspan>；SimPO 需联合调 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">(β, γ)</tspan> 且学习率通常更低（5e-7 ~ 1e-6）；ORPO 关注 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">λ ∈ [0.1, 1.0]</tspan> 防止压垮生成流畅度</text>
+</svg>

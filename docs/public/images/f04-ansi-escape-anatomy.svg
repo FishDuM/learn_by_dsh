@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F04 ANSI 转义序列解剖：\x1b[32;1mOK\x1b[0m 究竟发了什么字节？</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">终端并不认识 CSS；它只读取字节流，遇到 ESC [ 开头就切入控制模式，改样式后再把普通文字画出来</text>
+
+  <!-- Main Anatomy Panel -->
+  <rect x="32" y="110" width="1056" height="270" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="224" height="24" rx="5" fill="#1F2421"/>
+  <text x="160" y="142" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">字节级拆解（Byte Anatomy）</text>
+
+  <!-- Byte Boxes Row -->
+  <!-- 1. ESC -->
+  <rect x="52" y="176" width="110" height="82" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="2"/>
+  <text x="107" y="210" text-anchor="middle" fill="#B45309" font-size="22" font-weight="700" font-family="ui-monospace, Menlo, monospace">\x1b</text>
+  <text x="107" y="236" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0x1B (27)</text>
+  <text x="107" y="282" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">ESC 转义符</text>
+  <text x="107" y="300" text-anchor="middle" fill="#5A625E" font-size="10">声明后面是指令</text>
+
+  <!-- 2. [ (CSI) -->
+  <rect x="174" y="176" width="84" height="82" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="2"/>
+  <text x="216" y="210" text-anchor="middle" fill="#B45309" font-size="24" font-weight="700" font-family="ui-monospace, Menlo, monospace">[</text>
+  <text x="216" y="236" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0x5B (91)</text>
+  <text x="216" y="282" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">CSI 起始</text>
+  <text x="216" y="300" text-anchor="middle" fill="#5A625E" font-size="10">控制序列引导符</text>
+
+  <!-- 3. 32;1 -->
+  <rect x="270" y="176" width="166" height="82" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="353" y="210" text-anchor="middle" fill="#0F6E66" font-size="22" font-weight="700" font-family="ui-monospace, Menlo, monospace">32;1</text>
+  <text x="353" y="236" text-anchor="middle" fill="#1F2421" font-size="10.5">分号分隔参数</text>
+  <text x="353" y="282" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">SGR 样式参数</text>
+  <text x="353" y="300" text-anchor="middle" fill="#5A625E" font-size="10">32 = 绿字 · 1 = 加粗</text>
+
+  <!-- 4. m -->
+  <rect x="448" y="176" width="84" height="82" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="490" y="210" text-anchor="middle" fill="#0F6E66" font-size="24" font-weight="700" font-family="ui-monospace, Menlo, monospace">m</text>
+  <text x="490" y="236" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0x6D</text>
+  <text x="490" y="282" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">命令结束符</text>
+  <text x="490" y="300" text-anchor="middle" fill="#5A625E" font-size="10">应用文本样式</text>
+
+  <!-- 5. OK -->
+  <rect x="556" y="176" width="184" height="82" rx="8" fill="#1F2421" stroke="#1F2421" stroke-width="2"/>
+  <text x="648" y="214" text-anchor="middle" fill="#4ADE80" font-size="28" font-weight="700" font-family="ui-monospace, Menlo, monospace">OK</text>
+  <text x="648" y="242" text-anchor="middle" fill="#D6CFC2" font-size="10">终端实际画出的字符</text>
+  <text x="648" y="282" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">可见文本载荷</text>
+  <text x="648" y="300" text-anchor="middle" fill="#5A625E" font-size="10">仅占 2 个显示宽度列</text>
+
+  <!-- 6. Reset -->
+  <rect x="764" y="176" width="304" height="82" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="916" y="210" text-anchor="middle" fill="#B45309" font-size="22" font-weight="700" font-family="ui-monospace, Menlo, monospace">\x1b[0m</text>
+  <text x="916" y="236" text-anchor="middle" fill="#1F2421" font-size="10.5">0 = Reset（重置全部属性）</text>
+  <text x="916" y="282" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">重置样式（绝不能忘！）</text>
+  <text x="916" y="300" text-anchor="middle" fill="#5A625E" font-size="10">否则后续所有输出都会变绿加粗</text>
+
+  <!-- Bracket annotation -->
+  <path d="M 52 326 L 52 340 L 532 340 L 532 326" fill="none" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="292" y="360" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">长度 9 字节，但在屏幕上的显示宽度 = 0 列</text>
+
+  <path d="M 556 326 L 556 340 L 740 340 L 740 326" fill="none" stroke="#1F2421" stroke-width="1.6"/>
+  <text x="648" y="360" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">显示宽度 = 2 列</text>
+
+  <path d="M 764 326 L 764 340 L 1068 340 L 1068 326" fill="none" stroke="#B45309" stroke-width="1.6"/>
+  <text x="916" y="360" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">显示宽度 = 0 列（恢复默认）</text>
+
+  <!-- Bottom 2 cards: Common codes & Width pitfall -->
+  <rect x="32" y="396" width="520" height="106" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="52" y="422" fill="#0F6E66" font-size="12.5" font-weight="700">常见 SGR 与光标控制码</text>
+  <text x="52" y="446" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">\x1b[31m / 32m / 33m  <tspan fill="#5A625E" font-family="-apple-system, 'PingFang SC', sans-serif">红 / 绿 / 黄前景文字</tspan></text>
+  <text x="52" y="468" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">\x1b[2K\r             <tspan fill="#5A625E" font-family="-apple-system, 'PingFang SC', sans-serif">清空当前行并回车（进度条原地刷新）</tspan></text>
+  <text x="52" y="490" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">\x1b[?25l / ?25h      <tspan fill="#5A625E" font-family="-apple-system, 'PingFang SC', sans-serif">隐藏 / 显示终端光标</tspan></text>
+
+  <rect x="572" y="396" width="516" height="106" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="592" y="422" fill="#B45309" font-size="12.5" font-weight="700">高频踩坑：字符串长度 ≠ 屏幕宽度</text>
+  <text x="592" y="448" fill="#1F2421" font-size="11.2" font-family="ui-monospace, Menlo, monospace">"\x1b[32;1mOK\x1b[0m".length === <tspan fill="#B45309" font-weight="700">13</tspan></text>
+  <text x="592" y="472" fill="#5A625E" font-size="11">如果直接拿 <tspan font-family="ui-monospace, Menlo, monospace" fill="#1F2421">.length</tspan> 来对齐表格边框，一定会错位！</text>
+  <text x="592" y="491" fill="#0F6E66" font-size="11" font-weight="700">正确做法：先去转义码再算显示列宽（如 string-width / wcwidth）</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">写日志到文件或管道时：务必检测 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">process.stdout.isTTY</tspan>，非终端环境自动剥离 ANSI 颜色码，避免出现 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">[32m</tspan> 乱码</text>
+</svg>

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F01 PyTorch Autograd：前向计算图与反向自动求导</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">前向顺着箭头算出 loss 并记下每一步算子；反向调用 loss.backward() 沿链式法则自动填回 x.grad</text>
+
+  <!-- Forward Pass Band -->
+  <rect x="32" y="114" width="1056" height="176" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="48" y="130" width="228" height="24" rx="5" fill="#0F6E66"/>
+  <text x="162" y="146" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① 前向传播 Forward Pass（→ 记录计算图）</text>
+
+  <!-- Node 1: x -->
+  <rect x="76" y="176" width="196" height="90" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="174" y="204" text-anchor="middle" fill="#0F6E66" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">x = 3.0</text>
+  <text x="174" y="228" text-anchor="middle" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">requires_grad=True</text>
+  <text x="174" y="250" text-anchor="middle" fill="#1F2421" font-size="10.8">叶子张量（需要求导）</text>
+
+  <!-- Arrow 1 -->
+  <line x1="272" y1="221" x2="430" y2="221" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+  <rect x="302" y="191" width="96" height="22" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="350" y="206" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">y = x ** 2</text>
+
+  <!-- Node 2: y = x^2 -->
+  <rect x="434" y="176" width="224" height="90" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="546" y="204" text-anchor="middle" fill="#0F6E66" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">y = 9.0</text>
+  <text x="546" y="228" text-anchor="middle" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">grad_fn=&lt;PowBackward0&gt;</text>
+  <text x="546" y="250" text-anchor="middle" fill="#1F2421" font-size="10.8">中间节点（记住乘方导数）</text>
+
+  <!-- Arrow 2 -->
+  <line x1="658" y1="221" x2="816" y2="221" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+  <rect x="684" y="191" width="104" height="22" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="736" y="206" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">loss = y + 0</text>
+
+  <!-- Node 3: loss -->
+  <rect x="820" y="176" width="224" height="90" rx="8" fill="#0F6E66"/>
+  <text x="932" y="204" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">loss = 9.0</text>
+  <text x="932" y="228" text-anchor="middle" fill="#E6F2F0" font-size="11">标量终点（0D Tensor）</text>
+  <text x="932" y="250" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">loss.backward()</text>
+
+  <!-- Vertical turn arrow from Forward to Backward -->
+  <path d="M 932 266 L 932 346" fill="none" stroke="#B45309" stroke-width="2.4" marker-end="url(#arr-ochre)"/>
+  <rect x="862" y="294" width="140" height="22" rx="11" fill="#B45309"/>
+  <text x="932" y="309" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">出发：d(loss)/d(loss) = 1</text>
+
+  <!-- Backward Pass Band -->
+  <rect x="32" y="328" width="1056" height="176" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="48" y="344" width="244" height="24" rx="5" fill="#B45309"/>
+  <text x="170" y="360" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② 反向传播 Backward Pass（← 链式法则）</text>
+
+  <!-- Grad Node 3 -->
+  <rect x="820" y="390" width="224" height="90" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <text x="932" y="420" text-anchor="middle" fill="#B45309" font-size="14" font-weight="700" font-family="ui-monospace, Menlo, monospace">d(loss)/d(loss) = 1.0</text>
+  <text x="932" y="446" text-anchor="middle" fill="#5A625E" font-size="11">起点梯度恒为 1</text>
+  <text x="932" y="466" text-anchor="middle" fill="#1F2421" font-size="10.5">向右传给上游算子</text>
+
+  <!-- Backward Arrow 2 -->
+  <line x1="820" y1="435" x2="662" y2="435" stroke="#B45309" stroke-width="2.4" marker-end="url(#arr-ochre)"/>
+  <text x="741" y="424" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">× dy/d(loss) = 1</text>
+
+  <!-- Grad Node 2 -->
+  <rect x="434" y="390" width="224" height="90" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <text x="546" y="420" text-anchor="middle" fill="#B45309" font-size="14" font-weight="700" font-family="ui-monospace, Menlo, monospace">d(loss)/dy = 1.0</text>
+  <text x="546" y="446" text-anchor="middle" fill="#5A625E" font-size="11">局部导数：d(x²)/dx = 2x</text>
+  <text x="546" y="466" text-anchor="middle" fill="#1F2421" font-size="10.5">代入 x = 3 → 2 × 3 = 6</text>
+
+  <!-- Backward Arrow 1 -->
+  <line x1="434" y1="435" x2="276" y2="435" stroke="#B45309" stroke-width="2.4" marker-end="url(#arr-ochre)"/>
+  <text x="355" y="424" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">× 2x = 6</text>
+
+  <!-- Grad Node 1: x.grad -->
+  <rect x="76" y="390" width="196" height="90" rx="8" fill="#B45309"/>
+  <text x="174" y="422" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700" font-family="ui-monospace, Menlo, monospace">x.grad = 6.0</text>
+  <text x="174" y="448" text-anchor="middle" fill="#FEF3E6" font-size="11">自动写入叶子节点</text>
+  <text x="174" y="468" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">dx = 2 × 3.0 = 6.0 ✓</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="524" width="1056" height="72" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="552" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">训练必记三件事：① 每次反传前先 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">optimizer.zero_grad()</tspan> 清空旧梯度（否则会累加！）</text>
+  <text x="560" y="578" text-anchor="middle" fill="#5A625E" font-size="11.8">② 推理/评测时套上 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">with torch.no_grad():</tspan> 省下整张计算图显存 · ③ 梯度只告诉你“往哪调能让 loss 变小”</text>
+</svg>

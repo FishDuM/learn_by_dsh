@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Byte-Level BPE 分词：从 UTF-8 字节流到子词 Token ID</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">基础词表固定为 0–255 共 256 个字节（永不出现 UNK），迭代统计并合并最高频相邻对，构建合并表 merges</text>
+
+  <!-- Step 0: Raw Text -> UTF-8 Bytes -->
+  <rect x="32" y="104" width="1056" height="90" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="194" height="24" rx="5" fill="#1F2421"/>
+  <text x="145" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Step 0：原始文本 → UTF-8 字节</text>
+  <text x="1070" y="134" text-anchor="end" fill="#5A625E" font-size="11">初始词表大小 V = 256（无 OOV 风险）</text>
+
+  <!-- Input string pill -->
+  <rect x="52" y="152" width="150" height="30" rx="6" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.2"/>
+  <text x="127" y="172" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">"low lower"</text>
+
+  <line x1="202" y1="167" x2="236" y2="167" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Byte boxes -->
+  <g font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700" text-anchor="middle">
+    <rect x="242" y="152" width="76" height="30" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+    <text x="280" y="171" fill="#0F6E66">'l' 108</text>
+    <rect x="326" y="152" width="76" height="30" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+    <text x="364" y="171" fill="#0F6E66">'o' 111</text>
+    <rect x="410" y="152" width="76" height="30" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+    <text x="448" y="171" fill="#0F6E66">'w' 119</text>
+    <rect x="494" y="152" width="76" height="30" rx="5" fill="#F2EDE4" stroke="#5A625E" stroke-width="1.2"/>
+    <text x="532" y="171" fill="#5A625E">' ' 32</text>
+    <rect x="578" y="152" width="76" height="30" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+    <text x="616" y="171" fill="#0F6E66">'l' 108</text>
+    <rect x="662" y="152" width="76" height="30" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+    <text x="700" y="171" fill="#0F6E66">'o' 111</text>
+    <rect x="746" y="152" width="76" height="30" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+    <text x="784" y="171" fill="#0F6E66">'w' 119</text>
+    <rect x="830" y="152" width="76" height="30" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+    <text x="868" y="171" fill="#1F2421">'e' 101</text>
+    <rect x="914" y="152" width="76" height="30" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+    <text x="952" y="171" fill="#1F2421">'r' 114</text>
+  </g>
+  <text x="1038" y="171" text-anchor="middle" fill="#5A625E" font-size="11.5">共 9 个字节</text>
+
+  <!-- Step 1: Merge ('l','o') -> 256 -->
+  <rect x="32" y="214" width="1056" height="86" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <rect x="48" y="226" width="290" height="24" rx="5" fill="#0F6E66"/>
+  <text x="193" y="242" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Step 1：高频对 (108, 111) 频次=2 → 新建 ID 256</text>
+  <text x="1070" y="242" text-anchor="end" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">merges[(108,111)] = 256 ("lo")</text>
+
+  <g font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700" text-anchor="middle">
+    <rect x="242" y="258" width="160" height="30" rx="5" fill="#0F6E66"/>
+    <text x="322" y="277" fill="#FFFFFF">"lo" → 256</text>
+    <rect x="410" y="258" width="76" height="30" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+    <text x="448" y="277" fill="#0F6E66">'w' 119</text>
+    <rect x="494" y="258" width="76" height="30" rx="5" fill="#F2EDE4" stroke="#5A625E" stroke-width="1.2"/>
+    <text x="532" y="277" fill="#5A625E">' ' 32</text>
+    <rect x="578" y="258" width="160" height="30" rx="5" fill="#0F6E66"/>
+    <text x="658" y="277" fill="#FFFFFF">"lo" → 256</text>
+    <rect x="746" y="258" width="76" height="30" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+    <text x="784" y="277" fill="#0F6E66">'w' 119</text>
+    <rect x="830" y="258" width="76" height="30" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+    <text x="868" y="277" fill="#1F2421">'e' 101</text>
+    <rect x="914" y="258" width="76" height="30" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+    <text x="952" y="277" fill="#1F2421">'r' 114</text>
+  </g>
+  <text x="1038" y="277" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">7 tokens</text>
+
+  <!-- Step 2: Merge (256,'w') -> 257 -->
+  <rect x="32" y="318" width="1056" height="86" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <rect x="48" y="330" width="290" height="24" rx="5" fill="#B45309"/>
+  <text x="193" y="346" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">Step 2：高频对 (256, 119) 频次=2 → 新建 ID 257</text>
+  <text x="1070" y="346" text-anchor="end" fill="#B45309" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">merges[(256,119)] = 257 ("low")</text>
+
+  <g font-family="ui-monospace, Menlo, monospace" font-size="12" font-weight="700" text-anchor="middle">
+    <rect x="242" y="362" width="244" height="30" rx="5" fill="#B45309"/>
+    <text x="364" y="381" fill="#FFFFFF">"low" → 257</text>
+    <rect x="494" y="362" width="76" height="30" rx="5" fill="#F2EDE4" stroke="#5A625E" stroke-width="1.2"/>
+    <text x="532" y="381" fill="#5A625E">' ' 32</text>
+    <rect x="578" y="362" width="244" height="30" rx="5" fill="#B45309"/>
+    <text x="700" y="381" fill="#FFFFFF">"low" → 257</text>
+    <rect x="830" y="362" width="76" height="30" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+    <text x="868" y="381" fill="#1F2421">'e' 101</text>
+    <rect x="914" y="362" width="76" height="30" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+    <text x="952" y="381" fill="#1F2421">'r' 114</text>
+  </g>
+  <text x="1038" y="381" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">5 tokens</text>
+
+  <!-- Step 3: Special Tokens + Final IDs -->
+  <rect x="32" y="422" width="1056" height="72" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="446" width="204" height="24" rx="5" fill="#1F2421"/>
+  <text x="150" y="462" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">最终输出 Token ID 序列</text>
+
+  <g font-family="ui-monospace, Menlo, monospace" font-size="12.5" font-weight="700" text-anchor="middle">
+    <rect x="276" y="441" width="90" height="34" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+    <text x="321" y="462" fill="#0F6E66">257</text>
+    <rect x="378" y="441" width="70" height="34" rx="6" fill="#F2EDE4" stroke="#5A625E" stroke-width="1.2"/>
+    <text x="413" y="462" fill="#5A625E">32</text>
+    <rect x="460" y="441" width="90" height="34" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+    <text x="505" y="462" fill="#0F6E66">257</text>
+    <rect x="562" y="441" width="70" height="34" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+    <text x="597" y="462" fill="#1F2421">101</text>
+    <rect x="644" y="441" width="70" height="34" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+    <text x="679" y="462" fill="#1F2421">114</text>
+    <rect x="726" y="441" width="110" height="34" rx="6" fill="#1F2421"/>
+    <text x="781" y="462" fill="#FAF8F4">&lt;eos&gt; 128000</text>
+  </g>
+  <text x="964" y="462" text-anchor="middle" fill="#5A625E" font-size="11.5">压缩率 ≈ 9 字节 → 5 子词 (1.8×)</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="510" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="540" text-anchor="middle" fill="#1F2421" font-size="12.2">编码/解码对称性：<tspan fill="#0F6E66" font-weight="700">encode()</tspan> 按 <tspan font-family="ui-monospace, Menlo, monospace">merges</tspan> 优先级（创建序号从小到大）贪心合并；<tspan fill="#B45309" font-weight="700">decode()</tspan> 直接拼接字节再 <tspan font-family="ui-monospace, Menlo, monospace">utf-8</tspan> 解码（容错 <tspan font-family="ui-monospace, Menlo, monospace">errors="replace"</tspan>）。</text>
+</svg>

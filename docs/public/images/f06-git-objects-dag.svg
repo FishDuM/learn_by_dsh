@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F06 Git 对象数据库：.git/objects/ 不可变有向无环图（DAG）</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">Git 不是存「差异补丁」，而是按内容哈希（SHA-1 / SHA-256）寻址的三类不可变对象：commit → tree → blob</text>
+
+  <!-- Main Frame -->
+  <rect x="32" y="110" width="1056" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Layer Labels -->
+  <text x="150" y="140" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">1. Commit 对象（快照节点）</text>
+  <text x="515" y="140" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700">2. Tree 对象（目录清单）</text>
+  <text x="895" y="140" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">3. Blob 对象（文件纯内容）</text>
+
+  <!-- Commit C2 (Newer) -->
+  <rect x="52" y="160" width="218" height="118" rx="9" fill="#FFFFFF" stroke="#1F2421" stroke-width="2"/>
+  <rect x="52" y="160" width="218" height="28" rx="8" fill="#1F2421"/>
+  <rect x="52" y="176" width="218" height="12" fill="#1F2421"/>
+  <text x="161" y="179" text-anchor="middle" fill="#FAF8F4" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">commit  c9f2a1...</text>
+  <text x="66" y="208" fill="#0F6E66" font-size="10.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">tree    83d1b0...</text>
+  <text x="66" y="226" fill="#1F2421" font-size="10.6" font-family="ui-monospace, Menlo, monospace">parent  4a7e02...</text>
+  <text x="66" y="246" fill="#5A625E" font-size="10.3">author  dev &lt;dev@local&gt;</text>
+  <text x="66" y="264" fill="#5A625E" font-size="10.3">msg     "update README"</text>
+
+  <!-- Parent arrow C2 -> C1 -->
+  <line x1="161" y1="278" x2="161" y2="318" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <text x="172" y="303" fill="#5A625E" font-size="10.2" font-weight="700">parent</text>
+
+  <!-- Commit C1 (Older) -->
+  <rect x="52" y="322" width="218" height="106" rx="9" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <rect x="52" y="322" width="218" height="28" rx="8" fill="#5A625E"/>
+  <rect x="52" y="338" width="218" height="12" fill="#5A625E"/>
+  <text x="161" y="341" text-anchor="middle" fill="#FAF8F4" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">commit  4a7e02...</text>
+  <text x="66" y="370" fill="#0F6E66" font-size="10.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">tree    11c8a9...</text>
+  <text x="66" y="388" fill="#5A625E" font-size="10.3">parent  (初始提交无父节点)</text>
+  <text x="66" y="408" fill="#5A625E" font-size="10.3">msg     "init repo"</text>
+
+  <!-- Arrows Commit -> Tree -->
+  <line x1="270" y1="205" x2="366" y2="205" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="270" y1="368" x2="366" y2="368" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Tree T2 (Root v2) -->
+  <rect x="370" y="160" width="268" height="118" rx="9" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <rect x="370" y="160" width="268" height="28" rx="8" fill="#0F6E66"/>
+  <rect x="370" y="176" width="268" height="12" fill="#0F6E66"/>
+  <text x="504" y="179" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">tree  83d1b0... (根目录 v2)</text>
+  <text x="384" y="210" fill="#1F2421" font-size="10.6" font-family="ui-monospace, Menlo, monospace">100644 blob <tspan fill="#B45309" font-weight="700">e7b412</tspan>  README.md</text>
+  <text x="384" y="232" fill="#1F2421" font-size="10.6" font-family="ui-monospace, Menlo, monospace">100644 blob <tspan fill="#B45309" font-weight="700">92fa01</tspan>  app.py</text>
+  <text x="384" y="256" fill="#0F6E66" font-size="10">app.py 未改动 → 直接复用旧 blob 哈希！</text>
+
+  <!-- Tree T1 (Root v1) -->
+  <rect x="370" y="322" width="268" height="106" rx="9" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="370" y="322" width="268" height="28" rx="8" fill="#0F6E66"/>
+  <rect x="370" y="338" width="268" height="12" fill="#0F6E66"/>
+  <text x="504" y="341" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">tree  11c8a9... (根目录 v1)</text>
+  <text x="384" y="372" fill="#1F2421" font-size="10.6" font-family="ui-monospace, Menlo, monospace">100644 blob <tspan fill="#B45309" font-weight="700">2d05c8</tspan>  README.md</text>
+  <text x="384" y="394" fill="#1F2421" font-size="10.6" font-family="ui-monospace, Menlo, monospace">100644 blob <tspan fill="#B45309" font-weight="700">92fa01</tspan>  app.py</text>
+
+  <!-- Arrows Tree -> Blob -->
+  <path d="M 638 206 C 690 206, 690 198, 738 198" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <path d="M 638 228 C 685 228, 685 292, 738 292" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <path d="M 638 390 C 685 390, 685 308, 738 308" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <path d="M 638 368 C 690 368, 690 388, 738 388" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Blob B1: README v2 -->
+  <rect x="742" y="160" width="326" height="76" rx="9" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <text x="758" y="183" fill="#B45309" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">blob  e7b412...</text>
+  <text x="900" y="183" fill="#5A625E" font-size="10">（新建副本）</text>
+  <rect x="758" y="193" width="294" height="32" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="770" y="213" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">"# My Project\nv2 notes"</text>
+
+  <!-- Blob B2: app.py (Shared!) -->
+  <rect x="742" y="256" width="326" height="82" rx="9" fill="#FFFFFF" stroke="#B45309" stroke-width="2.2"/>
+  <text x="758" y="279" fill="#B45309" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">blob  92fa01...</text>
+  <rect x="902" y="264" width="150" height="20" rx="4" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="977" y="278" text-anchor="middle" fill="#0F6E66" font-size="9.8" font-weight="700">✓ 两个提交共享同一份</text>
+  <rect x="758" y="292" width="294" height="34" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="770" y="313" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">"def main(): print('ok')"</text>
+
+  <!-- Blob B3: README v1 -->
+  <rect x="742" y="356" width="326" height="72" rx="9" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="758" y="379" fill="#B45309" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">blob  2d05c8...</text>
+  <text x="900" y="379" fill="#5A625E" font-size="10">（历史版本保留）</text>
+  <rect x="758" y="388" width="294" height="30" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="770" y="407" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">"# My Project"</text>
+
+  <!-- Content-addressed path note -->
+  <rect x="52" y="444" width="1016" height="44" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="72" y="470" fill="#1F2421" font-size="11.5">磁盘存放路径：<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66" font-weight="700">.git/objects/92/fa01...</tspan>（哈希前 2 位做目录分片） · 查看命令：<tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">git cat-file -p &lt;hash&gt;</tspan> · 内容不变则哈希永恒不变，天然去重 + 防篡改</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">本质：Git 是一张只追加、不改写旧节点的快照图 —— <tspan font-family="ui-monospace, Menlo, monospace" fill="#1F2421">commit</tspan> 指 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">tree</tspan>，<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">tree</tspan> 指 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">blob</tspan>（文件名存在 tree 里，不在 blob 里）</text>
+</svg>

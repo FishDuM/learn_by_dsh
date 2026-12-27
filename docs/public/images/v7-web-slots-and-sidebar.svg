@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 7 · React Web Studio：ui-slots 插件槽位、右侧边栏与构建产物</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/apps/web · 动态插槽扩展、未读徽标状态同步与 vite build 静态产出</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left/Center: Web Studio Browser Frame -->
+  <rect x="52" y="122" width="714" height="354" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.6"/>
+  <!-- Browser Top Bar -->
+  <rect x="52" y="122" width="714" height="38" rx="10" fill="#1F2421"/>
+  <rect x="52" y="148" width="714" height="12" fill="#1F2421"/>
+  <circle cx="72" cy="141" r="4.5" fill="#B45309"/>
+  <circle cx="88" cy="141" r="4.5" fill="#D6CFC2"/>
+  <circle cx="104" cy="141" r="4.5" fill="#0F6E66"/>
+  <text x="128" y="145" fill="#FAF8F4" font-size="10.8" font-weight="700">DSH Web Studio</text>
+  <rect x="556" y="129" width="110" height="22" rx="11" fill="#0F6E66"/>
+  <text x="611" y="144" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">profile: web</text>
+  <!-- Unread badge on sidebar toggle -->
+  <rect x="676" y="129" width="76" height="22" rx="11" fill="#FFFFFF"/>
+  <text x="706" y="144" text-anchor="middle" fill="#1F2421" font-size="9.4" font-weight="700">通知</text>
+  <circle cx="739" cy="134" r="9" fill="#B45309"/>
+  <text x="739" y="138" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">3</text>
+
+  <!-- Left Rail: Sessions -->
+  <rect x="64" y="172" width="144" height="292" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="76" y="192" fill="#5A625E" font-size="9.8" font-weight="700">会话列表</text>
+  <rect x="74" y="204" width="124" height="36" rx="5" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="84" y="220" fill="#1F2421" font-size="9.6" font-weight="700">修复 parser</text>
+  <text x="84" y="233" fill="#0F6E66" font-size="8.6">active · SSE</text>
+
+  <rect x="74" y="248" width="124" height="36" rx="5" fill="#FAF8F4" stroke="#D6CFC2"/>
+  <text x="84" y="264" fill="#1F2421" font-size="9.6">重构 gateway</text>
+  <circle cx="182" cy="266" r="8" fill="#B45309"/>
+  <text x="182" y="270" text-anchor="middle" fill="#FFFFFF" font-size="8.8" font-weight="700">2</text>
+
+  <rect x="74" y="292" width="124" height="36" rx="5" fill="#FAF8F4" stroke="#D6CFC2"/>
+  <text x="84" y="308" fill="#1F2421" font-size="9.6">评测回归</text>
+  <circle cx="182" cy="310" r="8" fill="#B45309"/>
+  <text x="182" y="314" text-anchor="middle" fill="#FFFFFF" font-size="8.8" font-weight="700">1</text>
+
+  <!-- Main Viewport: Chat / Trajectory Tabs -->
+  <rect x="218" y="172" width="318" height="292" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <rect x="230" y="182" width="82" height="22" rx="4" fill="#0F6E66"/>
+  <text x="271" y="197" text-anchor="middle" fill="#FFFFFF" font-size="9.4" font-weight="700">ui-chat</text>
+  <rect x="318" y="182" width="96" height="22" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <text x="366" y="197" text-anchor="middle" fill="#5A625E" font-size="9.4">ui-trajectory</text>
+
+  <rect x="230" y="216" width="294" height="176" rx="6" fill="#FAF8F4" stroke="#D6CFC2"/>
+  <text x="242" y="238" fill="#1F2421" font-size="9.8" font-weight="700">消息流视口</text>
+  <rect x="242" y="248" width="270" height="32" rx="5" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="252" y="268" fill="#5A625E" font-size="9.2">用户消息 · 附件 Diff · 审批卡片</text>
+  <rect x="242" y="288" width="270" height="44" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="0.9"/>
+  <text x="252" y="307" fill="#1F2421" font-size="9.2">流式 SSE 响应（支持暂停与重试）</text>
+  <text x="252" y="322" fill="#0F6E66" font-size="8.8" font-family="ui-monospace, Menlo, monospace">unreadCount 仅在切出当前会话时累加</text>
+  <rect x="242" y="340" width="270" height="36" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-dasharray="4 3"/>
+  <text x="377" y="362" text-anchor="middle" fill="#B45309" font-size="9.2" font-weight="700">slot: "message.footer"（插件注入区）</text>
+
+  <!-- Composer + Action Slot -->
+  <rect x="230" y="402" width="294" height="50" rx="6" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.2"/>
+  <text x="242" y="424" fill="#5A625E" font-size="9.4">输入指令或 /slash 命令...</text>
+  <rect x="414" y="418" width="102" height="24" rx="4" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="465" y="434" text-anchor="middle" fill="#0F6E66" font-size="8.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">slot: composer</text>
+
+  <!-- Right Sidebar with ui-slots -->
+  <rect x="546" y="172" width="208" height="292" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="558" y="192" fill="#0F6E66" font-size="10" font-weight="700">右侧边栏 (ui-slots)</text>
+
+  <rect x="556" y="204" width="188" height="72" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-dasharray="4 3"/>
+  <text x="566" y="222" fill="#0F6E66" font-size="9.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">slot: "sidebar.top"</text>
+  <text x="566" y="240" fill="#1F2421" font-size="9.2">Code Review 插件面板</text>
+  <text x="566" y="256" fill="#5A625E" font-size="8.6">展示变更风险与待办清单</text>
+
+  <rect x="556" y="286" width="188" height="78" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-dasharray="4 3"/>
+  <text x="566" y="304" fill="#B45309" font-size="9.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">slot: "sidebar.panel"</text>
+  <text x="566" y="322" fill="#1F2421" font-size="9.2">Settings Migration</text>
+  <text x="566" y="338" fill="#5A625E" font-size="8.6">检测旧配置并一键预览迁移</text>
+
+  <rect x="556" y="374" width="188" height="78" rx="6" fill="#F2EDE4" stroke="#1F2421" stroke-dasharray="4 3"/>
+  <text x="566" y="392" fill="#1F2421" font-size="9.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">slot: "sidebar.footer"</text>
+  <text x="566" y="410" fill="#1F2421" font-size="9.2">Local PyTorch 状态卡</text>
+  <text x="566" y="426" fill="#5A625E" font-size="8.6">延迟 · 显存 · SSE 心跳</text>
+
+  <!-- Right Panel: Slot Registry + Vite Build Output -->
+  <rect x="786" y="122" width="282" height="354" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="802" y="136" width="224" height="24" rx="5" fill="#1F2421"/>
+  <text x="914" y="152" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">插槽注册与 vite build</text>
+
+  <rect x="802" y="176" width="250" height="122" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="814" y="196" fill="#0F6E66" font-size="10.4" font-weight="700">SlotRegistry.register()</text>
+  <rect x="814" y="206" width="226" height="54" rx="5" fill="#FAF8F4" stroke="#D6CFC2"/>
+  <text x="822" y="222" fill="#1F2421" font-size="9" font-family="ui-monospace, Menlo, monospace">slots.register('sidebar.top', {</text>
+  <text x="822" y="236" fill="#0F6E66" font-size="9" font-family="ui-monospace, Menlo, monospace">  order: 10, component: Panel</text>
+  <text x="822" y="250" fill="#1F2421" font-size="9" font-family="ui-monospace, Menlo, monospace">})</text>
+  <text x="814" y="278" fill="#5A625E" font-size="9.4">按 order 排序，卸载时自动回收</text>
+  <text x="814" y="291" fill="#5A625E" font-size="9.4">单个面板崩溃由 ErrorBoundary 兜底</text>
+
+  <line x1="927" y1="298" x2="927" y2="318" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <rect x="802" y="322" width="250" height="138" rx="8" fill="#1F2421"/>
+  <text x="814" y="344" fill="#E6F2F0" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">$ vite build</text>
+  <text x="814" y="366" fill="#FAF8F4" font-size="9.2" font-family="ui-monospace, Menlo, monospace">dist/index.html         0.6 kB</text>
+  <text x="814" y="384" fill="#FAF8F4" font-size="9.2" font-family="ui-monospace, Menlo, monospace">dist/assets/index.css  14.2 kB</text>
+  <text x="814" y="402" fill="#E6F2F0" font-size="9.2" font-family="ui-monospace, Menlo, monospace">dist/assets/vendor.js  92.8 kB</text>
+  <text x="814" y="420" fill="#D6CFC2" font-size="9.2" font-family="ui-monospace, Menlo, monospace">dist/assets/slots.js   18.4 kB</text>
+  <text x="814" y="446" fill="#D6CFC2" font-size="9">由宿主 HTTP 服务静态托管（无须独立 dev server）</text>
+
+  <!-- Connector arrow -->
+  <line x1="766" y1="298" x2="786" y2="298" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">扩展性保证：插件通过声明式 ui-slots 挂载 UI 面板，无需修改 Web Studio 主布局源码即可完成热插拔与错误隔离。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/apps/web/src/slots/SlotHost.tsx · Sidebar.tsx · vite.config.ts</text>
+</svg>

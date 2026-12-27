@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F03 受控组件 vs 非受控组件：谁才是输入框的「单一事实来源」</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">受控输入把值交给 React state 统一管理，随时可校验、禁用按钮或一键清空</text>
+
+  <!-- Left Panel: Controlled Component -->
+  <rect x="32" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="234" height="24" rx="5" fill="#0F6E66"/>
+  <text x="165" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">推荐：受控输入（Controlled）</text>
+
+  <!-- Code box left -->
+  <rect x="48" y="162" width="484" height="64" rx="7" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="64" y="186" fill="#0F6E66" font-size="11.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;input</text>
+  <text x="80" y="205" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">value={<tspan fill="#0F6E66" font-weight="700">text</tspan>}  onChange={e =&gt; <tspan fill="#0F6E66" font-weight="700">setText</tspan>(e.target.value)} /&gt;</text>
+
+  <!-- Loop diagram left -->
+  <rect x="92" y="252" width="166" height="72" rx="9" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="175" y="280" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700">React State</text>
+  <text x="175" y="302" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">text = "你好"</text>
+
+  <rect x="328" y="252" width="166" height="72" rx="9" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <text x="411" y="280" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">浏览器 &lt;input&gt;</text>
+  <text x="411" y="302" text-anchor="middle" fill="#5A625E" font-size="11">画面显示："你好"</text>
+
+  <!-- Top arrow: value={text} -->
+  <path d="M 258 272 L 320 272" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <text x="289" y="264" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">value={text}</text>
+
+  <!-- Bottom arrow: onChange -> setText -->
+  <path d="M 328 308 L 266 308" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <text x="297" y="324" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">onChange()</text>
+
+  <!-- User typing badge -->
+  <rect x="336" y="344" width="150" height="28" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="411" y="362" text-anchor="middle" fill="#1F2421" font-size="10.5">键盘输入 → 触发回调</text>
+
+  <!-- Single source of truth badge -->
+  <rect x="92" y="344" width="166" height="28" rx="6" fill="#0F6E66"/>
+  <text x="175" y="362" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">单一事实来源 ✓</text>
+
+  <!-- Benefits card -->
+  <rect x="48" y="392" width="484" height="94" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="66" y="416" fill="#0F6E66" font-size="12" font-weight="700">为什么聊天框常用受控组件？</text>
+  <text x="66" y="439" fill="#1F2421" font-size="11.2">• 发送前直接禁用：<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">disabled={!text.trim()}</tspan></text>
+  <text x="66" y="459" fill="#1F2421" font-size="11.2">• 发送后一行清空：<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">setText("")</tspan></text>
+  <text x="66" y="479" fill="#1F2421" font-size="11.2">• 实时字数统计、格式校验与草稿同步都读取同一个 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">text</tspan></text>
+
+  <!-- Right Panel: Uncontrolled Component -->
+  <rect x="572" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="126" width="246" height="24" rx="5" fill="#B45309"/>
+  <text x="711" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">对比：非受控输入（Uncontrolled）</text>
+
+  <!-- Code box right -->
+  <rect x="588" y="162" width="484" height="64" rx="7" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="604" y="186" fill="#B45309" font-size="11.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;input <tspan fill="#1F2421" font-weight="400">ref={inputRef} defaultValue="" /&gt;</tspan></text>
+  <text x="604" y="206" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">// 提交时才去读：inputRef.current.value</text>
+
+  <!-- Diagram right -->
+  <rect x="632" y="252" width="166" height="72" rx="9" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.6" stroke-dasharray="5,3"/>
+  <text x="715" y="280" text-anchor="middle" fill="#5A625E" font-size="12.5" font-weight="700">React State</text>
+  <text x="715" y="302" text-anchor="middle" fill="#5A625E" font-size="11">（不知道输入了什么）</text>
+
+  <rect x="868" y="252" width="166" height="72" rx="9" fill="#FEF3E6" stroke="#B45309" stroke-width="2"/>
+  <text x="951" y="280" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">浏览器 DOM</text>
+  <text x="951" y="302" text-anchor="middle" fill="#1F2421" font-size="11">自己保存："你好"</text>
+
+  <!-- Pull arrow on submit -->
+  <path d="M 868 288 L 806 288" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <text x="837" y="278" text-anchor="middle" fill="#B45309" font-size="9.5" font-weight="700">仅提交时读</text>
+
+  <rect x="868" y="344" width="166" height="28" rx="6" fill="#B45309"/>
+  <text x="951" y="362" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">DOM 是唯一真相</text>
+
+  <!-- Tradeoff card -->
+  <rect x="588" y="392" width="484" height="94" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="606" y="416" fill="#B45309" font-size="12" font-weight="700">适用场景与注意点</text>
+  <text x="606" y="439" fill="#1F2421" font-size="11.2">• 文件上传 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">&lt;input type="file"&gt;</tspan> 浏览器强制只能非受控</text>
+  <text x="606" y="459" fill="#1F2421" font-size="11.2">• 超简单的一次性表单，配合 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">new FormData(e.target)</tspan> 更省事</text>
+  <text x="606" y="479" fill="#5A625E" font-size="11.2">• 切忌同时写 <tspan font-family="ui-monospace, Menlo, monospace">value</tspan> 却忘写 <tspan font-family="ui-monospace, Menlo, monospace">onChange</tspan>（输入框会卡死只读）</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">口诀：需要实时联动（字数 / 禁用 / 清空）选<tspan fill="#0F6E66">受控组件</tspan>；只在点击提交时取一次值（或上传文件）选<tspan fill="#B45309">非受控组件</tspan></text>
+</svg>

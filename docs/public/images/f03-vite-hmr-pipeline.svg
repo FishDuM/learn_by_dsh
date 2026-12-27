@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F03 Vite 工作流：开发时原生 ESM + 热更新 vs 生产环境打包构建</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">开发阶段不预先打包整站，改哪个文件就替换哪个模块；发布上线再交给 Rollup 压缩合并</text>
+
+  <!-- Top Track: Dev Server (vite) -->
+  <rect x="32" y="110" width="1056" height="196" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="124" width="236" height="24" rx="5" fill="#0F6E66"/>
+  <text x="166" y="140" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">开发模式：npm run dev（vite）</text>
+
+  <!-- Source file -->
+  <rect x="52" y="166" width="180" height="114" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="142" y="189" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">保存单个源码文件</text>
+  <rect x="66" y="200" width="152" height="24" rx="4" fill="#E6F2F0"/>
+  <text x="142" y="216" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">Composer.tsx ✎</text>
+  <rect x="66" y="230" width="152" height="20" rx="4" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="142" y="244" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">Sidebar.tsx（未动）</text>
+  <text x="142" y="268" text-anchor="middle" fill="#5A625E" font-size="9.5">仅编译改动文件</text>
+
+  <line x1="232" y1="223" x2="274" y2="223" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Vite Dev Server -->
+  <rect x="282" y="166" width="234" height="114" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <text x="399" y="191" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">Vite Dev Server（原生 ESM）</text>
+  <rect x="298" y="204" width="202" height="28" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="399" y="222" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="600" font-family="ui-monospace, Menlo, monospace">TSX → JS（按需即时转译）</text>
+  <text x="399" y="254" text-anchor="middle" fill="#5A625E" font-size="10.2">通过 WebSocket 推送 HMR 更新</text>
+  <text x="399" y="270" text-anchor="middle" fill="#5A625E" font-size="9.8">第三方依赖已用 esbuild 预构建</text>
+
+  <line x1="516" y1="223" x2="558" y2="223" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Browser HMR swap -->
+  <rect x="566" y="166" width="268" height="114" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="700" y="191" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">浏览器热替换（HMR Swap）</text>
+  <text x="700" y="216" text-anchor="middle" fill="#1F2421" font-size="10.5">只替换 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700" fill="#0F6E66">Composer</tspan> 模块</text>
+  <text x="700" y="236" text-anchor="middle" fill="#1F2421" font-size="10.5">无需整页刷新，当前输入与</text>
+  <text x="700" y="255" text-anchor="middle" fill="#1F2421" font-size="10.5">滚动位置 <tspan font-weight="700" fill="#0F6E66">完整保留 ✓</tspan></text>
+
+  <!-- Dev highlight badge -->
+  <rect x="858" y="178" width="206" height="90" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="961" y="204" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">开发体验特点</text>
+  <text x="961" y="228" text-anchor="middle" fill="#1F2421" font-size="11">启动：毫秒级冷启动</text>
+  <text x="961" y="249" text-anchor="middle" fill="#1F2421" font-size="11">更新：毫秒级局部热更新</text>
+
+  <!-- Bottom Track: Production Build (vite build) -->
+  <rect x="32" y="324" width="1056" height="178" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="338" width="248" height="24" rx="5" fill="#B45309"/>
+  <text x="172" y="354" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">生产模式：npm run build（vite build）</text>
+
+  <!-- All Source files -->
+  <rect x="52" y="378" width="180" height="106" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <text x="142" y="402" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">全部源码与静态资源</text>
+  <text x="142" y="426" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">src/*.tsx · *.css</text>
+  <text x="142" y="445" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">node_modules/react</text>
+  <text x="142" y="464" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">public/images/*</text>
+
+  <line x1="232" y1="431" x2="274" y2="431" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Rollup Bundle -->
+  <rect x="282" y="378" width="234" height="106" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <text x="399" y="403" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">Rollup 打包优化</text>
+  <text x="399" y="426" text-anchor="middle" fill="#5A625E" font-size="10.2">• Tree-shaking 移除未用代码</text>
+  <text x="399" y="445" text-anchor="middle" fill="#5A625E" font-size="10.2">• 合并拆包 + 代码压缩（Minify）</text>
+  <text x="399" y="464" text-anchor="middle" fill="#5A625E" font-size="10.2">• 生成带内容哈希的文件名</text>
+
+  <line x1="516" y1="431" x2="558" y2="431" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+
+  <!-- dist/ output -->
+  <rect x="566" y="378" width="268" height="106" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <text x="700" y="402" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">产物目录：dist/</text>
+  <text x="590" y="426" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">dist/index.html</text>
+  <text x="590" y="445" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">dist/assets/index-a9f2.js</text>
+  <text x="590" y="464" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">dist/assets/index-31c0.css</text>
+
+  <!-- Prod highlight badge -->
+  <rect x="858" y="388" width="206" height="86" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="961" y="413" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">线上部署特点</text>
+  <text x="961" y="436" text-anchor="middle" fill="#1F2421" font-size="11">纯静态文件，可放 CDN</text>
+  <text x="961" y="456" text-anchor="middle" fill="#1F2421" font-size="11">哈希文件名利于长期缓存</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">重要区别：本地 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">vite dev</tspan> 不会做完整类型检查；上线前务必跑 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">tsc --noEmit &amp;&amp; vite build</tspan></text>
+</svg>

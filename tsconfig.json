@@ -3,7 +3,8 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "lib": ["ES2022", "DOM"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": false,
@@ -14,6 +15,11 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["stages/**/*.ts"],
-  "exclude": ["node_modules", "reference", "docs"]
+  "include": [
+    "my-dsh/packages/*/src/**/*.ts",
+    "my-dsh/packages/*/starter/**/*.ts",
+    "my-dsh/apps/*/src/**/*.ts",
+    "my-dsh/apps/*/src/**/*.tsx"
+  ],
+  "exclude": ["node_modules", "docs", "legacy", "reference", ".venv"]
 }

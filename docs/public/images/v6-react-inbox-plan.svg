@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 6 · 提示词动静分离、Inbox 三通道与 Turn/Step ReAct 状态机</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/packages/agent · 保护 KV Cache 前缀命中率、消息插队语义、双层循环与 PlanMode 只读隔离</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left Column: Static/Dynamic Prompt Split (KV Cache) -->
+  <rect x="52" y="122" width="290" height="354" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="68" y="136" width="232" height="24" rx="5" fill="#1F2421"/>
+  <text x="184" y="152" text-anchor="middle" fill="#FAF8F4" font-size="10.8" font-weight="700">1. 提示词动静分离（KV Cache）</text>
+
+  <rect x="68" y="176" width="258" height="122" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="84" y="198" fill="#0F6E66" font-size="10.6" font-weight="700">Static Prefix（字节级稳定）</text>
+  <text x="84" y="218" fill="#1F2421" font-size="9.6">• 系统角色指令与安全边界</text>
+  <text x="84" y="236" fill="#1F2421" font-size="9.6">• 固定顺序的工具 JSON Schema</text>
+  <text x="84" y="254" fill="#1F2421" font-size="9.6">• 仓库级 AGENTS.md 基线规范</text>
+  <rect x="84" y="266" width="226" height="20" rx="4" fill="#0F6E66"/>
+  <text x="197" y="280" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">命中服务端 KV Prefix Cache</text>
+
+  <line x1="197" y1="298" x2="197" y2="318" stroke="#B45309" stroke-width="2" stroke-dasharray="4 3"/>
+
+  <rect x="68" y="322" width="258" height="136" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="84" y="344" fill="#B45309" font-size="10.6" font-weight="700">Dynamic Suffix（每轮可变）</text>
+  <text x="84" y="364" fill="#1F2421" font-size="9.6">• 当前时间戳 / Git 分支状态</text>
+  <text x="84" y="382" fill="#1F2421" font-size="9.6">• PlanMode 状态标记与活跃任务</text>
+  <text x="84" y="400" fill="#1F2421" font-size="9.6">• 新增用户消息与工具观测结果</text>
+  <text x="84" y="418" fill="#1F2421" font-size="9.6">• 按需激活的 Skill 指令片段</text>
+  <text x="197" y="444" text-anchor="middle" fill="#5A625E" font-size="9.2">严禁把可变字段塞进系统前缀</text>
+
+  <!-- Center Top: 3-Channel Inbox -->
+  <rect x="360" y="122" width="386" height="148" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="376" y="136" width="218" height="24" rx="5" fill="#0F6E66"/>
+  <text x="485" y="152" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">2. 三通道 Inbox 消息队列</text>
+
+  <rect x="376" y="172" width="110" height="84" rx="7" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.3"/>
+  <text x="431" y="194" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">followup</text>
+  <text x="431" y="214" text-anchor="middle" fill="#5A625E" font-size="9.2">等待当前 Turn</text>
+  <text x="431" y="229" text-anchor="middle" fill="#5A625E" font-size="9.2">完成后开启</text>
+  <text x="431" y="244" text-anchor="middle" fill="#5A625E" font-size="9.2">下一轮</text>
+
+  <rect x="498" y="172" width="110" height="84" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="553" y="194" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">steer</text>
+  <text x="553" y="214" text-anchor="middle" fill="#1F2421" font-size="9.2">当前 Step 结束</text>
+  <text x="553" y="229" text-anchor="middle" fill="#1F2421" font-size="9.2">立即纠偏并</text>
+  <text x="553" y="244" text-anchor="middle" fill="#B45309" font-size="9.2">改变后续计划</text>
+
+  <rect x="620" y="172" width="110" height="84" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="675" y="194" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">inject</text>
+  <text x="675" y="214" text-anchor="middle" fill="#1F2421" font-size="9.2">静默附着上下文</text>
+  <text x="675" y="229" text-anchor="middle" fill="#1F2421" font-size="9.2">不单独触发</text>
+  <text x="675" y="244" text-anchor="middle" fill="#0F6E66" font-size="9.2">新模型回合</text>
+
+  <!-- Center Bottom: Turn / Step ReAct Loop -->
+  <rect x="360" y="286" width="386" height="190" rx="10" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="376" y="300" width="248" height="24" rx="5" fill="#1F2421"/>
+  <text x="500" y="316" text-anchor="middle" fill="#FAF8F4" font-size="10.8" font-weight="700">3. 双层循环：Turn → Step ReAct</text>
+
+  <!-- Outer Turn Box -->
+  <rect x="376" y="336" width="354" height="124" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.3"/>
+  <text x="390" y="355" fill="#1F2421" font-size="9.6" font-weight="700">外层 Turn（用户一次意图 / 一次交付边界）</text>
+
+  <!-- Step boxes -->
+  <rect x="392" y="370" width="84" height="50" rx="6" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="434" y="391" text-anchor="middle" fill="#0F6E66" font-size="9.8" font-weight="700">Reason</text>
+  <text x="434" y="407" text-anchor="middle" fill="#5A625E" font-size="8.8">流式推理</text>
+
+  <line x1="476" y1="395" x2="498" y2="395" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="502" y="370" width="84" height="50" rx="6" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="544" y="391" text-anchor="middle" fill="#B45309" font-size="9.8" font-weight="700">Act</text>
+  <text x="544" y="407" text-anchor="middle" fill="#5A625E" font-size="8.8">工具管线</text>
+
+  <line x1="586" y1="395" x2="608" y2="395" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="612" y="370" width="102" height="50" rx="6" fill="#F2EDE4" stroke="#1F2421"/>
+  <text x="663" y="391" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">Observe</text>
+  <text x="663" y="407" text-anchor="middle" fill="#5A625E" font-size="8.8">结果 + steer 队列</text>
+
+  <!-- Loopback arrow -->
+  <path d="M 663 420 L 663 444 L 434 444 L 434 424" fill="none" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <text x="548" y="454" text-anchor="middle" fill="#0F6E66" font-size="8.8">若含 tool_calls 且未达 maxSteps → 继续下一 Step</text>
+
+  <!-- Arrow from Inbox to Loop -->
+  <line x1="553" y1="270" x2="553" y2="286" stroke="#B45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <!-- Right Column: PlanMode -->
+  <rect x="764" y="122" width="304" height="354" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="780" y="136" width="212" height="24" rx="5" fill="#B45309"/>
+  <text x="886" y="152" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">4. PlanMode 阶段隔离</text>
+
+  <rect x="780" y="176" width="272" height="106" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="916" y="198" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700">规划态（只读探索）</text>
+  <text x="796" y="220" fill="#0F6E66" font-size="9.6">✓ 允许：read_file · glob · grep · git status</text>
+  <text x="796" y="238" fill="#B45309" font-size="9.6">✕ 阻断：write_file · edit_file · 写命令</text>
+  <text x="796" y="256" fill="#5A625E" font-size="9.4">产出：结构化修改计划与风险清单</text>
+  <text x="796" y="272" fill="#5A625E" font-size="9.2">通过工具守卫硬性执行，非仅靠提示词</text>
+
+  <line x1="916" y1="282" x2="916" y2="314" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+  <text x="962" y="302" text-anchor="middle" fill="#0F6E66" font-size="9.2" font-weight="700">用户确认计划</text>
+
+  <rect x="780" y="318" width="272" height="106" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="916" y="340" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700">执行态（受控写入）</text>
+  <text x="796" y="362" fill="#1F2421" font-size="9.6">• 解锁编辑与测试命令工具</text>
+  <text x="796" y="380" fill="#1F2421" font-size="9.6">• 仍受 Guard + Sandbox 双重约束</text>
+  <text x="796" y="398" fill="#1F2421" font-size="9.6">• 遇偏差可通过 steer 动态回退规划</text>
+  <text x="796" y="414" fill="#0F6E66" font-size="9.2">完成后汇报 diff 与验证结果</text>
+
+  <rect x="780" y="436" width="272" height="26" rx="5" fill="#1F2421"/>
+  <text x="916" y="453" text-anchor="middle" fill="#FAF8F4" font-size="9.6" font-weight="700">状态切换写入事件日志，支持断点恢复</text>
+
+  <!-- Connector Arrows -->
+  <line x1="342" y1="360" x2="360" y2="360" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <line x1="746" y1="360" x2="764" y2="360" stroke="#B45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">运行循环要点：前缀字节稳定保 Cache；Inbox 三通道分离排队与插队；PlanMode 通过工具守卫落实只读边界。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/packages/agent/src/prompt.ts · inbox.ts · loop.ts · plan-mode.ts</text>
+</svg>

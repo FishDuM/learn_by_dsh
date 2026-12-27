@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F01 类（Blueprint → 实例）与 with open() 安全文件门</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">用 class 把数据和方法打包成蓝图；用上下文管理器 with 保证文件句柄在任何情况下自动关闭</text>
+
+  <!-- Left Panel: Class blueprint -> Object instances -->
+  <rect x="32" y="112" width="516" height="422" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="160" height="22" rx="4" fill="#0F6E66"/>
+  <text x="128" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">左图：面向对象建模</text>
+  <text x="48" y="176" fill="#1F2421" font-size="15.5" font-weight="700">一份 Class 蓝图，创建多个独立实例</text>
+
+  <!-- Blueprint card -->
+  <rect x="64" y="194" width="452" height="126" rx="8" fill="#1F2421"/>
+  <text x="82" y="218" fill="#5EEAD4" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">class LinearLayer:</text>
+  <text x="102" y="242" fill="#FAF8F4" font-size="11.5" font-family="ui-monospace, Menlo, monospace">def __init__(self, in_dim, out_dim):</text>
+  <text x="122" y="264" fill="#D6CFC2" font-size="11" font-family="ui-monospace, Menlo, monospace">self.in_dim = in_dim   # 属性：各自独立</text>
+  <text x="122" y="284" fill="#D6CFC2" font-size="11" font-family="ui-monospace, Menlo, monospace">self.out_dim = out_dim</text>
+  <text x="102" y="306" fill="#FCD34D" font-size="11.5" font-family="ui-monospace, Menlo, monospace">def forward(self, x): ...  # 共享方法</text>
+
+  <!-- Arrows to two instances -->
+  <line x1="190" y1="320" x2="170" y2="366" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="390" y1="320" x2="410" y2="366" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <text x="290" y="350" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">实例化（调用蓝图）</text>
+
+  <!-- Instance 1 -->
+  <rect x="52" y="370" width="224" height="146" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="66" y="384" width="110" height="22" rx="4" fill="#0F6E66"/>
+  <text x="121" y="399" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">layer_1</text>
+  <text x="66" y="428" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">in_dim  = 512</text>
+  <text x="66" y="450" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">out_dim = 2048</text>
+  <line x1="66" y1="464" x2="262" y2="464" stroke="#0F6E66" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="66" y="486" fill="#0F6E66" font-size="10.8" font-weight="700">self 指向 layer_1 自己</text>
+  <text x="66" y="504" fill="#5A625E" font-size="10">独立的内存状态，互不干扰</text>
+
+  <!-- Instance 2 -->
+  <rect x="304" y="370" width="224" height="146" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="318" y="384" width="110" height="22" rx="4" fill="#0F6E66"/>
+  <text x="373" y="399" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">layer_2</text>
+  <text x="318" y="428" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">in_dim  = 2048</text>
+  <text x="318" y="450" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">out_dim = 512</text>
+  <line x1="318" y1="464" x2="514" y2="464" stroke="#D6CFC2" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="318" y="486" fill="#0F6E66" font-size="10.8" font-weight="700">self 指向 layer_2 自己</text>
+  <text x="318" y="504" fill="#5A625E" font-size="10">PyTorch nn.Module 即此模式</text>
+
+  <!-- Right Panel: with open() auto-closing door -->
+  <rect x="572" y="112" width="516" height="422" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="128" width="166" height="22" rx="4" fill="#B45309"/>
+  <text x="671" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">右图：文件句柄安全</text>
+  <text x="588" y="176" fill="#1F2421" font-size="15.5" font-weight="700">手动 close() 风险 vs with 自动关门</text>
+
+  <!-- Bad: manual open/close -->
+  <rect x="588" y="194" width="484" height="126" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="604" y="218" fill="#B45309" font-size="12.2" font-weight="700">✗ 危险写法：手动打开忘记关 / 中途报错跳过 close()</text>
+  <rect x="604" y="232" width="128" height="42" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="668" y="257" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">f = open("a.txt")</text>
+  <line x1="732" y1="253" x2="762" y2="253" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <rect x="766" y="232" width="136" height="42" rx="6" fill="#B45309"/>
+  <text x="834" y="251" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">中途抛异常!</text>
+  <text x="834" y="266" text-anchor="middle" fill="#FEF3E6" font-size="9.6">ValueError / 断电</text>
+  <line x1="902" y1="253" x2="932" y2="253" stroke="#B45309" stroke-width="1.8" stroke-dasharray="3,2"/>
+  <rect x="936" y="232" width="120" height="42" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="996" y="257" text-anchor="middle" fill="#5A625E" font-size="11" text-decoration="line-through" font-family="ui-monospace, Menlo, monospace">f.close()</text>
+  <text x="604" y="302" fill="#B45309" font-size="10.8">后果：文件句柄泄漏（Too many open files），缓冲区数据未刷盘丢失</text>
+
+  <!-- Good: with open() auto-closing door -->
+  <rect x="588" y="336" width="484" height="180" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="604" y="360" fill="#0F6E66" font-size="12.5" font-weight="700">✓ 推荐写法：with open(...) as f（自动感应闭门器）</text>
+
+  <rect x="604" y="376" width="136" height="72" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="672" y="400" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">1. __enter__()</text>
+  <text x="672" y="420" text-anchor="middle" fill="#1F2421" font-size="10.8">安全打开文件门</text>
+  <text x="672" y="436" text-anchor="middle" fill="#5A625E" font-size="9.8">encoding="utf-8"</text>
+
+  <line x1="740" y1="412" x2="762" y2="412" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="766" y="376" width="132" height="72" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="832" y="400" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">2. 执行读写</text>
+  <text x="832" y="420" text-anchor="middle" fill="#5A625E" font-size="10.4">正常完成 或</text>
+  <text x="832" y="436" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700">中途发生异常</text>
+
+  <line x1="898" y1="412" x2="920" y2="412" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="924" y="376" width="132" height="72" rx="6" fill="#0F6E66"/>
+  <text x="990" y="400" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">3. __exit__()</text>
+  <text x="990" y="420" text-anchor="middle" fill="#E6F2F0" font-size="10.8">100% 自动关门</text>
+  <text x="990" y="436" text-anchor="middle" fill="#E6F2F0" font-size="9.8">刷盘并释放句柄</text>
+
+  <rect x="604" y="462" width="452" height="38" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="618" y="485" fill="#1F2421" font-size="11.2" font-family="ui-monospace, Menlo, monospace">with open("data.jsonl", "r", encoding="utf-8") as f: ...</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="552" width="1056" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="580" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">工程提示：永远显式传 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">encoding="utf-8"</tspan> · 读取超大训练语料时用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">for line in f:</tspan> 逐行流式读，避免撑爆内存</text>
+</svg>

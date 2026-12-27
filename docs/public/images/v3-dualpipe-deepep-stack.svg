@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">DualPipe 双向流水线与 DeepEP 通信计算重叠</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">从流水线两端同时双向注入微批次，把 MoE 跨节点 All-to-All 分发/聚合（DeepEP）完全藏进注意力计算阴影中</text>
+
+  <!-- Section 1: Naive PP (Lots of Bubbles) -->
+  <rect x="32" y="104" width="1056" height="122" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="268" height="24" rx="5" fill="#5A625E"/>
+  <text x="182" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">传统单向流水线：大量气泡 + 通信裸露</text>
+
+  <!-- Time axis labels -->
+  <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" text-anchor="middle">
+    <text x="84" y="172" fill="#1F2421">GPU 0</text>
+    <text x="84" y="206" fill="#1F2421">GPU 1</text>
+
+    <!-- GPU 0 naive -->
+    <rect x="128" y="154" width="104" height="26" rx="4" fill="#0F6E66"/>
+    <text x="180" y="171" fill="#FFFFFF">F0 (Attn)</text>
+    <rect x="236" y="154" width="66" height="26" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-dasharray="3,2"/>
+    <text x="269" y="171" fill="#B45309">All2All</text>
+    <rect x="306" y="154" width="90" height="26" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+    <text x="351" y="171" fill="#5A625E">气泡空闲</text>
+    <rect x="400" y="154" width="104" height="26" rx="4" fill="#0F6E66"/>
+    <text x="452" y="171" fill="#FFFFFF">F1 (Attn)</text>
+    <rect x="508" y="154" width="66" height="26" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-dasharray="3,2"/>
+    <text x="541" y="171" fill="#B45309">All2All</text>
+    <rect x="578" y="154" width="176" height="26" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+    <text x="666" y="171" fill="#5A625E">等待下游反传 (Bubble)</text>
+    <rect x="758" y="154" width="118" height="26" rx="4" fill="#B45309"/>
+    <text x="817" y="171" fill="#FFFFFF">B0 (Backward)</text>
+    <rect x="880" y="154" width="118" height="26" rx="4" fill="#B45309"/>
+    <text x="939" y="171" fill="#FFFFFF">B1 (Backward)</text>
+
+    <!-- GPU 1 naive -->
+    <rect x="128" y="188" width="174" height="26" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+    <text x="215" y="205" fill="#5A625E">等待上游 (Bubble)</text>
+    <rect x="306" y="188" width="104" height="26" rx="4" fill="#0F6E66"/>
+    <text x="358" y="205" fill="#FFFFFF">F0 (Attn)</text>
+    <rect x="414" y="188" width="66" height="26" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-dasharray="3,2"/>
+    <text x="447" y="205" fill="#B45309">All2All</text>
+    <rect x="484" y="188" width="118" height="26" rx="4" fill="#B45309"/>
+    <text x="543" y="205" fill="#FFFFFF">B0 (Backward)</text>
+    <rect x="606" y="188" width="104" height="26" rx="4" fill="#0F6E66"/>
+    <text x="658" y="205" fill="#FFFFFF">F1 (Attn)</text>
+    <rect x="714" y="188" width="66" height="26" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-dasharray="3,2"/>
+    <text x="747" y="205" fill="#B45309">All2All</text>
+    <rect x="784" y="188" width="118" height="26" rx="4" fill="#B45309"/>
+    <text x="843" y="205" fill="#FFFFFF">B1 (Backward)</text>
+    <rect x="906" y="188" width="92" height="26" rx="4" fill="#F2EDE4" stroke="#D6CFC2"/>
+    <text x="952" y="205" fill="#5A625E">空闲</text>
+  </g>
+
+  <!-- Section 2: DualPipe + DeepEP Overlap -->
+  <rect x="32" y="246" width="1056" height="248" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="48" y="260" width="338" height="24" rx="5" fill="#0F6E66"/>
+  <text x="217" y="276" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">DualPipe 双向调度 + DeepEP 计算/通信全重叠</text>
+  <text x="1070" y="276" text-anchor="end" fill="#0F6E66" font-size="11.2" font-weight="700">正向微批次 → 与 反向微批次 ← 交错填满</text>
+
+  <!-- Compute Stream row -->
+  <text x="84" y="320" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">计算流</text>
+  <text x="84" y="335" text-anchor="middle" fill="#5A625E" font-size="9.5">Tensor Core</text>
+
+  <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" text-anchor="middle">
+    <rect x="132" y="302" width="110" height="44" rx="5" fill="#0F6E66"/>
+    <text x="187" y="322" fill="#FFFFFF">Attn (F)</text>
+    <text x="187" y="337" fill="#E6F2F0" font-size="9">微批 0 →</text>
+
+    <rect x="246" y="302" width="104" height="44" rx="5" fill="#1F2421"/>
+    <text x="298" y="322" fill="#FAF8F4">MLP (F)</text>
+    <text x="298" y="337" fill="#D6CFC2" font-size="9">专家本地算</text>
+
+    <rect x="354" y="302" width="110" height="44" rx="5" fill="#B45309"/>
+    <text x="409" y="322" fill="#FFFFFF">Attn (B)</text>
+    <text x="409" y="337" fill="#FEF3E6" font-size="9">← 微批 7</text>
+
+    <rect x="468" y="302" width="104" height="44" rx="5" fill="#1F2421"/>
+    <text x="520" y="322" fill="#FAF8F4">MLP (B)</text>
+    <text x="520" y="337" fill="#D6CFC2" font-size="9">权重梯度</text>
+
+    <rect x="576" y="302" width="110" height="44" rx="5" fill="#0F6E66"/>
+    <text x="631" y="322" fill="#FFFFFF">Attn (F)</text>
+    <text x="631" y="337" fill="#E6F2F0" font-size="9">微批 1 →</text>
+
+    <rect x="690" y="302" width="104" height="44" rx="5" fill="#1F2421"/>
+    <text x="742" y="322" fill="#FAF8F4">MLP (F)</text>
+    <text x="742" y="337" fill="#D6CFC2" font-size="9">专家本地算</text>
+
+    <rect x="798" y="302" width="110" height="44" rx="5" fill="#B45309"/>
+    <text x="853" y="322" fill="#FFFFFF">Attn (B)</text>
+    <text x="853" y="337" fill="#FEF3E6" font-size="9">← 微批 6</text>
+
+    <rect x="912" y="302" width="144" height="44" rx="5" fill="#1F2421"/>
+    <text x="984" y="322" fill="#FAF8F4">MLP (B) + W_grad</text>
+    <text x="984" y="337" fill="#D6CFC2" font-size="9">零等待衔接</text>
+  </g>
+
+  <!-- Comm Stream row (DeepEP) -->
+  <text x="84" y="382" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">通信流</text>
+  <text x="84" y="397" text-anchor="middle" fill="#5A625E" font-size="9.5">DeepEP NVLink</text>
+
+  <g font-family="ui-monospace, Menlo, monospace" font-size="10.2" font-weight="700" text-anchor="middle">
+    <rect x="132" y="364" width="110" height="36" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+    <text x="187" y="386" fill="#B45309">Dispatch (B)</text>
+
+    <rect x="246" y="364" width="104" height="36" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+    <text x="298" y="386" fill="#0F6E66">Combine (B)</text>
+
+    <rect x="354" y="364" width="110" height="36" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+    <text x="409" y="386" fill="#B45309">Dispatch (F)</text>
+
+    <rect x="468" y="364" width="104" height="36" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+    <text x="520" y="386" fill="#0F6E66">Combine (F)</text>
+
+    <rect x="576" y="364" width="110" height="36" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+    <text x="631" y="386" fill="#B45309">Dispatch (B)</text>
+
+    <rect x="690" y="364" width="104" height="36" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+    <text x="742" y="386" fill="#0F6E66">Combine (B)</text>
+
+    <rect x="798" y="364" width="110" height="36" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+    <text x="853" y="386" fill="#B45309">Dispatch (F)</text>
+
+    <rect x="912" y="364" width="144" height="36" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+    <text x="984" y="386" fill="#0F6E66">Combine (F) 被掩盖</text>
+  </g>
+
+  <!-- Summary cards inside Section 2 -->
+  <rect x="56" y="422" width="320" height="54" rx="7" fill="#E6F2F0"/>
+  <text x="216" y="445" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">DeepEP 双层通信拓扑</text>
+  <text x="216" y="464" text-anchor="middle" fill="#5A625E" font-size="10.4">节点内走高带宽 NVLink，跨节点走低延迟 IB/RDMA</text>
+
+  <rect x="396" y="422" width="328" height="54" rx="7" fill="#FEF3E6"/>
+  <text x="560" y="445" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">细粒度重叠（Zero-Bubble 近似）</text>
+  <text x="560" y="464" text-anchor="middle" fill="#5A625E" font-size="10.4">通信耗时完全落入对面方向的 Attn/MLP 计算窗口</text>
+
+  <rect x="744" y="422" width="320" height="54" rx="7" fill="#F2EDE4"/>
+  <text x="904" y="445" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">SM 资源硬切分</text>
+  <text x="904" y="464" text-anchor="middle" fill="#5A625E" font-size="10.4">仅预留少量专用 SM 负责搬运，主算力几乎满载</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="510" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="540" text-anchor="middle" fill="#1F2421" font-size="12.2">系统协同关键：DeepSeek-V3/V4 训练集群通过 <tspan fill="#0F6E66" font-weight="700">FP8 通信减半</tspan> + <tspan fill="#B45309" font-weight="700">DeepEP 异步 All-to-All</tspan> + <tspan font-weight="700">DualPipe 双向调度</tspan>，在跨机 MoE 训练中逼近满血 MFU。</text>
+</svg>

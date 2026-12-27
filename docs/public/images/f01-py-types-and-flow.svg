@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F01 Python 核心数据类型与 4 空格缩进规则</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">值自带类型标签，无需提前声明；Python 用冒号与 4 空格缩进表达代码块的归属层级</text>
+
+  <!-- Left Panel: 5 Core Types -->
+  <rect x="32" y="112" width="540" height="422" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="150" height="22" rx="4" fill="#0F6E66"/>
+  <text x="123" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">左图：五大基础类型</text>
+  <text x="48" y="176" fill="#1F2421" font-size="15.5" font-weight="700">用 type(x) 查看任意值的类型</text>
+
+  <!-- Row 1: int -->
+  <rect x="48" y="192" width="508" height="58" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <rect x="62" y="206" width="84" height="30" rx="5" fill="#0F6E66"/>
+  <text x="104" y="226" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">int</text>
+  <text x="166" y="218" fill="#1F2421" font-size="13" font-weight="700">整数（无精度上限）</text>
+  <text x="166" y="238" fill="#5A625E" font-size="10.8">计数、索引、Token ID、循环步数</text>
+  <rect x="414" y="205" width="126" height="32" rx="6" fill="#E6F2F0"/>
+  <text x="477" y="226" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">42, -7, 0</text>
+
+  <!-- Row 2: float -->
+  <rect x="48" y="260" width="508" height="58" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <rect x="62" y="274" width="84" height="30" rx="5" fill="#0F6E66"/>
+  <text x="104" y="294" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">float</text>
+  <text x="166" y="286" fill="#1F2421" font-size="13" font-weight="700">浮点数（小数）</text>
+  <text x="166" y="306" fill="#5A625E" font-size="10.8">学习率、Loss 损失、概率与权重</text>
+  <rect x="414" y="273" width="126" height="32" rx="6" fill="#E6F2F0"/>
+  <text x="477" y="294" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">3.14, 1e-4</text>
+
+  <!-- Row 3: str -->
+  <rect x="48" y="328" width="508" height="58" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <rect x="62" y="342" width="84" height="30" rx="5" fill="#B45309"/>
+  <text x="104" y="362" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">str</text>
+  <text x="166" y="354" fill="#1F2421" font-size="13" font-weight="700">字符串（不可变文本）</text>
+  <text x="166" y="374" fill="#5A625E" font-size="10.8">Prompt 文本、文件路径、f-string 模板</text>
+  <rect x="414" y="341" width="126" height="32" rx="6" fill="#FEF3E6"/>
+  <text x="477" y="362" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">"deepseek"</text>
+
+  <!-- Row 4: bool -->
+  <rect x="48" y="396" width="508" height="58" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <rect x="62" y="410" width="84" height="30" rx="5" fill="#B45309"/>
+  <text x="104" y="430" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">bool</text>
+  <text x="166" y="422" fill="#1F2421" font-size="13" font-weight="700">布尔值（真/假开关）</text>
+  <text x="166" y="442" fill="#5A625E" font-size="10.8">首字母必须大写，驱动 if / while 判断</text>
+  <rect x="414" y="409" width="126" height="32" rx="6" fill="#FEF3E6"/>
+  <text x="477" y="430" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">True / False</text>
+
+  <!-- Row 5: None -->
+  <rect x="48" y="464" width="508" height="56" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.2"/>
+  <rect x="62" y="477" width="84" height="30" rx="5" fill="#1F2421"/>
+  <text x="104" y="497" text-anchor="middle" fill="#FAF8F4" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">None</text>
+  <text x="166" y="489" fill="#1F2421" font-size="13" font-weight="700">空值占位（什么都没有）</text>
+  <text x="166" y="509" fill="#5A625E" font-size="10.8">用 <tspan font-family="ui-monospace, Menlo, monospace">x is None</tspan> 判断，不等于 0 或 ""</text>
+  <rect x="414" y="476" width="126" height="32" rx="6" fill="#F2EDE4"/>
+  <text x="477" y="497" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">None</text>
+
+  <!-- Right Panel: 4-space indentation block structure -->
+  <rect x="596" y="112" width="492" height="422" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="612" y="128" width="166" height="22" rx="4" fill="#1F2421"/>
+  <text x="695" y="143" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">右图：缩进即代码块</text>
+  <text x="612" y="176" fill="#1F2421" font-size="15.5" font-weight="700">冒号 `:` + 4 空格缩进决定归属</text>
+
+  <!-- Code editor card -->
+  <rect x="612" y="192" width="460" height="248" rx="8" fill="#1F2421"/>
+
+  <!-- Indent guide bars -->
+  <rect x="638" y="246" width="38" height="106" fill="#0F6E66" opacity="0.28"/>
+  <rect x="676" y="280" width="38" height="36" fill="#B45309" opacity="0.34"/>
+  <line x1="638" y1="246" x2="638" y2="352" stroke="#5EEAD4" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <line x1="676" y1="280" x2="676" y2="316" stroke="#FCD34D" stroke-width="1.5" stroke-dasharray="3,2"/>
+
+  <!-- Code lines -->
+  <text x="638" y="232" fill="#FAF8F4" font-size="13" font-family="ui-monospace, Menlo, monospace">def <tspan fill="#5EEAD4">train_step</tspan>(loss)<tspan fill="#FCD34D" font-weight="700">:</tspan></text>
+  <text x="676" y="268" fill="#FAF8F4" font-size="13" font-family="ui-monospace, Menlo, monospace">if loss &lt; 0.5<tspan fill="#FCD34D" font-weight="700">:</tspan></text>
+  <text x="714" y="302" fill="#FCD34D" font-size="13" font-family="ui-monospace, Menlo, monospace">print("converged!")</text>
+  <text x="676" y="338" fill="#5EEAD4" font-size="13" font-family="ui-monospace, Menlo, monospace">return loss</text>
+  <line x1="628" y1="364" x2="1054" y2="364" stroke="#5A625E" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="638" y="394" fill="#FAF8F4" font-size="13" font-family="ui-monospace, Menlo, monospace">train_step(0.3)</text>
+  <text x="790" y="394" fill="#9CA3AF" font-size="11.5"># 顶格写 = 已退出函数块</text>
+
+  <!-- Space badges -->
+  <text x="657" y="424" text-anchor="middle" fill="#5EEAD4" font-size="10.5" font-weight="700">4 空格</text>
+  <text x="695" y="424" text-anchor="middle" fill="#FCD34D" font-size="10.5" font-weight="700">8 空格</text>
+  <text x="868" y="424" fill="#D6CFC2" font-size="10.5">每多嵌套一层，向右多缩进 4 个空格</text>
+
+  <!-- Warning Box -->
+  <rect x="612" y="454" width="460" height="66" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.3"/>
+  <text x="628" y="478" fill="#B45309" font-size="12" font-weight="700">常见报错：IndentationError（缩进不对齐）</text>
+  <text x="628" y="502" fill="#1F2421" font-size="11">统一用 4 个空格，绝不混用 Tab 与空格（VS Code 默认按 Tab 自动插入 4 空格）</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="552" width="1056" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="580" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">快速自测：<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">f"loss={loss:.2f}"</tspan> 自动把数值格式化进文本 · <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">1 / 2 == 0.5</tspan>（float） · <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">1 // 2 == 0</tspan>（整除）</text>
+</svg>

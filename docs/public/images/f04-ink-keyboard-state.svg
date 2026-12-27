@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F04 Ink 键盘交互：useInput() 驱动菜单选择、确认审批与安全退出</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">开启 stdin 的 Raw Mode 后，每次按键立刻触发回调；把输入映射为清晰的 state 变更即可构建交互式 CLI</text>
+
+  <!-- Main Panel -->
+  <rect x="32" y="110" width="1056" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left: Raw Mode Input Source -->
+  <rect x="54" y="218" width="210" height="176" rx="9" fill="#1F2421"/>
+  <text x="159" y="250" text-anchor="middle" fill="#FAF8F4" font-size="13" font-weight="700">useInput((input, key))</text>
+  <rect x="70" y="268" width="178" height="44" rx="6" fill="#2C332F"/>
+  <text x="159" y="287" text-anchor="middle" fill="#4ADE80" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">stdin.setRawMode(true)</text>
+  <text x="159" y="303" text-anchor="middle" fill="#D6CFC2" font-size="9.5">逐键即时到达，不等回车</text>
+  <text x="159" y="340" text-anchor="middle" fill="#D6CFC2" font-size="10.2">自动把方向键等转义字节</text>
+  <text x="159" y="358" text-anchor="middle" fill="#D6CFC2" font-size="10.2">解析为布尔标记 key.*</text>
+
+  <!-- Branch Arrows from useInput to 4 Key Handlers -->
+  <path d="M 264 252 C 304 252, 294 176, 336 176" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <path d="M 264 286 C 304 286, 294 260, 336 260" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <path d="M 264 320 C 304 320, 294 348, 336 348" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <path d="M 264 354 C 304 354, 294 436, 336 436" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Handler 1: Up / Down -->
+  <rect x="344" y="138" width="234" height="72" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="358" y="152" width="84" height="24" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="400" y="168" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700">↑ / ↓ 键</text>
+  <text x="454" y="168" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">key.upArrow</text>
+  <text x="358" y="196" fill="#5A625E" font-size="10.5">移动高亮选项索引 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">setIndex(i ± 1)</tspan></text>
+
+  <!-- Handler 2: Enter -->
+  <rect x="344" y="224" width="234" height="72" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="358" y="238" width="84" height="24" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="400" y="254" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700">Enter 键</text>
+  <text x="454" y="254" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">key.return</text>
+  <text x="358" y="282" fill="#5A625E" font-size="10.5">确认选中当前项 → 进入执行态</text>
+
+  <!-- Handler 3: y / n approval -->
+  <rect x="344" y="312" width="234" height="72" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="358" y="326" width="84" height="24" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="400" y="342" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="700">y / n 键</text>
+  <text x="454" y="342" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">input === 'y'</text>
+  <text x="358" y="370" fill="#5A625E" font-size="10.5">危险操作人工审批（放行 / 拒绝）</text>
+
+  <!-- Handler 4: Ctrl+C -->
+  <rect x="344" y="400" width="234" height="72" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="358" y="414" width="84" height="24" rx="5" fill="#B45309"/>
+  <text x="400" y="430" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">Ctrl + C</text>
+  <text x="454" y="430" fill="#B45309" font-size="10.2" font-family="ui-monospace, Menlo, monospace">key.ctrl &amp;&amp; 'c'</text>
+  <text x="358" y="458" fill="#5A625E" font-size="10.5">调用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">exit()</tspan> 恢复终端并退出</text>
+
+  <!-- Arrows from handlers to State Machine / Cleanup -->
+  <line x1="578" y1="174" x2="626" y2="210" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="578" y1="260" x2="626" y2="245" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="578" y1="348" x2="626" y2="336" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <line x1="578" y1="436" x2="626" y2="428" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <!-- Right Column: Resulting UI States -->
+  <rect x="634" y="138" width="434" height="334" rx="9" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.6"/>
+  <rect x="634" y="138" width="434" height="28" rx="8" fill="#0F6E66"/>
+  <text x="851" y="156" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">状态机与对应终端界面</text>
+
+  <!-- State A: Selecting -->
+  <rect x="652" y="182" width="398" height="90" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="668" y="204" fill="#0F6E66" font-size="11.2" font-weight="700">状态：selecting（选择模式）</text>
+  <text x="668" y="228" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">&gt; 1. 运行测试套件</text>
+  <text x="668" y="246" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">  2. 清理构建缓存</text>
+  <text x="668" y="264" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">  3. 退出程序</text>
+
+  <!-- State B: Confirming -->
+  <rect x="652" y="286" width="398" height="82" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="668" y="308" fill="#B45309" font-size="11.2" font-weight="700">状态：confirming（人工确认）</text>
+  <text x="668" y="332" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">即将删除 dist/ 目录，是否继续？ [y/n]</text>
+  <text x="668" y="354" fill="#5A625E" font-size="10">按 y 执行并回到 idle；按 n 立即取消</text>
+
+  <!-- State C: Clean Exit -->
+  <rect x="652" y="382" width="398" height="74" rx="7" fill="#FAF8F4" stroke="#1F2421" stroke-width="1.4"/>
+  <text x="668" y="405" fill="#1F2421" font-size="11.2" font-weight="700">状态：exiting（干净退出）</text>
+  <text x="668" y="426" fill="#5A625E" font-size="10.2">① 恢复 stdin 规范模式  ② 显示光标  ③ 退出备用屏幕</text>
+  <text x="668" y="444" fill="#0F6E66" font-size="10.2" font-weight="700">避免用户退出后终端回显失效或光标消失</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">实用提示：若页面里有多个可聚焦组件，用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">useInput(handler, { isActive })</tspan> 避免同一按键触发两次处理</text>
+</svg>

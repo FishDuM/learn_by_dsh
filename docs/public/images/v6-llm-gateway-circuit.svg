@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 6 · LLM 网关容错：瀑布重试、三态熔断器与双后端故障切换</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/packages/llm · 统一 SSE 适配器层，在 DeepSeek 云端 API 与本地 llm-from-scratch 服务间受控降级</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left: Incoming Request + Waterfall Retry -->
+  <rect x="52" y="128" width="256" height="342" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="68" y="142" width="206" height="24" rx="5" fill="#1F2421"/>
+  <text x="171" y="158" text-anchor="middle" fill="#FAF8F4" font-size="10.8" font-weight="700">1. 瀑布重试（Waterfall Retry）</text>
+
+  <rect x="68" y="182" width="224" height="44" rx="6" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.3"/>
+  <text x="180" y="201" text-anchor="middle" fill="#1F2421" font-size="10.4" font-weight="700">Agent LLM 调用请求</text>
+  <text x="180" y="217" text-anchor="middle" fill="#5A625E" font-size="9.4" font-family="ui-monospace, Menlo, monospace">streamChat(req, signal)</text>
+
+  <line x1="180" y1="226" x2="180" y2="246" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="68" y="250" width="224" height="54" rx="6" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="180" y="271" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">可重试错误（指数退避 + 抖动）</text>
+  <text x="180" y="289" text-anchor="middle" fill="#1F2421" font-size="9.4" font-family="ui-monospace, Menlo, monospace">429 · 502 · 503 · 504 · ECONNRESET</text>
+
+  <rect x="68" y="318" width="224" height="54" rx="6" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="180" y="339" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700">不可重试错误（立即上抛）</text>
+  <text x="180" y="357" text-anchor="middle" fill="#1F2421" font-size="9.4" font-family="ui-monospace, Menlo, monospace">400 · 401 · 403 · AbortError</text>
+
+  <rect x="68" y="386" width="224" height="66" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="180" y="407" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">预算护栏</text>
+  <text x="180" y="425" text-anchor="middle" fill="#5A625E" font-size="9.2">单次重试上限：maxAttempts = 3</text>
+  <text x="180" y="441" text-anchor="middle" fill="#5A625E" font-size="9.2">尊重服务端 Retry-After 响应头</text>
+
+  <line x1="308" y1="296" x2="340" y2="296" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Center: 3-State Circuit Breaker -->
+  <rect x="344" y="128" width="400" height="342" rx="10" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="360" y="142" width="254" height="24" rx="5" fill="#0F6E66"/>
+  <text x="487" y="158" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">2. 三态熔断器（Circuit Breaker）</text>
+
+  <!-- CLOSED -->
+  <rect x="372" y="198" width="144" height="82" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="444" y="224" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">CLOSED</text>
+  <text x="444" y="244" text-anchor="middle" fill="#1F2421" font-size="9.8">正常放行主后端</text>
+  <text x="444" y="262" text-anchor="middle" fill="#5A625E" font-size="9.2">统计滑动窗口失败率</text>
+
+  <!-- OPEN -->
+  <rect x="572" y="198" width="144" height="82" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="2"/>
+  <text x="644" y="224" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">OPEN</text>
+  <text x="644" y="244" text-anchor="middle" fill="#1F2421" font-size="9.8">快速拒绝并切换备选</text>
+  <text x="644" y="262" text-anchor="middle" fill="#5A625E" font-size="9.2">冷却期：cooldownMs</text>
+
+  <!-- HALF_OPEN -->
+  <rect x="472" y="344" width="144" height="82" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <text x="544" y="370" text-anchor="middle" fill="#1F2421" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">HALF_OPEN</text>
+  <text x="544" y="390" text-anchor="middle" fill="#5A625E" font-size="9.8">仅放行 1 个探测请求</text>
+  <text x="544" y="408" text-anchor="middle" fill="#5A625E" font-size="9.2">检验主后端是否恢复</text>
+
+  <!-- CLOSED -> OPEN -->
+  <line x1="516" y1="234" x2="568" y2="234" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+  <text x="542" y="224" text-anchor="middle" fill="#B45309" font-size="9" font-weight="700">连续失败≥阈值</text>
+
+  <!-- OPEN -> HALF_OPEN -->
+  <path d="M 644 280 L 644 385 L 620 385" fill="none" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <text x="688" y="336" text-anchor="middle" fill="#1F2421" font-size="9">冷却到期</text>
+
+  <!-- HALF_OPEN -> CLOSED -->
+  <path d="M 472 385 L 444 385 L 444 284" fill="none" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <text x="404" y="336" text-anchor="middle" fill="#0F6E66" font-size="9" font-weight="700">探测成功</text>
+
+  <!-- HALF_OPEN -> OPEN -->
+  <path d="M 578 344 L 610 284" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-amber)"/>
+  <text x="562" y="316" text-anchor="middle" fill="#B45309" font-size="8.8">探测失败</text>
+
+  <text x="544" y="452" text-anchor="middle" fill="#5A625E" font-size="9.4">熔断计数按 provider + model 维度独立隔离</text>
+
+  <!-- Failover Arrows to Backends -->
+  <path d="M 744 234 L 780 234 L 780 218 L 800 218" fill="none" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+  <path d="M 744 334 L 780 334 L 780 378 L 800 378" fill="none" stroke="#B45309" stroke-width="2.4" stroke-dasharray="5 3" marker-end="url(#arr-amber)"/>
+
+  <!-- Right: Dual Backends -->
+  <rect x="804" y="148" width="264" height="140" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="820" y="162" width="142" height="22" rx="4" fill="#0F6E66"/>
+  <text x="891" y="177" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">Primary：主后端</text>
+  <text x="936" y="208" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">DeepSeek API</text>
+  <text x="936" y="229" text-anchor="middle" fill="#5A625E" font-size="9.8" font-family="ui-monospace, Menlo, monospace">api.deepseek.com/v1/chat</text>
+  <rect x="820" y="244" width="232" height="30" rx="5" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="936" y="263" text-anchor="middle" fill="#0F6E66" font-size="9.6" font-family="ui-monospace, Menlo, monospace">OpenAI-compatible SSE stream</text>
+
+  <rect x="804" y="308" width="264" height="140" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="820" y="322" width="154" height="22" rx="4" fill="#B45309"/>
+  <text x="897" y="337" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">Fallback：本地备选</text>
+  <text x="936" y="368" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">llm-from-scratch Server</text>
+  <text x="936" y="389" text-anchor="middle" fill="#5A625E" font-size="9.8" font-family="ui-monospace, Menlo, monospace">127.0.0.1:8000/v1/chat</text>
+  <rect x="820" y="404" width="232" height="30" rx="5" fill="#FFFFFF" stroke="#B45309"/>
+  <text x="936" y="423" text-anchor="middle" fill="#B45309" font-size="9.6" font-family="ui-monospace, Menlo, monospace">同一 SSE 协议 · 离线可运行</text>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">容错边界：重试解决瞬态抖动，熔断阻止雪崩等待，故障切换依赖协议同构（均输出标准 OpenAI SSE 增量帧）。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/packages/llm/src/gateway.ts · retry.ts · circuit-breaker.ts · adapters/openai-sse.ts</text>
+</svg>

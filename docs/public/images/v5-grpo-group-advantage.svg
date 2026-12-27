@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">GRPO 组相对策略优化：零 Critic 的群体归一化优势</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">对同一道题并行采样 G 条回答，直接用组内奖励的均值与标准差算出相对优势 Â_i，彻底移除独立的 Critic 价值网络</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Step 1: Prompt -->
+  <rect x="52" y="210" width="144" height="120" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.5"/>
+  <rect x="64" y="224" width="120" height="22" rx="4" fill="#1F2421"/>
+  <text x="124" y="239" text-anchor="middle" fill="#FAF8F4" font-size="10.8" font-weight="700">① 单题 Prompt q</text>
+  <text x="124" y="274" text-anchor="middle" fill="#1F2421" font-size="11.2">一道数学/代码题</text>
+  <text x="124" y="294" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">采样 G=8 条回答</text>
+  <text x="124" y="314" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700">by π_old</text>
+
+  <!-- Fan out arrows -->
+  <path d="M 196 270 L 238 186" fill="none" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+  <path d="M 196 270 L 238 242" fill="none" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+  <path d="M 196 270 L 238 298" fill="none" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+  <path d="M 196 270 L 238 354" fill="none" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <!-- Step 2: Group Rollouts -->
+  <text x="328" y="142" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">② 组内输出 {o₁, o₂, …, o_G}</text>
+  <rect x="244" y="162" width="168" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="328" y="182" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">o₁: &lt;think&gt;…&lt;/think&gt; ✓</text>
+  <text x="328" y="198" text-anchor="middle" fill="#5A625E" font-size="9.5">格式规范 + 答案正确</text>
+
+  <rect x="244" y="218" width="168" height="44" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="328" y="238" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">o₂: 计算粗心错误 ✗</text>
+  <text x="328" y="254" text-anchor="middle" fill="#5A625E" font-size="9.5">答案不匹配</text>
+
+  <rect x="244" y="274" width="168" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="328" y="294" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">o₃: 正确但略长 ✓</text>
+  <text x="328" y="310" text-anchor="middle" fill="#5A625E" font-size="9.5">通过单测/符号验证</text>
+
+  <rect x="244" y="330" width="168" height="44" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="328" y="350" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">o_G: 格式缺失 / 超时 ✗</text>
+  <text x="328" y="366" text-anchor="middle" fill="#5A625E" font-size="9.5">未闭合标签</text>
+
+  <!-- Step 3: RLVR Rewards -->
+  <line x1="412" y1="184" x2="450" y2="184" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="412" y1="240" x2="450" y2="240" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <line x1="412" y1="296" x2="450" y2="296" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="412" y1="352" x2="450" y2="352" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+  <text x="506" y="142" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">③ RLVR 规则奖励 r_i</text>
+  <rect x="456" y="168" width="100" height="32" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="506" y="189" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">r₁ = 1.0</text>
+  <rect x="456" y="224" width="100" height="32" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="506" y="245" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">r₂ = 0.0</text>
+  <rect x="456" y="280" width="100" height="32" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="506" y="301" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">r₃ = 1.0</text>
+  <rect x="456" y="336" width="100" height="32" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="506" y="357" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">r_G = 0.0</text>
+
+  <!-- Step 4: Group Normalization -->
+  <line x1="556" y1="268" x2="594" y2="268" stroke="#1F2421" stroke-width="2.2" marker-end="url(#arr-ink)"/>
+
+  <rect x="600" y="158" width="234" height="222" rx="10" fill="#FAF8F4" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="616" y="172" width="202" height="24" rx="5" fill="#0F6E66"/>
+  <text x="717" y="188" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">④ 组内相对归一化</text>
+  <text x="717" y="220" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">μ = mean(r₁, …, r_G) = 0.5</text>
+  <text x="717" y="242" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">σ = std(r₁, …, r_G)  = 0.5</text>
+  <rect x="616" y="260" width="202" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="717" y="286" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">Â_i = (r_i - μ) / (σ + ε)</text>
+  <text x="717" y="328" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">Â₁ = Â₃ = +1.0（鼓励）</text>
+  <text x="717" y="348" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">Â₂ = Â_G = -1.0（抑制）</text>
+  <text x="717" y="368" text-anchor="middle" fill="#5A625E" font-size="9.6">广播到对应回答的每一个 Token</text>
+
+  <!-- Step 5: Policy Update -->
+  <line x1="834" y1="268" x2="870" y2="268" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <rect x="876" y="158" width="192" height="222" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="892" y="172" width="160" height="24" rx="5" fill="#1F2421"/>
+  <text x="972" y="188" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">⑤ 策略更新 π_θ</text>
+  <text x="972" y="222" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700">PPO Clip 目标</text>
+  <text x="972" y="242" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">min(r_t·Â_i, clip(r_t)·Â_i)</text>
+  <text x="972" y="274" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700">− β · KL(π_θ ‖ π_ref)</text>
+  <text x="972" y="294" text-anchor="middle" fill="#5A625E" font-size="10">k3 无偏 KL 惩罚项</text>
+  <rect x="892" y="318" width="160" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="972" y="338" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700">零 Critic 显存</text>
+  <text x="972" y="354" text-anchor="middle" fill="#5A625E" font-size="9.6">模型数：4 → 2 (+旧策略副本)</text>
+
+  <!-- Zero-std edge case note -->
+  <rect x="52" y="408" width="1016" height="68" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="72" y="432" fill="#B45309" font-size="11.5" font-weight="700">⚠️ 边界情况：当组内全对或全错时（σ = 0）怎么办？</text>
+  <text x="72" y="454" fill="#1F2421" font-size="10.8">此时所有 Â_i = 0，产生「零梯度死批」，浪费算力且稀释有效步长 → 这正是下一张图 DAPO 动态采样（Dynamic Sampling）要修复的缺陷！</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">为什么 RLVR 偏好 GRPO：规则验证器（单测/SymPy）天然便宜且确定，配合组内相对比较即可稳定涌现长思维链与自检行为</text>
+</svg>

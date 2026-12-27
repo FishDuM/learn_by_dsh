@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">LLM 推理瓶颈与 PagedAttention：Prefill / Decode 与分页 KV Cache</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">左：Prefill 属算力密集型，Decode 属显存带宽密集型；右：仿操作系统虚拟内存，把 KV 拆成定长物理块零碎片复用</text>
+
+  <!-- Left Panel: Prefill vs Decode -->
+  <rect x="32" y="102" width="494" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="248" height="26" rx="5" fill="#1F2421"/>
+  <text x="172" y="135" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① 推理两阶段硬件瓶颈对比</text>
+
+  <!-- Prefill Card -->
+  <rect x="52" y="160" width="454" height="142" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="68" y="176" width="142" height="24" rx="4" fill="#0F6E66"/>
+  <text x="139" y="192" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">Prefill（首字预填充）</text>
+  <text x="224" y="192" fill="#0F6E66" font-size="11.5" font-weight="700">Compute-Bound（算力受限）</text>
+
+  <text x="68" y="224" fill="#1F2421" font-size="11.2">• 并行处理整段 prompt（矩阵 × 矩阵 GEMM），算术强度高</text>
+  <text x="68" y="246" fill="#1F2421" font-size="11.2">• 决定指标：<tspan font-weight="700" fill="#0F6E66">TTFT</tspan>（Time To First Token 首字延迟）</text>
+  <text x="68" y="268" fill="#5A625E" font-size="10.8">• 同时一次性写入 prompt 所有 token 的初始 KV Cache</text>
+  <rect x="68" y="279" width="420" height="10" rx="5" fill="#D6CFC2"/>
+  <rect x="68" y="279" width="380" height="10" rx="5" fill="#0F6E66"/>
+
+  <!-- Decode Card -->
+  <rect x="52" y="320" width="454" height="154" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="68" y="336" width="142" height="24" rx="4" fill="#B45309"/>
+  <text x="139" y="352" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">Decode（逐字自回归）</text>
+  <text x="224" y="352" fill="#B45309" font-size="11.5" font-weight="700">Memory-Bound（带宽受限）</text>
+
+  <text x="68" y="384" fill="#1F2421" font-size="11.2">• 每步仅算 1 个新 token（向量 × 矩阵 GEMV），算力严重吃不饱</text>
+  <text x="68" y="406" fill="#1F2421" font-size="11.2">• 每吐 1 个字都要把全模型权重 + 历史 KV Cache 读一遍</text>
+  <text x="68" y="428" fill="#5A625E" font-size="10.8">• 决定指标：<tspan font-weight="700" fill="#B45309">TPOT / ITL</tspan>（字间延迟）与系统吞吐 tok/s</text>
+  <rect x="68" y="446" width="420" height="10" rx="5" fill="#D6CFC2"/>
+  <rect x="68" y="446" width="66" height="10" rx="5" fill="#B45309"/>
+  <text x="488" y="441" text-anchor="end" fill="#B45309" font-size="9.5" font-weight="700">GPU 利用率常 &lt; 15%</text>
+
+  <!-- Right Panel: PagedAttention -->
+  <rect x="546" y="102" width="542" height="394" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="562" y="118" width="290" height="26" rx="5" fill="#0F6E66"/>
+  <text x="707" y="135" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② PagedAttention：非连续 KV 物理块映射</text>
+
+  <!-- Logical view -->
+  <text x="568" y="170" fill="#1F2421" font-size="11.5" font-weight="700">逻辑视图（请求 A 连续编号）</text>
+  <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" text-anchor="middle">
+    <rect x="568" y="184" width="102" height="38" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+    <text x="619" y="207" fill="#0F6E66">Block 0</text>
+    <rect x="682" y="184" width="102" height="38" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+    <text x="733" y="207" fill="#0F6E66">Block 1</text>
+    <rect x="796" y="184" width="102" height="38" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+    <text x="847" y="207" fill="#B45309">Block 2</text>
+  </g>
+
+  <!-- Block Table -->
+  <rect x="920" y="178" width="144" height="86" rx="6" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.2"/>
+  <text x="992" y="198" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700">页表 Block Table</text>
+  <text x="992" y="218" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-family="ui-monospace, Menlo, monospace">0 → Phys #5</text>
+  <text x="992" y="236" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-family="ui-monospace, Menlo, monospace">1 → Phys #1</text>
+  <text x="992" y="254" text-anchor="middle" fill="#B45309" font-size="10.2" font-family="ui-monospace, Menlo, monospace">2 → Phys #7</text>
+
+  <!-- Mapping dashed arrows -->
+  <path d="M 619 222 L 640 318" fill="none" stroke="#0F6E66" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-teal)"/>
+  <path d="M 733 222 L 732 280" fill="none" stroke="#0F6E66" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-teal)"/>
+  <path d="M 847 222 L 990 318" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-ochre)"/>
+
+  <!-- Physical GPU HBM pool -->
+  <text x="568" y="302" fill="#1F2421" font-size="11.5" font-weight="700">物理显存池（按需分配，允许散落不连续）</text>
+  <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" text-anchor="middle">
+    <!-- Row 1 -->
+    <rect x="568" y="320" width="118" height="44" rx="5" fill="#F2EDE4" stroke="#D6CFC2"/>
+    <text x="627" y="346" fill="#5A625E">#0 Req B</text>
+    <rect x="694" y="320" width="118" height="44" rx="5" fill="#0F6E66"/>
+    <text x="753" y="346" fill="#FFFFFF">#1 A-Blk 1</text>
+    <rect x="820" y="320" width="118" height="44" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-dasharray="4,2"/>
+    <text x="879" y="346" fill="#5A625E">#2 空闲</text>
+    <rect x="946" y="320" width="118" height="44" rx="5" fill="#F2EDE4" stroke="#D6CFC2"/>
+    <text x="1005" y="346" fill="#5A625E">#3 Req C</text>
+
+    <!-- Row 2 -->
+    <rect x="568" y="374" width="118" height="44" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-dasharray="4,2"/>
+    <text x="627" y="400" fill="#5A625E">#4 空闲</text>
+    <rect x="694" y="374" width="118" height="44" rx="5" fill="#0F6E66"/>
+    <text x="753" y="400" fill="#FFFFFF">#5 A-Blk 0</text>
+    <rect x="820" y="374" width="118" height="44" rx="5" fill="#F2EDE4" stroke="#D6CFC2"/>
+    <text x="879" y="400" fill="#5A625E">#6 Req B</text>
+    <rect x="946" y="374" width="118" height="44" rx="5" fill="#B45309"/>
+    <text x="1005" y="400" fill="#FFFFFF">#7 A-Blk 2</text>
+  </g>
+
+  <!-- Benefit badge -->
+  <rect x="568" y="432" width="496" height="44" rx="7" fill="#E6F2F0"/>
+  <text x="816" y="458" text-anchor="middle" fill="#0F6E66" font-size="11.4" font-weight="700">收益：消除预留碎片（浪费 &lt; 4%） · 相同前缀请求可 Copy-on-Write 共享物理块</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="510" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="540" text-anchor="middle" fill="#1F2421" font-size="12.2">生产引擎组合：<tspan fill="#0F6E66" font-weight="700">Continuous Batching</tspan>（动态插队不等待最长请求） + <tspan fill="#B45309" font-weight="700">PagedAttention / RadixAttention</tspan>（前缀缓存复用），大幅抬高并发吞吐。</text>
+</svg>

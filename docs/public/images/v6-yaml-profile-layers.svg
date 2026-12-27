@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 6 · 配置分层与热重载：dsh.profile → bundle → cordis.yml → patch → --dump-config</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh 配置组合管线：五层确定性合并、冲突覆盖策略、可审计快照输出与插件级 HMR</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Step Title Row -->
+  <text x="56" y="132" fill="#5A625E" font-size="11" font-weight="700">自左向右逐层合并（优先级递增：右侧覆盖左侧同名键）</text>
+
+  <!-- Layer 1: dsh.profile -->
+  <rect x="52" y="150" width="174" height="196" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <rect x="52" y="150" width="174" height="32" rx="9" fill="#1F2421"/>
+  <rect x="52" y="170" width="174" height="12" fill="#1F2421"/>
+  <text x="139" y="171" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">L1 dsh.profile</text>
+  <text x="139" y="204" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">运行场景预设</text>
+  <rect x="66" y="218" width="146" height="58" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="139" y="237" text-anchor="middle" fill="#5A625E" font-size="9.6" font-family="ui-monospace, Menlo, monospace">cli / headless</text>
+  <text x="139" y="253" text-anchor="middle" fill="#5A625E" font-size="9.6" font-family="ui-monospace, Menlo, monospace">desktop / ci</text>
+  <text x="139" y="269" text-anchor="middle" fill="#5A625E" font-size="9.6" font-family="ui-monospace, Menlo, monospace">safe-mode</text>
+  <text x="139" y="302" text-anchor="middle" fill="#5A625E" font-size="9.8">决定启用哪组基础能力</text>
+  <text x="139" y="320" text-anchor="middle" fill="#5A625E" font-size="9.6">与默认安全策略档位</text>
+
+  <line x1="226" y1="248" x2="254" y2="248" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Layer 2: dsh.bundle -->
+  <rect x="258" y="150" width="174" height="196" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <rect x="258" y="150" width="174" height="32" rx="9" fill="#1F2421"/>
+  <rect x="258" y="170" width="174" height="12" fill="#1F2421"/>
+  <text x="345" y="171" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">L2 dsh.bundle</text>
+  <text x="345" y="204" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">能力插件包清单</text>
+  <rect x="272" y="218" width="146" height="58" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="345" y="237" text-anchor="middle" fill="#5A625E" font-size="9.6" font-family="ui-monospace, Menlo, monospace">@my-dsh/session</text>
+  <text x="345" y="253" text-anchor="middle" fill="#5A625E" font-size="9.6" font-family="ui-monospace, Menlo, monospace">@my-dsh/llm</text>
+  <text x="345" y="269" text-anchor="middle" fill="#5A625E" font-size="9.6" font-family="ui-monospace, Menlo, monospace">@my-dsh/tools ...</text>
+  <text x="345" y="302" text-anchor="middle" fill="#5A625E" font-size="9.8">按拓扑序声明默认插件</text>
+  <text x="345" y="320" text-anchor="middle" fill="#5A625E" font-size="9.6">与随包默认参数</text>
+
+  <line x1="432" y1="248" x2="460" y2="248" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Layer 3: cordis.yml -->
+  <rect x="464" y="150" width="174" height="196" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="464" y="150" width="174" height="32" rx="9" fill="#0F6E66"/>
+  <rect x="464" y="170" width="174" height="12" fill="#0F6E66"/>
+  <text x="551" y="171" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">L3 cordis.yml</text>
+  <text x="551" y="204" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">工作区主配置</text>
+  <rect x="478" y="218" width="146" height="58" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="551" y="237" text-anchor="middle" fill="#1F2421" font-size="9.5" font-family="ui-monospace, Menlo, monospace">plugins:</text>
+  <text x="551" y="253" text-anchor="middle" fill="#1F2421" font-size="9.5" font-family="ui-monospace, Menlo, monospace">  llm.provider: ...</text>
+  <text x="551" y="269" text-anchor="middle" fill="#1F2421" font-size="9.5" font-family="ui-monospace, Menlo, monospace">  sandbox.mode: ...</text>
+  <text x="551" y="302" text-anchor="middle" fill="#1F2421" font-size="9.8">纳入仓库版本控制</text>
+  <text x="551" y="320" text-anchor="middle" fill="#5A625E" font-size="9.6">团队共享的基准拓扑</text>
+
+  <line x1="638" y1="248" x2="666" y2="248" stroke="#B45309" stroke-width="2.4" marker-end="url(#arr-amber)"/>
+
+  <!-- Layer 4: cordis.patch.yml -->
+  <rect x="670" y="150" width="174" height="196" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="670" y="150" width="174" height="32" rx="9" fill="#B45309"/>
+  <rect x="670" y="170" width="174" height="12" fill="#B45309"/>
+  <text x="757" y="171" text-anchor="middle" fill="#FFFFFF" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">L4 cordis.patch.yml</text>
+  <text x="757" y="204" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">本机覆写补丁</text>
+  <rect x="684" y="218" width="146" height="58" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+  <text x="757" y="237" text-anchor="middle" fill="#1F2421" font-size="9.5" font-family="ui-monospace, Menlo, monospace">override / disable</text>
+  <text x="757" y="253" text-anchor="middle" fill="#B45309" font-size="9.5" font-family="ui-monospace, Menlo, monospace">baseURL: localhost</text>
+  <text x="757" y="269" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">${ENV_VAR} 占位符</text>
+  <text x="757" y="302" text-anchor="middle" fill="#1F2421" font-size="9.8">通常 .gitignore 隔离</text>
+  <text x="757" y="320" text-anchor="middle" fill="#5A625E" font-size="9.6">调试模型端点与密钥引用</text>
+
+  <line x1="844" y1="248" x2="872" y2="248" stroke="#1F2421" stroke-width="2.4" marker-end="url(#arr-ink)"/>
+
+  <!-- Layer 5: dump-config -->
+  <rect x="876" y="150" width="192" height="196" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="2"/>
+  <rect x="876" y="150" width="192" height="32" rx="9" fill="#1F2421"/>
+  <rect x="876" y="170" width="192" height="12" fill="#1F2421"/>
+  <text x="972" y="171" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">--dump-config</text>
+  <text x="972" y="204" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">最终解析快照</text>
+  <rect x="890" y="218" width="164" height="58" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="972" y="237" text-anchor="middle" fill="#0F6E66" font-size="9.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">effective config</text>
+  <text x="972" y="253" text-anchor="middle" fill="#1F2421" font-size="9.4">Schema 校验 + 来源标注</text>
+  <text x="972" y="269" text-anchor="middle" fill="#5A625E" font-size="9.4">敏感字段自动脱敏 [REDACTED]</text>
+  <text x="972" y="302" text-anchor="middle" fill="#0F6E66" font-size="9.8" font-weight="700">排障第一指令</text>
+  <text x="972" y="320" text-anchor="middle" fill="#5A625E" font-size="9.6">无须启动服务即可验证合并</text>
+
+  <!-- Bottom Band: HMR Diff Reload Loop -->
+  <rect x="52" y="368" width="1016" height="108" rx="10" fill="#F2EDE4" stroke="#0F6E66" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <rect x="68" y="382" width="184" height="22" rx="4" fill="#0F6E66"/>
+  <text x="160" y="397" text-anchor="middle" fill="#FFFFFF" font-size="10.4" font-weight="700">HMR 插件级热重载闭环</text>
+
+  <!-- HMR Steps -->
+  <rect x="68" y="416" width="174" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="155" y="435" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">① 文件变更监听</text>
+  <text x="155" y="451" text-anchor="middle" fill="#5A625E" font-size="9.4" font-family="ui-monospace, Menlo, monospace">watch(cordis*.yml)</text>
+
+  <line x1="242" y1="438" x2="272" y2="438" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="276" y="416" width="174" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="363" y="435" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">② 重新合并与校验</text>
+  <text x="363" y="451" text-anchor="middle" fill="#5A625E" font-size="9.4">Schema 失败则保留旧版</text>
+
+  <line x1="450" y1="438" x2="480" y2="438" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="484" y="416" width="174" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="571" y="435" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">③ 计算最小 Diff</text>
+  <text x="571" y="451" text-anchor="middle" fill="#5A625E" font-size="9.4">仅定位配置哈希变化插件</text>
+
+  <line x1="658" y1="438" x2="688" y2="438" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="692" y="416" width="174" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="779" y="435" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">④ Scope 逆序卸载</text>
+  <text x="779" y="451" text-anchor="middle" fill="#1F2421" font-size="9.4">不中断无关活跃会话</text>
+
+  <line x1="866" y1="438" x2="896" y2="438" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="900" y="416" width="152" height="44" rx="6" fill="#FFFFFF" stroke="#1F2421"/>
+  <text x="976" y="435" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">⑤ 新配置重新 apply</text>
+  <text x="976" y="451" text-anchor="middle" fill="#5A625E" font-size="9.4">原子切换并记录日志</text>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">设计取舍：用显式五层覆盖替代隐式环境变量拼接；通过 --dump-config 保证运行时行为可静态复现与审计。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/packages/core/src/config.ts · hmr.ts · apps/cli/src/dump-config.ts</text>
+</svg>

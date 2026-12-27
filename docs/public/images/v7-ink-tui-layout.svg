@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 7 · 终端界面：apps/cli Ink + React TUI 四层布局</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/apps/cli · ChatLog / DiffPreview / ApprovalBar / StatusLine 响应式 Flexbox 组件树</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left: Terminal Mockup Frame -->
+  <rect x="52" y="122" width="664" height="354" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.6"/>
+  <!-- Window Chrome -->
+  <rect x="52" y="122" width="664" height="32" rx="10" fill="#1F2421"/>
+  <rect x="52" y="142" width="664" height="12" fill="#1F2421"/>
+  <circle cx="72" cy="138" r="4.5" fill="#B45309"/>
+  <circle cx="88" cy="138" r="4.5" fill="#D6CFC2"/>
+  <circle cx="104" cy="138" r="4.5" fill="#0F6E66"/>
+  <text x="384" y="142" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">dsh --profile cli  (Ink 5 + React 18 stdout renderer)</text>
+
+  <!-- Region 1: ChatLog -->
+  <rect x="68" y="166" width="632" height="114" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <rect x="78" y="174" width="118" height="20" rx="4" fill="#E6F2F0" stroke="#0F6E66" stroke-width="0.9"/>
+  <text x="137" y="188" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;ChatLog /&gt;</text>
+  <text x="208" y="188" fill="#5A625E" font-size="9.8">flexGrow={1} · 流式增量输出 + 折叠工具调用卡片</text>
+
+  <text x="82" y="212" fill="#1F2421" font-size="10.5" font-weight="700">you &gt;</text>
+  <text x="122" y="212" fill="#1F2421" font-size="10.5">修复 src/parser.ts 中的空数组边界并运行单元测试</text>
+  <text x="82" y="232" fill="#0F6E66" font-size="10.5" font-weight="700">dsh &gt;</text>
+  <text x="122" y="232" fill="#5A625E" font-size="10.2">已定位 tokens.length === 0 时未提前返回，准备生成补丁...</text>
+  <rect x="82" y="244" width="600" height="26" rx="5" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <text x="94" y="261" fill="#1F2421" font-size="9.8" font-family="ui-monospace, Menlo, monospace">▸ tool: fs.read_file("src/parser.ts")  [14ms · ok]</text>
+  <text x="670" y="261" text-anchor="end" fill="#0F6E66" font-size="9.6" font-weight="700">已缓存</text>
+
+  <!-- Region 2: DiffPreview -->
+  <rect x="68" y="288" width="632" height="90" rx="7" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.3"/>
+  <rect x="78" y="296" width="132" height="20" rx="4" fill="#1F2421"/>
+  <text x="144" y="310" text-anchor="middle" fill="#FAF8F4" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;DiffPreview /&gt;</text>
+  <text x="220" y="310" fill="#5A625E" font-size="9.8">src/parser.ts · unified diff（只读预览，未落盘）</text>
+
+  <rect x="82" y="322" width="604" height="19" rx="3" fill="#FEF3E6"/>
+  <text x="92" y="335" fill="#B45309" font-size="9.8" font-family="ui-monospace, Menlo, monospace">42 -  return tokens[0].value.trim();</text>
+  <rect x="82" y="343" width="604" height="19" rx="3" fill="#E6F2F0"/>
+  <text x="92" y="356" fill="#0F6E66" font-size="9.8" font-family="ui-monospace, Menlo, monospace">42 +  if (tokens.length === 0) return "";</text>
+  <text x="92" y="372" fill="#0F6E66" font-size="9.8" font-family="ui-monospace, Menlo, monospace">43 +  return tokens[0].value.trim();</text>
+
+  <!-- Region 3: ApprovalBar -->
+  <rect x="68" y="386" width="632" height="44" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="78" y="397" width="132" height="22" rx="4" fill="#B45309"/>
+  <text x="144" y="412" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;ApprovalBar /&gt;</text>
+  <rect x="224" y="397" width="104" height="22" rx="4" fill="#0F6E66"/>
+  <text x="276" y="412" text-anchor="middle" fill="#FFFFFF" font-size="9.8" font-weight="700">[a] 允许一次</text>
+  <rect x="336" y="397" width="112" height="22" rx="4" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="392" y="412" text-anchor="middle" fill="#0F6E66" font-size="9.8" font-weight="700">[s] 本会话允许</text>
+  <rect x="456" y="397" width="84" height="22" rx="4" fill="#FFFFFF" stroke="#B45309"/>
+  <text x="498" y="412" text-anchor="middle" fill="#B45309" font-size="9.8" font-weight="700">[d] 拒绝</text>
+  <rect x="548" y="397" width="138" height="22" rx="4" fill="#FFFFFF" stroke="#1F2421"/>
+  <text x="617" y="412" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">[e] 附加修改意见</text>
+
+  <!-- Region 4: StatusLine -->
+  <rect x="68" y="438" width="632" height="28" rx="6" fill="#1F2421"/>
+  <text x="82" y="456" fill="#E6F2F0" font-size="9.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;StatusLine /&gt;</text>
+  <text x="196" y="456" fill="#FAF8F4" font-size="9.6" font-family="ui-monospace, Menlo, monospace">model: local-qwen  │  ctx: 1.8k/32k  │  sandbox: worktree  │  branch: main</text>
+  <text x="686" y="456" text-anchor="end" fill="#D6CFC2" font-size="9.6" font-family="ui-monospace, Menlo, monospace">Ctrl+C 退出</text>
+
+  <!-- Right Panel: Ink Architecture & Input Loop -->
+  <rect x="734" y="122" width="334" height="354" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="750" y="136" width="246" height="24" rx="5" fill="#1F2421"/>
+  <text x="873" y="152" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">组件树与键盘状态机</text>
+
+  <rect x="750" y="174" width="302" height="72" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="764" y="194" fill="#0F6E66" font-size="10.8" font-weight="700">Yoga Flexbox 布局</text>
+  <text x="764" y="212" fill="#5A625E" font-size="9.8" font-family="ui-monospace, Menlo, monospace">&lt;Box flexDirection="column" height={rows}&gt;</text>
+  <text x="764" y="228" fill="#5A625E" font-size="9.8">窗口 Resize 时自动重排 Diff 与状态栏，</text>
+  <text x="764" y="241" fill="#5A625E" font-size="9.8">避免 ANSI 光标错位与残影重绘。</text>
+
+  <line x1="901" y1="246" x2="901" y2="266" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="750" y="270" width="302" height="78" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="764" y="290" fill="#1F2421" font-size="10.8" font-weight="700">流式渲染节流（60ms 批处理）</text>
+  <text x="764" y="308" fill="#5A625E" font-size="9.8">SSE token 到达先写入内存 buffer，</text>
+  <text x="764" y="324" fill="#5A625E" font-size="9.8">按固定帧间隔 flush 到 React state，</text>
+  <text x="764" y="339" fill="#0F6E66" font-size="9.8" font-weight="700">消除高频 token 导致的终端闪烁与卡顿</text>
+
+  <line x1="901" y1="348" x2="901" y2="368" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+  <rect x="750" y="372" width="302" height="88" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.3"/>
+  <text x="764" y="392" fill="#B45309" font-size="10.8" font-weight="700">useInput() 审批门控与退出清理</text>
+  <text x="764" y="410" fill="#1F2421" font-size="9.8" font-family="ui-monospace, Menlo, monospace">a/s/d/e → resolveApproval(decision)</text>
+  <text x="764" y="426" fill="#5A625E" font-size="9.8">在未收到用户按键前挂起工具执行 Promise。</text>
+  <text x="764" y="442" fill="#5A625E" font-size="9.8">SIGINT 触发 AbortController + restore TTY。</text>
+
+  <!-- Connector arrow -->
+  <line x1="716" y1="300" x2="734" y2="300" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">核心原则：TUI 只负责展示事件流与回传审批决策，业务状态与文件修改全部留在 @my-dsh/* 内核层。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/apps/cli/src/components/{ChatLog,DiffPreview,ApprovalBar,StatusLine}.tsx · App.tsx</text>
+</svg>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">JS 事件循环全景：调用栈、OS I/O 池、微任务与宏任务</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">单线程 JS 靠「同步清空 → 微任务插队清空 → 取一个宏任务」的节奏实现高并发非阻塞 I/O</text>
+
+  <!-- Left: Call Stack -->
+  <rect x="32" y="114" width="290" height="288" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="150" height="22" rx="4" fill="#1F2421"/>
+  <text x="123" y="143" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">主线程 Call Stack</text>
+  <text x="48" y="168" fill="#5A625E" font-size="11">同一时刻只能执行一个栈帧</text>
+
+  <rect x="52" y="190" width="250" height="44" rx="6" fill="#0F6E66"/>
+  <text x="177" y="217" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">console.log("1 sync")</text>
+
+  <rect x="52" y="246" width="250" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="177" y="273" text-anchor="middle" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">Promise.resolve().then(...)</text>
+
+  <rect x="52" y="302" width="250" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="177" y="329" text-anchor="middle" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">setTimeout(cb, 0)</text>
+
+  <rect x="52" y="358" width="250" height="32" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="177" y="378" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">LIFO 后进先出 · 同步执行</text>
+
+  <!-- Center: Event Loop Orchestrator -->
+  <rect x="352" y="114" width="386" height="288" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="545" y="142" text-anchor="middle" fill="#1F2421" font-size="14" font-weight="700">调度优先级队列</text>
+
+  <!-- Microtask Queue -->
+  <rect x="372" y="160" width="346" height="100" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="386" y="172" width="174" height="20" rx="4" fill="#0F6E66"/>
+  <text x="473" y="186" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">微任务队列 Microtask (VIP)</text>
+  <text x="706" y="186" text-anchor="end" fill="#0F6E66" font-size="10.5" font-weight="700">必须全部清空</text>
+  <rect x="386" y="202" width="150" height="42" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="461" y="227" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">Promise.then()</text>
+  <rect x="548" y="202" width="156" height="42" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="626" y="227" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">queueMicrotask()</text>
+
+  <!-- Macrotask Queue -->
+  <rect x="372" y="282" width="346" height="100" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="386" y="294" width="174" height="20" rx="4" fill="#B45309"/>
+  <text x="473" y="308" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">宏任务队列 Macrotask (普通)</text>
+  <text x="706" y="308" text-anchor="end" fill="#B45309" font-size="10.5" font-weight="700">每轮取 1 个</text>
+  <rect x="386" y="324" width="150" height="42" rx="5" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="461" y="349" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">setTimeout(0)</text>
+  <rect x="548" y="324" width="156" height="42" rx="5" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="626" y="349" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">I/O 回调 / setImmediate</text>
+
+  <!-- Arrows from stack to queues -->
+  <line x1="322" y1="210" x2="368" y2="210" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="322" y1="332" x2="368" y2="332" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Right: OS I/O Pool (libuv) -->
+  <rect x="768" y="114" width="320" height="288" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="784" y="128" width="180" height="22" rx="4" fill="#5A625E"/>
+  <text x="874" y="143" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">OS 内核 / libuv 线程池</text>
+  <text x="784" y="168" fill="#5A625E" font-size="11">真正并行等待外部慢操作</text>
+
+  <rect x="788" y="186" width="280" height="50" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="804" y="208" fill="#1F2421" font-size="12" font-weight="700">网络 Socket (epoll / kqueue)</text>
+  <text x="804" y="226" fill="#5A625E" font-size="10.5">fetch() / HTTP 流式响应等待</text>
+
+  <rect x="788" y="250" width="280" height="50" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="804" y="272" fill="#1F2421" font-size="12" font-weight="700">定时器 Timer Heap</text>
+  <text x="804" y="290" fill="#5A625E" font-size="10.5">到点后将回调推入宏任务队列</text>
+
+  <rect x="788" y="314" width="280" height="50" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="804" y="336" fill="#1F2421" font-size="12" font-weight="700">文件 I/O / DNS / crypto</text>
+  <text x="804" y="354" fill="#5A625E" font-size="10.5">默认 4 个工作线程 (UV_THREADPOOL_SIZE)</text>
+
+  <line x1="768" y1="332" x2="722" y2="332" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Bottom Timeline Band -->
+  <rect x="32" y="424" width="1056" height="170" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="52" y="452" fill="#1F2421" font-size="14" font-weight="700">实际打印时间线 (执行顺序铁律)</text>
+  <text x="1068" y="452" text-anchor="end" fill="#5A625E" font-size="11">即使 setTimeout(fn, 0) 也必须等所有同步代码和微任务清空</text>
+
+  <!-- Timeline bar -->
+  <line x1="60" y1="510" x2="1058" y2="510" stroke="#1F2421" stroke-width="2.5" marker-end="url(#arr-ink)"/>
+
+  <rect x="64" y="476" width="196" height="54" rx="7" fill="#1F2421"/>
+  <text x="162" y="499" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">第 1 步：同步代码</text>
+  <text x="162" y="518" text-anchor="middle" fill="#D6CFC2" font-size="11" font-family="ui-monospace, Menlo, monospace">print "1 sync"</text>
+
+  <rect x="290" y="476" width="212" height="54" rx="7" fill="#1F2421"/>
+  <text x="396" y="499" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">第 2 步：同步结尾</text>
+  <text x="396" y="518" text-anchor="middle" fill="#D6CFC2" font-size="11" font-family="ui-monospace, Menlo, monospace">print "4 sync end"</text>
+
+  <rect x="532" y="476" width="244" height="54" rx="7" fill="#0F6E66"/>
+  <text x="654" y="499" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">第 3 步：清空全部微任务</text>
+  <text x="654" y="518" text-anchor="middle" fill="#E6F2F0" font-size="11" font-family="ui-monospace, Menlo, monospace">print "2 Promise.then"</text>
+
+  <rect x="806" y="476" width="234" height="54" rx="7" fill="#B45309"/>
+  <text x="923" y="499" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">第 4 步：执行 1 个宏任务</text>
+  <text x="923" y="518" text-anchor="middle" fill="#FEF3E6" font-size="11" font-family="ui-monospace, Menlo, monospace">print "3 setTimeout(0)"</text>
+
+  <text x="560" y="566" text-anchor="middle" fill="#5A625E" font-size="11.5">工程铁律：不要在同步代码里写死循环或超大 JSON.parse——它会饿死整个事件循环，让所有 HTTP 请求卡死</text>
+</svg>

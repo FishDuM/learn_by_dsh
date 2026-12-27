@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F03 useEffect 生命周期：挂载 → 执行副作用 → 清理 → 卸载</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">依赖项变化或组件离开页面时，React 会先运行上一轮的 cleanup 函数，避免旧请求覆盖新状态或内存泄漏</text>
+
+  <!-- Main Timeline Panel -->
+  <rect x="32" y="110" width="1056" height="252" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Timeline Axis -->
+  <line x1="76" y1="210" x2="1044" y2="210" stroke="#1F2421" stroke-width="2.5"/>
+  <text x="1044" y="232" text-anchor="end" fill="#5A625E" font-size="10.5" font-weight="600">时间轴 →</text>
+
+  <!-- Phase 1: Mount -->
+  <circle cx="144" cy="210" r="10" fill="#1F2421"/>
+  <rect x="64" y="132" width="160" height="56" rx="7" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <text x="144" y="155" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">1. Mount（挂载）</text>
+  <text x="144" y="175" text-anchor="middle" fill="#5A625E" font-size="10">首次渲染并写入 DOM</text>
+  <text x="144" y="246" text-anchor="middle" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">chatId = "A"</text>
+
+  <!-- Phase 2: Run Effect #1 -->
+  <circle cx="352" cy="210" r="10" fill="#0F6E66"/>
+  <rect x="262" y="132" width="180" height="56" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="352" y="155" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">2. 执行 Effect #1</text>
+  <text x="352" y="175" text-anchor="middle" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">fetch("/api/A", { signal })</text>
+  <rect x="272" y="242" width="160" height="32" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="352" y="262" text-anchor="middle" fill="#0F6E66" font-size="10">浏览器绘制完成后异步执行</text>
+
+  <!-- Phase 3: Deps Changed -> Cleanup #1 -->
+  <circle cx="576" cy="210" r="10" fill="#B45309"/>
+  <rect x="476" y="132" width="200" height="56" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="576" y="155" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">3. 依赖变化 → 清理 #1</text>
+  <text x="576" y="175" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">return () =&gt; ac.abort()</text>
+  <rect x="486" y="242" width="180" height="32" rx="5" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="576" y="262" text-anchor="middle" fill="#B45309" font-size="10">chatId 变为 "B"，先取消请求 A</text>
+
+  <!-- Phase 4: Run Effect #2 -->
+  <circle cx="788" cy="210" r="10" fill="#0F6E66"/>
+  <rect x="702" y="132" width="172" height="56" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="788" y="155" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">4. 执行 Effect #2</text>
+  <text x="788" y="175" text-anchor="middle" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">fetch("/api/B", { signal })</text>
+  <rect x="708" y="242" width="160" height="32" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="788" y="262" text-anchor="middle" fill="#0F6E66" font-size="10">确保只接收最新会话数据</text>
+
+  <!-- Phase 5: Unmount -> Final Cleanup -->
+  <circle cx="984" cy="210" r="10" fill="#B45309"/>
+  <rect x="900" y="132" width="168" height="56" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <text x="984" y="155" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">5. Unmount（卸载）</text>
+  <text x="984" y="175" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">ac.abort() 释放资源</text>
+  <text x="984" y="256" text-anchor="middle" fill="#5A625E" font-size="10">清定时器 / 解绑监听</text>
+
+  <!-- Dependency Array Legend Cards at bottom of timeline -->
+  <rect x="64" y="294" width="308" height="50" rx="7" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="80" y="316" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">[ ]</text>
+  <text x="114" y="316" fill="#1F2421" font-size="11" font-weight="700">空依赖数组</text>
+  <text x="80" y="334" fill="#5A625E" font-size="10.2">仅在挂载时执行一次，卸载时清理</text>
+
+  <rect x="406" y="294" width="308" height="50" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="422" y="316" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">[chatId]</text>
+  <text x="498" y="316" fill="#1F2421" font-size="11" font-weight="700">指定依赖</text>
+  <text x="422" y="334" fill="#5A625E" font-size="10.2">每当 chatId 变化，先清理旧的再跑新的</text>
+
+  <rect x="748" y="294" width="308" height="50" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="764" y="316" fill="#B45309" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">省略数组</text>
+  <text x="828" y="316" fill="#B45309" font-size="11" font-weight="700">慎用！</text>
+  <text x="764" y="334" fill="#5A625E" font-size="10.2">每次渲染都会重跑，容易造成死循环请求</text>
+
+  <!-- Code Template Box -->
+  <rect x="32" y="378" width="1056" height="124" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="392" width="166" height="22" rx="5" fill="#1F2421"/>
+  <text x="131" y="407" text-anchor="middle" fill="#FAF8F4" font-size="10.8" font-weight="700">标准清理写法示例</text>
+  <text x="58" y="438" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">useEffect(() =&gt; {</text>
+  <text x="76" y="459" fill="#0F6E66" font-size="12" font-weight="600" font-family="ui-monospace, Menlo, monospace">const ac = new AbortController();  <tspan fill="#5A625E" font-weight="400">// 1. 创建取消控制器</tspan></text>
+  <text x="76" y="480" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">fetch(`/api/chat/${chatId}`, { signal: ac.signal }).then(setData);</text>
+  <text x="640" y="459" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">return () =&gt; ac.abort();</text>
+  <text x="860" y="459" fill="#5A625E" font-size="11.5">// 2. 清理函数</text>
+  <text x="640" y="480" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">}, [chatId]);</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">开发模式 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">StrictMode</tspan> 会故意多跑一次「挂载→清理→再挂载」，帮你提前暴露没写 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">return () =&gt; cleanup()</tspan> 的泄漏 bug</text>
+</svg>

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F05 desktop-host 生命周期：listen(0) 与 Node IPC 状态机</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">不写死端口 3000/8080；由 OS 分配空闲随机端口再通过 IPC 回报主进程，异常崩溃可自愈，退出时优雅回收</text>
+
+  <!-- Main Frame -->
+  <rect x="32" y="110" width="1056" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- State 1: boot-inject -->
+  <rect x="52" y="168" width="174" height="122" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="52" y="168" width="174" height="30" rx="9" fill="#1F2421"/>
+  <rect x="52" y="186" width="174" height="12" fill="#1F2421"/>
+  <text x="139" y="188" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">1. boot-inject</text>
+  <text x="139" y="222" text-anchor="middle" fill="#1F2421" font-size="11.2" font-weight="700">主进程 fork 子进程</text>
+  <text x="139" y="242" text-anchor="middle" fill="#5A625E" font-size="10.4">注入数据目录、令牌、</text>
+  <text x="139" y="259" text-anchor="middle" fill="#5A625E" font-size="10.4">环境变量与 stdio</text>
+  <text x="139" y="279" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700">建立 Node IPC 管道</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="226" y1="229" x2="262" y2="229" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- State 2: listen(0) -->
+  <rect x="266" y="168" width="174" height="122" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="266" y="168" width="174" height="30" rx="9" fill="#0F6E66"/>
+  <rect x="266" y="186" width="174" height="12" fill="#0F6E66"/>
+  <text x="353" y="188" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">2. listen(0)</text>
+  <text x="353" y="222" text-anchor="middle" fill="#1F2421" font-size="11.2" font-weight="700">绑定回环地址</text>
+  <text x="353" y="242" text-anchor="middle" fill="#0F6E66" font-size="10.4" font-family="ui-monospace, Menlo, monospace">127.0.0.1:0</text>
+  <text x="353" y="261" text-anchor="middle" fill="#5A625E" font-size="10.4">内核分配空闲端口</text>
+  <text x="353" y="279" text-anchor="middle" fill="#5A625E" font-size="10">彻底告别 EADDRINUSE</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="440" y1="229" x2="476" y2="229" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- State 3: ready -->
+  <rect x="480" y="168" width="174" height="122" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2.2"/>
+  <rect x="480" y="168" width="174" height="30" rx="9" fill="#0F6E66"/>
+  <rect x="480" y="186" width="174" height="12" fill="#0F6E66"/>
+  <text x="567" y="188" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">3. ready</text>
+  <text x="567" y="222" text-anchor="middle" fill="#0F6E66" font-size="11.2" font-weight="700">回报实际端口号</text>
+  <text x="567" y="242" text-anchor="middle" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">{ type:'ready',</text>
+  <text x="567" y="257" text-anchor="middle" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">  port: 54321 }</text>
+  <text x="567" y="279" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700">窗口开始加载 UI</text>
+
+  <!-- Arrow 3 -> 4 (fatal branch down) -->
+  <path d="M 567 290 L 567 346 L 614 346" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <text x="556" y="325" text-anchor="end" fill="#B45309" font-size="10.2" font-weight="700">未捕获异常 / 崩溃</text>
+
+  <!-- Arrow 3 -> 5 (graceful shutdown) -->
+  <line x1="654" y1="229" x2="888" y2="229" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <rect x="706" y="206" width="132" height="19" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="772" y="219" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">app before-quit</text>
+
+  <!-- State 4: fatal / restart -->
+  <rect x="618" y="316" width="218" height="106" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="2"/>
+  <rect x="618" y="316" width="218" height="28" rx="9" fill="#B45309"/>
+  <rect x="618" y="332" width="218" height="12" fill="#B45309"/>
+  <text x="727" y="335" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">4. fatal / restart</text>
+  <text x="727" y="366" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">退避重试 + 次数上限</text>
+  <text x="727" y="386" text-anchor="middle" fill="#1F2421" font-size="10.2">记录堆栈日志 → 重新拉起</text>
+  <text x="727" y="405" text-anchor="middle" fill="#5A625E" font-size="10">超过阈值则弹窗提示用户</text>
+
+  <!-- Loop back arrow 4 -> 1 -->
+  <path d="M 618 394 L 139 394 L 139 294" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <rect x="292" y="382" width="184" height="22" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="384" y="397" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700">退避重启（重新分配端口）</text>
+
+  <!-- State 5: graceful shutdown -->
+  <rect x="892" y="168" width="176" height="122" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="892" y="168" width="176" height="30" rx="9" fill="#1F2421"/>
+  <rect x="892" y="186" width="176" height="12" fill="#1F2421"/>
+  <text x="980" y="188" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">5. shutdown</text>
+  <text x="980" y="220" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">优雅关闭（防孤儿）</text>
+  <text x="980" y="240" text-anchor="middle" fill="#5A625E" font-size="10.2">1. 发送 SIGTERM / IPC</text>
+  <text x="980" y="257" text-anchor="middle" fill="#5A625E" font-size="10.2">2. server.close() 刷盘</text>
+  <text x="980" y="274" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700">3. 超时兜底 SIGKILL</text>
+
+  <!-- Why listen(0) note box -->
+  <rect x="52" y="434" width="1016" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="72" y="456" fill="#0F6E66" font-size="11.8" font-weight="700">为什么一定要绑 127.0.0.1:0？</text>
+  <text x="278" y="456" fill="#1F2421" font-size="11.2">① 避免多开应用或用户本地服务占住固定端口</text>
+  <text x="580" y="456" fill="#1F2421" font-size="11.2">② 仅监听回环网卡，局域网其他设备无法访问</text>
+  <text x="72" y="474" fill="#5A625E" font-size="10.8">提示：父进程退出时务必清理 <tspan font-family="ui-monospace, Menlo, monospace">desktop-host</tspan>，否则后台会留下僵尸进程继续占用文件锁与内存。</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">稳健闭环：<tspan font-family="ui-monospace, Menlo, monospace" fill="#1F2421">boot-inject</tspan> → <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">listen(0)</tspan> → <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">ready</tspan> → 异常 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">restart</tspan> → 退出 <tspan font-family="ui-monospace, Menlo, monospace" fill="#1F2421">graceful shutdown</tspan></text>
+</svg>

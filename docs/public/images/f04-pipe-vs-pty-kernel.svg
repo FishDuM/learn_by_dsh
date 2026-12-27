@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F04 标准管道（Pipe）vs 伪终端（Kernel PTY）：为什么 vim 不能只靠 pipe？</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">普通管道只是单向字节缓存，子进程看到 isTTY=false；PTY 在内核里模拟出一对真实的终端设备</text>
+
+  <!-- Left Panel: Standard Pipe -->
+  <rect x="32" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="234" height="24" rx="5" fill="#B45309"/>
+  <text x="165" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">普通管道：spawn(..., stdio: 'pipe')</text>
+
+  <!-- Parent process -->
+  <rect x="52" y="198" width="128" height="94" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <text x="116" y="232" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">父进程</text>
+  <text x="116" y="254" text-anchor="middle" fill="#5A625E" font-size="10">Node / Python</text>
+  <text x="116" y="274" text-anchor="middle" fill="#B45309" font-size="9.5" font-family="ui-monospace, Menlo, monospace">child.stdout</text>
+
+  <!-- Kernel Pipe Buffer -->
+  <rect x="220" y="186" width="142" height="118" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <text x="291" y="210" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">内核匿名管道</text>
+  <rect x="234" y="222" width="114" height="26" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+  <text x="291" y="239" text-anchor="middle" fill="#1F2421" font-size="9.5">stdin 字节流 →</text>
+  <rect x="234" y="258" width="114" height="26" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1"/>
+  <text x="291" y="275" text-anchor="middle" fill="#1F2421" font-size="9.5">← stdout 全缓冲</text>
+
+  <!-- Child process -->
+  <rect x="400" y="198" width="130" height="94" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <text x="465" y="232" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">子进程</text>
+  <text x="465" y="254" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">isTTY === false</text>
+  <text x="465" y="274" text-anchor="middle" fill="#5A625E" font-size="9.5">无窗口尺寸概念</text>
+
+  <line x1="180" y1="235" x2="216" y2="235" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <line x1="362" y1="235" x2="396" y2="235" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <line x1="400" y1="271" x2="366" y2="271" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+  <line x1="220" y1="271" x2="184" y2="271" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-ochre)"/>
+
+  <!-- Limitations card -->
+  <rect x="48" y="330" width="484" height="154" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="68" y="356" fill="#B45309" font-size="12" font-weight="700">子进程检测到非 TTY 后的行为变化：</text>
+  <text x="68" y="383" fill="#1F2421" font-size="11.2">✗ <tspan font-weight="700">输出被全缓冲</tspan>：攒够 4KB 才吐出，实时日志像卡死</text>
+  <text x="68" y="407" fill="#1F2421" font-size="11.2">✗ <tspan font-weight="700">自动关闭彩色</tspan>：ls / grep / jest 去掉所有 ANSI 颜色</text>
+  <text x="68" y="431" fill="#1F2421" font-size="11.2">✗ <tspan font-weight="700">拒绝启动交互 UI</tspan>：vim、top、ssh 密码提示无法工作</text>
+  <text x="68" y="458" fill="#5A625E" font-size="10.5">适用：纯数据流批处理（如 cat、jq、gzip 等无需交互的命令）</text>
+
+  <!-- Right Panel: Kernel PTY -->
+  <rect x="572" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="126" width="234" height="24" rx="5" fill="#0F6E66"/>
+  <text x="705" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">伪终端：Kernel PTY（master ↔ slave）</text>
+
+  <!-- Parent / Terminal Emulator -->
+  <rect x="592" y="198" width="128" height="94" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <text x="656" y="230" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">宿主程序</text>
+  <text x="656" y="252" text-anchor="middle" fill="#5A625E" font-size="10">终端模拟器 / node-pty</text>
+  <text x="656" y="274" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-family="ui-monospace, Menlo, monospace">读写 master fd</text>
+
+  <!-- Kernel PTY Pair -->
+  <rect x="752" y="178" width="158" height="134" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="831" y="200" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">内核 PTY 驱动</text>
+
+  <rect x="766" y="212" width="130" height="34" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="831" y="233" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">/dev/ptmx (master)</text>
+
+  <text x="831" y="261" text-anchor="middle" fill="#0F6E66" font-size="10">↕ 行规程 + SIGWINCH</text>
+
+  <rect x="766" y="268" width="130" height="34" rx="5" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="831" y="289" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">/dev/pts/3 (slave)</text>
+
+  <!-- Child process -->
+  <rect x="940" y="198" width="130" height="94" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="1005" y="230" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">子进程</text>
+  <text x="1005" y="252" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">isTTY === true ✓</text>
+  <text x="1005" y="274" text-anchor="middle" fill="#5A625E" font-size="9.5">以为在真终端里</text>
+
+  <line x1="720" y1="229" x2="762" y2="229" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="766" y1="242" x2="724" y2="242" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="896" y1="278" x2="936" y2="278" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="940" y1="291" x2="900" y2="291" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Advantages card -->
+  <rect x="588" y="330" width="484" height="154" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="608" y="356" fill="#0F6E66" font-size="12" font-weight="700">Kernel PTY 提供的真实终端语义：</text>
+  <text x="608" y="383" fill="#1F2421" font-size="11.2">✓ <tspan font-weight="700">逐行即时刷新</tspan>：进度条、流式日志与交互提示立刻显示</text>
+  <text x="608" y="407" fill="#1F2421" font-size="11.2">✓ <tspan font-weight="700">完整 ANSI 与 Raw Mode</tspan>：支持 vim、htop、颜色与快捷键</text>
+  <text x="608" y="431" fill="#1F2421" font-size="11.2">✓ <tspan font-weight="700">窗口尺寸与信号</tspan>：支持 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">Ctrl+C (SIGINT)</tspan> 和 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">SIGWINCH</tspan></text>
+  <text x="608" y="458" fill="#5A625E" font-size="10.5">适用：网页终端（xterm.js）、VS Code 内置终端、tmux、CI 伪终端</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">一句话总结：普通 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">pipe</tspan> 传的是「纯数据」；<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">PTY</tspan> 骗过子进程以为面前站着一位坐在真终端前的用户</text>
+</svg>

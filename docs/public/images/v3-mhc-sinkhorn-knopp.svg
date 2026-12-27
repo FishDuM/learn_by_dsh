@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">mHC 流形约束超连接（arXiv:2512.24880）：Sinkhorn-Knopp 双随机矩阵</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">把无约束多流残差混合矩阵投影到 Birkhoff 多胞体上，保证跨层连乘信号能量守恒、深层训练不爆炸</text>
+
+  <!-- Left Panel: Unconstrained HC -->
+  <rect x="32" y="102" width="470" height="394" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="48" y="118" width="276" height="26" rx="5" fill="#B45309"/>
+  <text x="186" y="135" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① 无约束 Hyper-Connection（发散风险）</text>
+
+  <text x="267" y="170" text-anchor="middle" fill="#5A625E" font-size="11.5">残差混合矩阵 H_l^res 任意实数（含负值与 &gt;1 元素）</text>
+
+  <!-- Unconstrained 3x3 matrix -->
+  <g font-family="ui-monospace, Menlo, monospace" font-size="13" font-weight="700" text-anchor="middle">
+    <rect x="122" y="186" width="84" height="44" rx="5" fill="#FEF3E6" stroke="#B45309"/>
+    <text x="164" y="213" fill="#B45309">1.40</text>
+    <rect x="214" y="186" width="84" height="44" rx="5" fill="#FEF3E6" stroke="#B45309"/>
+    <text x="256" y="213" fill="#B45309">0.80</text>
+    <rect x="306" y="186" width="84" height="44" rx="5" fill="#F2EDE4" stroke="#5A625E"/>
+    <text x="348" y="213" fill="#5A625E">-0.30</text>
+    <text x="434" y="213" fill="#B45309" font-size="11.5">Σ=1.90</text>
+
+    <rect x="122" y="238" width="84" height="44" rx="5" fill="#F2EDE4" stroke="#5A625E"/>
+    <text x="164" y="265" fill="#5A625E">-0.50</text>
+    <rect x="214" y="238" width="84" height="44" rx="5" fill="#FEF3E6" stroke="#B45309"/>
+    <text x="256" y="265" fill="#B45309">1.65</text>
+    <rect x="306" y="238" width="84" height="44" rx="5" fill="#FEF3E6" stroke="#B45309"/>
+    <text x="348" y="265" fill="#B45309">0.75</text>
+    <text x="434" y="265" fill="#B45309" font-size="11.5">Σ=1.90</text>
+
+    <rect x="122" y="290" width="84" height="44" rx="5" fill="#FEF3E6" stroke="#B45309"/>
+    <text x="164" y="317" fill="#B45309">0.90</text>
+    <rect x="214" y="290" width="84" height="44" rx="5" fill="#FEF3E6" stroke="#B45309"/>
+    <text x="256" y="317" fill="#B45309">0.60</text>
+    <rect x="306" y="290" width="84" height="44" rx="5" fill="#FEF3E6" stroke="#B45309"/>
+    <text x="348" y="317" fill="#B45309">1.10</text>
+    <text x="434" y="317" fill="#B45309" font-size="11.5">Σ=2.60</text>
+  </g>
+
+  <!-- Mini exploding curve -->
+  <rect x="64" y="354" width="406" height="118" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="82" y="378" fill="#B45309" font-size="12" font-weight="700">深层连乘效应：∏ H_l^res 谱范数失控</text>
+  <line x1="88" y1="454" x2="438" y2="454" stroke="#5A625E" stroke-width="1.2"/>
+  <path d="M 88 450 Q 250 448, 330 432 T 426 372" fill="none" stroke="#B45309" stroke-width="3"/>
+  <text x="404" y="368" fill="#B45309" font-size="10.5" font-weight="700">3000× 放大!</text>
+  <text x="264" y="466" text-anchor="middle" fill="#5A625E" font-size="10">网络深度 L → 60 层：激活与梯度尖峰导致训练崩溃</text>
+
+  <!-- Right Panel: mHC Sinkhorn-Knopp -->
+  <rect x="524" y="102" width="564" height="394" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="540" y="118" width="322" height="26" rx="5" fill="#0F6E66"/>
+  <text x="701" y="135" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② mHC：Sinkhorn-Knopp 投影为双随机矩阵</text>
+
+  <text x="806" y="170" text-anchor="middle" fill="#5A625E" font-size="11.5">交替做 行归一化 &amp; 列归一化（迭代 20 次），满足 M ≥ 0 且行列和皆为 1</text>
+
+  <!-- Doubly Stochastic 3x3 Matrix -->
+  <g font-family="ui-monospace, Menlo, monospace" font-size="13" font-weight="700" text-anchor="middle">
+    <rect x="650" y="186" width="84" height="44" rx="5" fill="#0F6E66"/>
+    <text x="692" y="213" fill="#FFFFFF">0.60</text>
+    <rect x="742" y="186" width="84" height="44" rx="5" fill="#E6F2F0" stroke="#0F6E66"/>
+    <text x="784" y="213" fill="#0F6E66">0.25</text>
+    <rect x="834" y="186" width="84" height="44" rx="5" fill="#E6F2F0" stroke="#0F6E66"/>
+    <text x="876" y="213" fill="#0F6E66">0.15</text>
+    <rect x="932" y="194" width="66" height="28" rx="4" fill="#1F2421"/>
+    <text x="965" y="213" fill="#FAF8F4" font-size="11">Σ=1.00</text>
+
+    <rect x="650" y="238" width="84" height="44" rx="5" fill="#E6F2F0" stroke="#0F6E66"/>
+    <text x="692" y="265" fill="#0F6E66">0.15</text>
+    <rect x="742" y="238" width="84" height="44" rx="5" fill="#0F6E66"/>
+    <text x="784" y="265" fill="#FFFFFF">0.55</text>
+    <rect x="834" y="238" width="84" height="44" rx="5" fill="#E6F2F0" stroke="#0F6E66"/>
+    <text x="876" y="265" fill="#0F6E66">0.30</text>
+    <rect x="932" y="246" width="66" height="28" rx="4" fill="#1F2421"/>
+    <text x="965" y="265" fill="#FAF8F4" font-size="11">Σ=1.00</text>
+
+    <rect x="650" y="290" width="84" height="44" rx="5" fill="#E6F2F0" stroke="#0F6E66"/>
+    <text x="692" y="317" fill="#0F6E66">0.25</text>
+    <rect x="742" y="290" width="84" height="44" rx="5" fill="#E6F2F0" stroke="#0F6E66"/>
+    <text x="784" y="317" fill="#0F6E66">0.20</text>
+    <rect x="834" y="290" width="84" height="44" rx="5" fill="#0F6E66"/>
+    <text x="876" y="317" fill="#FFFFFF">0.55</text>
+    <rect x="932" y="298" width="66" height="28" rx="4" fill="#1F2421"/>
+    <text x="965" y="317" fill="#FAF8F4" font-size="11">Σ=1.00</text>
+
+    <!-- Col sums -->
+    <rect x="659" y="344" width="66" height="26" rx="4" fill="#1F2421"/>
+    <text x="692" y="361" fill="#FAF8F4" font-size="11">Σ=1.00</text>
+    <rect x="751" y="344" width="66" height="26" rx="4" fill="#1F2421"/>
+    <text x="784" y="361" fill="#FAF8F4" font-size="11">Σ=1.00</text>
+    <rect x="843" y="344" width="66" height="26" rx="4" fill="#1F2421"/>
+    <text x="876" y="361" fill="#FAF8F4" font-size="11">Σ=1.00</text>
+  </g>
+
+  <!-- Step badge on left of matrix -->
+  <rect x="546" y="218" width="90" height="84" rx="7" fill="#F2EDE4" stroke="#0F6E66"/>
+  <text x="591" y="242" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700">exp(H) 后</text>
+  <text x="591" y="262" text-anchor="middle" fill="#1F2421" font-size="10.2">① 除以行和</text>
+  <text x="591" y="280" text-anchor="middle" fill="#1F2421" font-size="10.2">② 除以列和</text>
+  <text x="591" y="295" text-anchor="middle" fill="#5A625E" font-size="9.5">循环 K=20</text>
+
+  <!-- Properties bar -->
+  <rect x="548" y="388" width="516" height="84" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="568" y="413" fill="#0F6E66" font-size="12" font-weight="700">三大数学性质（为何跨层稳定）：</text>
+  <text x="568" y="435" fill="#1F2421" font-size="11.2">1. <tspan font-weight="700">凸组合保界</tspan>：输出必在输入各流特征的凸包内，不会出现极值爆炸</text>
+  <text x="568" y="456" fill="#1F2421" font-size="11.2">2. <tspan font-weight="700">乘法封闭性</tspan>：双随机矩阵 × 双随机矩阵 仍是双随机矩阵（∏ M_l 恒 ≤ 1）</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="510" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="540" text-anchor="middle" fill="#1F2421" font-size="12.2">工程实现：把 Sinkhorn-Knopp 与残差流混合融合进单个 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700" fill="#0F6E66">TileLang / CUDA</tspan> 核函数，配合重计算仅带来约 <tspan fill="#B45309" font-weight="700">6.7%</tspan> 额外训练时间开销。</text>
+</svg>

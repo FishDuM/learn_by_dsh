@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">M02 传输层与帧格式：TCP 三次握手与 Chunked 分块编码</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">建立可靠双工连接仅需 1 RTT；HTTP/1.1 靠 Content-Length 或 Transfer-Encoding: chunked 划定消息边界</text>
+
+  <!-- Left Panel: TCP 3-Way Handshake -->
+  <rect x="32" y="114" width="466" height="480" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="212" height="24" rx="4" fill="#1F2421"/>
+  <text x="154" y="144" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">1. TCP 三次握手 (建立连接)</text>
+
+  <!-- Client & Server headers -->
+  <rect x="74" y="170" width="116" height="38" rx="6" fill="#0F6E66"/>
+  <text x="132" y="194" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="700">Client</text>
+
+  <rect x="340" y="170" width="116" height="38" rx="6" fill="#1F2421"/>
+  <text x="398" y="194" text-anchor="middle" fill="#FAF8F4" font-size="12.5" font-weight="700">Server</text>
+
+  <!-- Lifelines -->
+  <line x1="132" y1="208" x2="132" y2="508" stroke="#0F6E66" stroke-width="2" stroke-dasharray="4,3"/>
+  <line x1="398" y1="208" x2="398" y2="508" stroke="#1F2421" stroke-width="2" stroke-dasharray="4,3"/>
+
+  <!-- Step 1: SYN -->
+  <line x1="132" y1="252" x2="390" y2="286" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <rect x="190" y="236" width="150" height="24" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="265" y="252" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">① SYN  seq=x</text>
+
+  <!-- Step 2: SYN-ACK -->
+  <line x1="398" y1="336" x2="140" y2="370" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+  <rect x="174" y="320" width="182" height="24" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="265" y="336" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">② SYN-ACK  ack=x+1</text>
+
+  <!-- Step 3: ACK -->
+  <line x1="132" y1="420" x2="390" y2="454" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <rect x="180" y="404" width="170" height="24" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="265" y="420" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">③ ACK  ack=y+1</text>
+
+  <!-- Established banner -->
+  <rect x="74" y="476" width="382" height="36" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="265" y="499" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">ESTABLISHED · 双向字节流就绪</text>
+
+  <text x="265" y="544" text-anchor="middle" fill="#5A625E" font-size="11">为什么需要三次？防止历史延迟的 SYN 幽灵包</text>
+  <text x="265" y="564" text-anchor="middle" fill="#5A625E" font-size="11">让服务端误开空连接白白浪费内核资源</text>
+
+  <!-- Right Panel: HTTP/1.1 Framing -->
+  <rect x="522" y="114" width="566" height="480" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="538" y="128" width="234" height="24" rx="4" fill="#0F6E66"/>
+  <text x="655" y="144" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. HTTP/1.1 消息体定界双模式</text>
+
+  <!-- Mode A: Content-Length -->
+  <rect x="538" y="170" width="534" height="164" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="554" y="184" width="186" height="22" rx="4" fill="#1F2421"/>
+  <text x="647" y="199" text-anchor="middle" fill="#FAF8F4" font-size="10.5" font-weight="700">模式 A：固定长度 Body</text>
+  <text x="1056" y="199" text-anchor="end" fill="#5A625E" font-size="10.5">提前知道总字节数时使用</text>
+
+  <rect x="554" y="218" width="502" height="72" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="570" y="242" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">HTTP/1.1 200 OK\r\n</text>
+  <text x="570" y="261" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">Content-Length: 13\r\n\r\n</text>
+  <text x="570" y="280" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">{"ok":true}\n</text>
+
+  <text x="554" y="316" fill="#5A625E" font-size="11">接收端精确数够 13 字节立即判定本条响应结束（复用 Keep-Alive 连接）</text>
+
+  <!-- Mode B: Transfer-Encoding: chunked -->
+  <rect x="538" y="352" width="534" height="224" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="554" y="366" width="234" height="22" rx="4" fill="#0F6E66"/>
+  <text x="671" y="381" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">模式 B：chunked 流式分块 (LLM 必备)</text>
+  <text x="1056" y="381" text-anchor="end" fill="#0F6E66" font-size="10.5">总长度未知，边生成边发</text>
+
+  <rect x="554" y="400" width="502" height="132" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="570" y="424" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">Transfer-Encoding: chunked\r\n\r\n</text>
+
+  <rect x="570" y="438" width="60" height="24" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="600" y="454" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">b\r\n</text>
+  <text x="642" y="454" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">data: 你好\r\n   (十六进制 0xb = 11 字节)</text>
+
+  <rect x="570" y="468" width="60" height="24" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="600" y="484" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">8\r\n</text>
+  <text x="642" y="484" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">世界\n\n\r\n       (十六进制 0x8 = 8 字节)</text>
+
+  <rect x="570" y="498" width="90" height="24" rx="4" fill="#1F2421"/>
+  <text x="615" y="514" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">0\r\n\r\n</text>
+  <text x="672" y="514" fill="#0F6E66" font-size="11" font-weight="700">← 零长度终止块，宣告整条流结束</text>
+
+  <text x="554" y="558" fill="#5A625E" font-size="11">注意：每个 chunk 长度是十六进制字节数（不是字符数），SSE 协议就运行在它之上</text>
+</svg>

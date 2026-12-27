@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 6 · OS 级沙箱与失败分类器：Seatbelt / bwrap 与 Postmortem 0004</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/packages/sandbox · 内核隔离执行环境，以及先判 RunnerFailureRule 再判 denialSignatures 的防误报顺序</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left Half: OS Sandboxes -->
+  <rect x="52" y="122" width="440" height="354" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="68" y="136" width="234" height="24" rx="5" fill="#1F2421"/>
+  <text x="185" y="152" text-anchor="middle" fill="#FAF8F4" font-size="10.8" font-weight="700">1. 双平台内核沙箱后端</text>
+
+  <!-- macOS Seatbelt -->
+  <rect x="68" y="176" width="408" height="122" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="82" y="188" width="166" height="22" rx="4" fill="#0F6E66"/>
+  <text x="165" y="203" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">macOS · Seatbelt SBPL</text>
+  <text x="260" y="203" fill="#5A625E" font-size="9.4" font-family="ui-monospace, Menlo, monospace">sandbox-exec -f profile.sb</text>
+  <text x="84" y="232" fill="#1F2421" font-size="9.6">(deny default)  默认拒绝全部系统权限</text>
+  <text x="84" y="250" fill="#0F6E66" font-size="9.6">(allow file-write* (subpath WORKSPACE))</text>
+  <text x="84" y="268" fill="#5A625E" font-size="9.4">按需禁止网络 (deny network*) 与敏感目录读取</text>
+  <text x="84" y="286" fill="#5A625E" font-size="9.2">注意：子进程继承策略，无法自行逃逸提权</text>
+
+  <!-- Linux bwrap -->
+  <rect x="68" y="312" width="408" height="122" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.5"/>
+  <rect x="82" y="324" width="166" height="22" rx="4" fill="#1F2421"/>
+  <text x="165" y="339" text-anchor="middle" fill="#FAF8F4" font-size="10" font-weight="700">Linux · bubblewrap</text>
+  <text x="260" y="339" fill="#5A625E" font-size="9.4" font-family="ui-monospace, Menlo, monospace">bwrap --unshare-all</text>
+  <text x="84" y="368" fill="#1F2421" font-size="9.6">--ro-bind /usr /usr   系统目录只读挂载</text>
+  <text x="84" y="386" fill="#0F6E66" font-size="9.6">--bind WORKSPACE WORKSPACE   工作区可写</text>
+  <text x="84" y="404" fill="#5A625E" font-size="9.4">--tmpfs /tmp · --die-with-parent · --new-session</text>
+  <text x="84" y="422" fill="#5A625E" font-size="9.2">利用 user/mount/pid/net namespace 隔离</text>
+
+  <text x="272" y="458" text-anchor="middle" fill="#5A625E" font-size="9.5">进程退出码 + stderr 进入右侧失败分类器判别真实原因</text>
+
+  <!-- Arrow Left -> Right -->
+  <line x1="492" y1="298" x2="526" y2="298" stroke="#1F2421" stroke-width="2.4" marker-end="url(#arr-ink)"/>
+
+  <!-- Right Half: Postmortem 0004 Classifier Order -->
+  <rect x="530" y="122" width="538" height="354" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="546" y="136" width="356" height="24" rx="5" fill="#B45309"/>
+  <text x="724" y="152" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">2. Postmortem 0004：失败分类器严格先后序</text>
+
+  <!-- Problem summary -->
+  <rect x="546" y="172" width="506" height="48" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="560" y="192" fill="#B45309" font-size="10" font-weight="700">故障根因：bwrap/sandbox-exec 自身启动失败（如缺二进制、profile 语法错）</text>
+  <text x="560" y="209" fill="#5A625E" font-size="9.4">stderr 恰含 "Operation not permitted" → 旧版误判为「命令越权被沙箱拒绝」而错误提示提权</text>
+
+  <!-- Step 1: RunnerFailureRule FIRST -->
+  <rect x="546" y="238" width="506" height="72" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <rect x="560" y="250" width="90" height="20" rx="4" fill="#0F6E66"/>
+  <text x="605" y="264" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">STEP 1 先检</text>
+  <text x="662" y="264" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">RunnerFailureRule</text>
+  <text x="560" y="286" fill="#1F2421" font-size="9.4">匹配：sandbox-exec: / bwrap: / ENOENT / invalid profile / runner exit 126/127</text>
+  <text x="560" y="301" fill="#0F6E66" font-size="9.2" font-weight="700">命中 → 归类为 SANDBOX_RUNNER_ERROR（基础设施故障，绝不请求用户放开权限）</text>
+
+  <line x1="799" y1="310" x2="799" y2="332" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+  <text x="844" y="325" fill="#5A625E" font-size="9.2">未命中再下沉</text>
+
+  <!-- Step 2: denialSignatures SECOND -->
+  <rect x="546" y="336" width="506" height="72" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="560" y="348" width="90" height="20" rx="4" fill="#B45309"/>
+  <text x="605" y="362" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">STEP 2 后检</text>
+  <text x="662" y="362" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">denialSignatures</text>
+  <text x="560" y="384" fill="#1F2421" font-size="9.4">匹配：Operation not permitted / EPERM / EACCES / Read-only file system</text>
+  <text x="560" y="399" fill="#B45309" font-size="9.2" font-weight="700">命中 → 归类为 SANDBOX_DENIED（业务命令触碰边界，可汇报原因或发起审批）</text>
+
+  <line x1="799" y1="408" x2="799" y2="428" stroke="#5A625E" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <!-- Step 3: Command Failure -->
+  <rect x="546" y="432" width="506" height="30" rx="6" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <text x="799" y="451" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">STEP 3 兜底：COMMAND_FAILED（普通编译 / 测试 / 业务非零退出码）</text>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">诊断铁律：先区分“沙箱自身没跑起来”与“命令被沙箱拦住了”，避免在环境故障时错误诱导用户放宽安全策略。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/packages/sandbox/src/seatbelt.ts · bwrap.ts · classifier.ts · postmortems/0004-runner-vs-denial.md</text>
+</svg>

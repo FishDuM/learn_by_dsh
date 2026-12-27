@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">端到端本地服务闭环：MiniDeepSeekV4 → SSE 流式协议 → my-dsh</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">从零训练好的 PyTorch 权重经过采样与 OpenAI 兼容网关，通过 SSE 实时逐字推送到全栈客户端 my-dsh</text>
+
+  <!-- Node 1: MiniDeepSeekV4 -->
+  <rect x="36" y="122" width="224" height="248" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="52" y="138" width="192" height="26" rx="5" fill="#0F6E66"/>
+  <text x="148" y="155" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① MiniDeepSeekV4 模型</text>
+
+  <rect x="54" y="182" width="188" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="148" y="201" text-anchor="middle" fill="#0F6E66" font-size="11.2" font-weight="700">PyTorch + KV Cache</text>
+  <text x="148" y="218" text-anchor="middle" fill="#5A625E" font-size="10">MLA + MoE + mHC + Engram</text>
+
+  <rect x="54" y="238" width="188" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="148" y="257" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">torch.inference_mode()</text>
+  <text x="148" y="274" text-anchor="middle" fill="#5A625E" font-size="10">前向计算最后一位 logits</text>
+
+  <rect x="54" y="294" width="188" height="54" rx="6" fill="#0F6E66"/>
+  <text x="148" y="317" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">logits: [1, vocab_size]</text>
+  <text x="148" y="336" text-anchor="middle" fill="#E6F2F0" font-size="10">未归一化的词表打分</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="260" y1="246" x2="294" y2="246" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 2: Sampling -->
+  <rect x="298" y="122" width="224" height="248" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="314" y="138" width="192" height="26" rx="5" fill="#B45309"/>
+  <text x="410" y="155" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② 解码采样管线</text>
+
+  <rect x="316" y="182" width="188" height="36" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <text x="410" y="204" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">logits /= temperature</text>
+
+  <rect x="316" y="228" width="188" height="36" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <text x="410" y="250" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">Top-k 截断候选</text>
+
+  <rect x="316" y="274" width="188" height="36" rx="6" fill="#FFFFFF" stroke="#B45309"/>
+  <text x="410" y="296" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">Top-p (Nucleus) 累加</text>
+
+  <rect x="316" y="320" width="188" height="34" rx="6" fill="#B45309"/>
+  <text x="410" y="341" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">multinomial → next_id</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="522" y1="246" x2="556" y2="246" stroke="#B45309" stroke-width="2.4" marker-end="url(#arr-ochre)"/>
+
+  <!-- Node 3: FastAPI OpenAI SSE Server -->
+  <rect x="560" y="122" width="270" height="248" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <rect x="576" y="138" width="238" height="26" rx="5" fill="#1F2421"/>
+  <text x="695" y="155" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">③ OpenAI 兼容网关 (FastAPI)</text>
+
+  <rect x="578" y="182" width="234" height="34" rx="5" fill="#F2EDE4" stroke="#1F2421"/>
+  <text x="695" y="203" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">POST /v1/chat/completions</text>
+
+  <rect x="578" y="226" width="234" height="122" rx="6" fill="#FAF8F4" stroke="#D6CFC2"/>
+  <text x="590" y="248" fill="#0F6E66" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">Content-Type: text/event-stream</text>
+  <text x="590" y="270" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">data: {"choices":[{"delta":</text>
+  <text x="602" y="286" fill="#0F6E66" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">{"content":"你"}}]}</text>
+  <text x="590" y="308" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">data: {"choices":[{"delta":</text>
+  <text x="602" y="324" fill="#0F6E66" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">{"content":"好"}}]}</text>
+  <text x="590" y="340" fill="#B45309" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">data: [DONE]</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="830" y1="246" x2="864" y2="246" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Node 4: my-dsh client -->
+  <rect x="868" y="122" width="216" height="248" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="884" y="138" width="184" height="26" rx="5" fill="#0F6E66"/>
+  <text x="976" y="155" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">④ 全栈前端 my-dsh</text>
+
+  <rect x="886" y="182" width="180" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="976" y="201" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">fetch() + ReadableStream</text>
+  <text x="976" y="218" text-anchor="middle" fill="#5A625E" font-size="10">按行切分 data: 事件</text>
+
+  <rect x="886" y="238" width="180" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="976" y="257" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">打字机流式渲染</text>
+  <text x="976" y="274" text-anchor="middle" fill="#5A625E" font-size="10">支持 AbortController 中断</text>
+
+  <rect x="886" y="294" width="180" height="54" rx="6" fill="#1F2421"/>
+  <text x="976" y="317" text-anchor="middle" fill="#FAF8F4" font-size="11.2" font-weight="700">零改动无缝切换</text>
+  <text x="976" y="336" text-anchor="middle" fill="#D6CFC2" font-size="10">只改 base_url 指向本地</text>
+
+  <!-- Loopback Arrow (next_id fed back into model) -->
+  <path d="M 410 370 L 410 426 L 148 426 L 148 374" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+  <rect x="200" y="412" width="160" height="24" rx="12" fill="#B45309"/>
+  <text x="280" y="428" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">自回归回填（直到 &lt;eos&gt;）</text>
+
+  <!-- Config callout box -->
+  <rect x="466" y="400" width="618" height="84" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="488" y="428" fill="#1F2421" font-size="12" font-weight="700">为何坚持对齐 OpenAI SSE 协议？</text>
+  <text x="488" y="450" fill="#5A625E" font-size="11.2">前端 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700" fill="#0F6E66">my-dsh</tspan>、评测脚本与第三方 Agent 框架无需重写任何解析代码，只需把 <tspan font-family="ui-monospace, Menlo, monospace">BASE_URL</tspan> 从云端切换为</text>
+  <text x="488" y="470" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">http://localhost:8000/v1</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="510" width="1056" height="50" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="540" text-anchor="middle" fill="#1F2421" font-size="12.2">完整闭环校验：确保 <tspan fill="#0F6E66" font-weight="700">temperature=0</tspan> 走贪心 argmax 可复现；流式响应逐块 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700">flush</tspan> 无缓冲堆积；遇到 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700">&lt;eos&gt;</tspan> 或 <tspan font-family="ui-monospace, Menlo, monospace" font-weight="700">max_tokens</tspan> 及时发送 <tspan fill="#B45309" font-weight="700">data: [DONE]</tspan>。</text>
+</svg>

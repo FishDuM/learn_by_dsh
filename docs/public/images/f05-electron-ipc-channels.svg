@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F05 Electron 两种 IPC 通信模式：请求-响应 vs 事件推送</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">一问一答用 invoke / handle（自带 Promise）；后台主动广播进度与状态用 webContents.send + on（记得解绑）</text>
+
+  <!-- Left Panel: Request-Response -->
+  <rect x="32" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="298" height="26" rx="5" fill="#0F6E66"/>
+  <text x="197" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">模式一：invoke / handle（双向请求-响应）</text>
+
+  <!-- Sequence Swimlanes Left -->
+  <rect x="76" y="170" width="124" height="32" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="138" y="191" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">Renderer</text>
+  <line x1="138" y1="202" x2="138" y2="376" stroke="#D6CFC2" stroke-width="2" stroke-dasharray="4,3"/>
+
+  <rect x="380" y="170" width="124" height="32" rx="6" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <text x="442" y="191" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">Main</text>
+  <line x1="442" y1="202" x2="442" y2="376" stroke="#D6CFC2" stroke-width="2" stroke-dasharray="4,3"/>
+
+  <!-- Step 1: invoke -->
+  <line x1="140" y1="234" x2="436" y2="234" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <rect x="172" y="211" width="236" height="20" rx="4" fill="#E6F2F0"/>
+  <text x="290" y="225" text-anchor="middle" fill="#0F6E66" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">ipcRenderer.invoke('file:read', p)</text>
+
+  <!-- Step 2: Main work -->
+  <rect x="388" y="246" width="108" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="442" y="265" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">async 执行</text>
+  <text x="442" y="281" text-anchor="middle" fill="#5A625E" font-size="9.8">读文件 / 查状态</text>
+
+  <!-- Step 3: Promise resolve/reject -->
+  <line x1="440" y1="318" x2="144" y2="318" stroke="#0F6E66" stroke-width="2.2" stroke-dasharray="6,3" marker-end="url(#arr-teal)"/>
+  <rect x="176" y="295" width="228" height="20" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1"/>
+  <text x="290" y="309" text-anchor="middle" fill="#0F6E66" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">Promise&lt;data&gt; 或 reject(err)</text>
+
+  <!-- Await badge -->
+  <rect x="64" y="334" width="150" height="28" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="139" y="352" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700">try / await 天然对应</text>
+
+  <!-- Code Summary Left -->
+  <rect x="48" y="388" width="484" height="96" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="66" y="411" fill="#0F6E66" font-size="11.5" font-weight="700">适用场景与特点</text>
+  <text x="66" y="432" fill="#1F2421" font-size="11.2">• 读取配置、打开文件弹窗、保存记录、调用本地命令</text>
+  <text x="66" y="452" fill="#1F2421" font-size="11.2">• 自动配对请求与响应，不再需要手写 <tspan font-family="ui-monospace, Menlo, monospace">send + on('reply')</tspan></text>
+  <text x="66" y="472" fill="#5A625E" font-size="10.8">• 注意：传输对象必须可被 Structured Clone 序列化</text>
+
+  <!-- Right Panel: Push Stream -->
+  <rect x="572" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="126" width="318" height="26" rx="5" fill="#B45309"/>
+  <text x="747" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">模式二：webContents.send（单向推送流）</text>
+
+  <!-- Sequence Swimlanes Right -->
+  <rect x="616" y="170" width="124" height="32" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <text x="678" y="191" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">Renderer</text>
+  <line x1="678" y1="202" x2="678" y2="376" stroke="#D6CFC2" stroke-width="2" stroke-dasharray="4,3"/>
+
+  <rect x="920" y="170" width="124" height="32" rx="6" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <text x="982" y="191" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">Main</text>
+  <line x1="982" y1="202" x2="982" y2="376" stroke="#D6CFC2" stroke-width="2" stroke-dasharray="4,3"/>
+
+  <!-- Push 1 -->
+  <line x1="980" y1="234" x2="684" y2="234" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+  <rect x="716" y="211" width="230" height="20" rx="4" fill="#FEF3E6"/>
+  <text x="831" y="225" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">win.webContents.send('job', 25%)</text>
+
+  <!-- Push 2 -->
+  <line x1="980" y1="276" x2="684" y2="276" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+  <rect x="716" y="253" width="230" height="20" rx="4" fill="#FEF3E6"/>
+  <text x="831" y="267" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">win.webContents.send('job', 70%)</text>
+
+  <!-- Push 3 -->
+  <line x1="980" y1="318" x2="684" y2="318" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+  <rect x="716" y="295" width="230" height="20" rx="4" fill="#FEF3E6"/>
+  <text x="831" y="309" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">win.webContents.send('job', done)</text>
+
+  <!-- Cleanup badge -->
+  <rect x="598" y="336" width="256" height="28" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="726" y="354" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700">组件卸载时必须 return unsubscribe()</text>
+
+  <!-- Code Summary Right -->
+  <rect x="588" y="388" width="484" height="96" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="606" y="411" fill="#B45309" font-size="11.5" font-weight="700">适用场景与注意点</text>
+  <text x="606" y="432" fill="#1F2421" font-size="11.2">• 下载/更新进度条、日志流推送、托盘快捷键通知</text>
+  <text x="606" y="452" fill="#1F2421" font-size="11.2">• 推送前检查 <tspan font-family="ui-monospace, Menlo, monospace">!win.isDestroyed()</tspan> 防止关闭窗口报错</text>
+  <text x="606" y="472" fill="#5A625E" font-size="10.8">• 忘记移除监听器会导致 React 热更新后事件重复触发与内存泄漏</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">选择口诀：前端主动要数据 → <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">invoke / handle</tspan> · 后台持续推状态 → <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">webContents.send</tspan>（返回取消订阅函数）</text>
+</svg>

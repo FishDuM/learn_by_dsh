@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 7 · 统一启动器：dsh --profile 五种运行时形态与配置合并</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/apps/launcher · --profile web|cli|desktop|sdk|sdk-minimal + --patch + --dump-config</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Left Panel: CLI Command & Flags -->
+  <rect x="52" y="122" width="268" height="354" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="68" y="136" width="196" height="24" rx="5" fill="#1F2421"/>
+  <text x="166" y="152" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">1. 单一入口 dsh CLI</text>
+
+  <rect x="68" y="176" width="236" height="44" rx="6" fill="#1F2421"/>
+  <text x="80" y="196" fill="#E6F2F0" font-size="10" font-family="ui-monospace, Menlo, monospace">$ dsh --profile web \</text>
+  <text x="80" y="211" fill="#FAF8F4" font-size="10" font-family="ui-monospace, Menlo, monospace">  --patch ./local.yaml</text>
+
+  <rect x="68" y="236" width="236" height="62" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="80" y="256" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">--profile &lt;name&gt;</text>
+  <text x="80" y="274" fill="#5A625E" font-size="9.6">选择预设插件图与前端适配器，</text>
+  <text x="80" y="288" fill="#5A625E" font-size="9.6">未指定时默认启动 cli 交互模式。</text>
+
+  <rect x="68" y="310" width="236" height="66" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.3"/>
+  <text x="80" y="330" fill="#B45309" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">--patch &lt;file.yaml&gt;</text>
+  <text x="80" y="348" fill="#5A625E" font-size="9.6">按顺序叠加多个补丁文件，用于切换</text>
+  <text x="80" y="362" fill="#5A625E" font-size="9.6">本地 PyTorch 端点、沙箱策略与插件。</text>
+
+  <rect x="68" y="388" width="236" height="68" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="80" y="408" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">--dump-config</text>
+  <text x="80" y="426" fill="#1F2421" font-size="9.6">只输出合并后的脱敏最终配置并退出，</text>
+  <text x="80" y="440" fill="#5A625E" font-size="9.6">不启动模型服务或监听任何端口。</text>
+
+  <!-- Center Panel: 5 Profile Matrix -->
+  <rect x="344" y="122" width="444" height="354" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="360" y="136" width="246" height="24" rx="5" fill="#0F6E66"/>
+  <text x="483" y="152" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. 五种 Profile 能力装配矩阵</text>
+
+  <!-- Column headers -->
+  <text x="415" y="182" text-anchor="middle" fill="#1F2421" font-size="9.8" font-weight="700">Profile</text>
+  <text x="512" y="182" text-anchor="middle" fill="#5A625E" font-size="9.4" font-weight="700">Core/Tools</text>
+  <text x="580" y="182" text-anchor="middle" fill="#5A625E" font-size="9.4" font-weight="700">Gateway</text>
+  <text x="646" y="182" text-anchor="middle" fill="#5A625E" font-size="9.4" font-weight="700">Sandbox</text>
+  <text x="724" y="182" text-anchor="middle" fill="#5A625E" font-size="9.4" font-weight="700">宿主形态</text>
+
+  <!-- Row 1: cli -->
+  <rect x="360" y="194" width="412" height="46" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="415" y="221" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">cli</text>
+  <circle cx="512" cy="217" r="7" fill="#0F6E66"/>
+  <circle cx="580" cy="217" r="7" fill="#0F6E66"/>
+  <circle cx="646" cy="217" r="7" fill="#0F6E66"/>
+  <text x="724" y="221" text-anchor="middle" fill="#1F2421" font-size="9.8">Ink TUI 终端</text>
+
+  <!-- Row 2: web -->
+  <rect x="360" y="248" width="412" height="46" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="415" y="275" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">web</text>
+  <circle cx="512" cy="271" r="7" fill="#0F6E66"/>
+  <circle cx="580" cy="271" r="7" fill="#0F6E66"/>
+  <circle cx="646" cy="271" r="7" fill="#0F6E66"/>
+  <text x="724" y="275" text-anchor="middle" fill="#1F2421" font-size="9.8">React + SSE HTTP</text>
+
+  <!-- Row 3: desktop -->
+  <rect x="360" y="302" width="412" height="46" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="415" y="329" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">desktop</text>
+  <circle cx="512" cy="325" r="7" fill="#0F6E66"/>
+  <circle cx="580" cy="325" r="7" fill="#0F6E66"/>
+  <circle cx="646" cy="325" r="7" fill="#0F6E66"/>
+  <text x="724" y="329" text-anchor="middle" fill="#1F2421" font-size="9.8">Electron + Worker</text>
+
+  <!-- Row 4: sdk -->
+  <rect x="360" y="356" width="412" height="46" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="415" y="383" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">sdk</text>
+  <circle cx="512" cy="379" r="7" fill="#0F6E66"/>
+  <circle cx="580" cy="379" r="7" fill="#0F6E66"/>
+  <circle cx="646" cy="379" r="7" fill="#0F6E66"/>
+  <text x="724" y="383" text-anchor="middle" fill="#1F2421" font-size="9.8">无头 API / 评测</text>
+
+  <!-- Row 5: sdk-minimal -->
+  <rect x="360" y="410" width="412" height="46" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="415" y="437" text-anchor="middle" fill="#B45309" font-size="10.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">sdk-minimal</text>
+  <circle cx="512" cy="433" r="7" fill="#0F6E66"/>
+  <circle cx="580" cy="433" r="7" fill="#D6CFC2" stroke="#5A625E"/>
+  <circle cx="646" cy="433" r="7" fill="#D6CFC2" stroke="#5A625E"/>
+  <text x="724" y="437" text-anchor="middle" fill="#5A625E" font-size="9.8">仅核心微内核</text>
+
+  <!-- Legend note under dots -->
+  <text x="566" y="470" text-anchor="middle" fill="#5A625E" font-size="9.2">● 已启用模块    ○ 裁剪关闭（按需减少启动延迟与权限面）</text>
+
+  <!-- Right Panel: Deterministic Merge Pipeline -->
+  <rect x="812" y="122" width="256" height="354" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="828" y="136" width="208" height="24" rx="5" fill="#1F2421"/>
+  <text x="932" y="152" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">3. 配置合并与脱敏</text>
+
+  <rect x="828" y="176" width="224" height="38" rx="6" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="940" y="199" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">Layer 1 · base.yaml 默认基线</text>
+  <line x1="940" y1="214" x2="940" y2="230" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <rect x="828" y="234" width="224" height="38" rx="6" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="940" y="257" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">Layer 2 · profile/*.yaml</text>
+  <line x1="940" y1="272" x2="940" y2="288" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+  <rect x="828" y="292" width="224" height="38" rx="6" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="940" y="315" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700">Layer 3 · --patch 覆盖补丁</text>
+  <line x1="940" y1="330" x2="940" y2="346" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+  <rect x="828" y="350" width="224" height="38" rx="6" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.3"/>
+  <text x="940" y="373" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">Layer 4 · CLI 参数 / ENV</text>
+  <line x1="940" y1="388" x2="940" y2="404" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <rect x="828" y="408" width="224" height="50" rx="7" fill="#1F2421"/>
+  <text x="940" y="429" text-anchor="middle" fill="#FAF8F4" font-size="10.2" font-weight="700">Schema 校验 + 密钥脱敏</text>
+  <text x="940" y="446" text-anchor="middle" fill="#D6CFC2" font-size="9.4" font-family="ui-monospace, Menlo, monospace">apiKey → "***REDACTED***"</text>
+
+  <!-- Connector arrows between panels -->
+  <line x1="320" y1="296" x2="344" y2="296" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="788" y1="296" x2="812" y2="296" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">设计收益：五种客户端共享同一套微内核与启动契约，排障时只需一条 --dump-config 即可复现精确装配结果。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/apps/launcher/src/index.ts · profiles/*.yaml · config-merge.ts</text>
+</svg>

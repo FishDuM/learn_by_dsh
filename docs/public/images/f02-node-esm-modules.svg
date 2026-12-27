@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" width="1120" height="600" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="598" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">Node.js ESM 模块体系与 node: 内置核心模块图谱</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">区分运行时 import 与编译期擦除的 import type，以及零依赖调用操作系统能力的 node: 协议</text>
+
+  <!-- Top Dual Comparison: import vs import type -->
+  <rect x="32" y="112" width="516" height="168" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="48" y="126" width="186" height="24" rx="4" fill="#0F6E66"/>
+  <text x="141" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">运行时值导入 (保留到 JS)</text>
+  <rect x="48" y="162" width="484" height="52" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="64" y="193" fill="#1F2421" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">import { readFile } from "node:fs/promises";</text>
+  <text x="48" y="240" fill="#0F6E66" font-size="11.5" font-weight="700">• 真正加载模块代码、执行顶层副作用</text>
+  <text x="48" y="262" fill="#5A625E" font-size="11">• Node ESM 相对路径导入通常需要显式扩展名 (如 ./util.js)</text>
+
+  <rect x="572" y="112" width="516" height="168" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="588" y="126" width="194" height="24" rx="4" fill="#B45309"/>
+  <text x="685" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">纯类型导入 (编译期擦除)</text>
+  <rect x="588" y="162" width="484" height="52" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="604" y="193" fill="#B45309" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">import type { Session } from "./types.js";</text>
+  <text x="588" y="240" fill="#B45309" font-size="11.5" font-weight="700">• 输出 JS 时整行直接消失，零运行时开销</text>
+  <text x="588" y="262" fill="#5A625E" font-size="11">• 彻底打破循环依赖，确保打包体积最小化</text>
+
+  <!-- Bottom Band: node: Built-in Modules Grid -->
+  <rect x="32" y="302" width="1056" height="272" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="316" width="222" height="24" rx="4" fill="#1F2421"/>
+  <text x="159" y="332" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">node: 前缀内置核心模块 (零安装)</text>
+  <text x="1070" y="332" text-anchor="end" fill="#5A625E" font-size="11">显式加 node: 可防止与同名 npm 恶意包混淆</text>
+
+  <!-- 6 Module Cards (3x2 grid) -->
+  <!-- Row 1 -->
+  <rect x="48" y="356" width="328" height="92" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <rect x="64" y="370" width="96" height="22" rx="4" fill="#E6F2F0"/>
+  <text x="112" y="385" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">node:fs</text>
+  <text x="172" y="386" fill="#1F2421" font-size="12" font-weight="700">文件系统与描述符</text>
+  <text x="64" y="414" fill="#5A625E" font-size="11">读写文件、原子 rename、目录监听、</text>
+  <text x="64" y="432" fill="#5A625E" font-size="11">fs.truncate 截断 JSONL 残尾</text>
+
+  <rect x="396" y="356" width="328" height="92" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <rect x="412" y="370" width="96" height="22" rx="4" fill="#E6F2F0"/>
+  <text x="460" y="385" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">node:net</text>
+  <text x="520" y="386" fill="#1F2421" font-size="12" font-weight="700">原始 TCP / Unix Socket</text>
+  <text x="412" y="414" fill="#5A625E" font-size="11">无消息边界字节流、本地 IPC 通信、</text>
+  <text x="412" y="432" fill="#5A625E" font-size="11">手写端口探活与底层协议实验</text>
+
+  <rect x="744" y="356" width="328" height="92" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <rect x="760" y="370" width="96" height="22" rx="4" fill="#E6F2F0"/>
+  <text x="808" y="385" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">node:http</text>
+  <text x="868" y="386" fill="#1F2421" font-size="12" font-weight="700">HTTP/1.1 服务端与流</text>
+  <text x="760" y="414" fill="#5A625E" font-size="11">自建 Mock LLM SSE 网关、抓包验证</text>
+  <text x="760" y="432" fill="#5A625E" font-size="11">chunked 分块传输与 Keep-Alive</text>
+
+  <!-- Row 2 -->
+  <rect x="48" y="464" width="328" height="92" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <rect x="64" y="478" width="110" height="22" rx="4" fill="#FEF3E6"/>
+  <text x="119" y="493" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">node:crypto</text>
+  <text x="186" y="494" fill="#1F2421" font-size="12" font-weight="700">密码学哈希与随机</text>
+  <text x="64" y="522" fill="#5A625E" font-size="11">SHA-256 内容寻址摘要、randomUUID、</text>
+  <text x="64" y="540" fill="#5A625E" font-size="11">HMAC 签名校验与 AES-GCM 加密</text>
+
+  <rect x="396" y="464" width="328" height="92" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <rect x="412" y="478" width="96" height="22" rx="4" fill="#FEF3E6"/>
+  <text x="460" y="493" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">node:zlib</text>
+  <text x="520" y="494" fill="#1F2421" font-size="12" font-weight="700">gzip / brotli 压缩流</text>
+  <text x="412" y="522" fill="#5A625E" font-size="11">HTTP Content-Encoding 解压、</text>
+  <text x="412" y="540" fill="#5A625E" font-size="11">归档历史会话日志节省磁盘空间</text>
+
+  <rect x="744" y="464" width="328" height="92" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <rect x="760" y="478" width="146" height="22" rx="4" fill="#FEF3E6"/>
+  <text x="833" y="493" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">node:child_process</text>
+  <text x="916" y="494" fill="#1F2421" font-size="12" font-weight="700">子进程与管道</text>
+  <text x="760" y="522" fill="#5A625E" font-size="11">spawn 安全传递 argv 数组、env 清洗、</text>
+  <text x="760" y="540" fill="#5A625E" font-size="11">detached 进程组与并发排水防死锁</text>
+</svg>

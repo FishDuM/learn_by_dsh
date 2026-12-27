@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F03 流式对话全链路：POST /api/chat → SSE delta → useReducer → 中止</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">通过 ReadableStream 逐块读取服务端推送，用 reducer 安全追加片段，并随时支持 AbortController 停止生成</text>
+
+  <!-- Main Panel -->
+  <rect x="32" y="110" width="1056" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Top Flow: 4 stages -->
+  <!-- Stage 1: Send POST -->
+  <rect x="52" y="140" width="214" height="176" rx="9" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.6"/>
+  <rect x="52" y="140" width="214" height="28" rx="8" fill="#1F2421"/>
+  <text x="159" y="159" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">1. 发起流式请求</text>
+  <text x="66" y="190" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">POST /api/chat</text>
+  <text x="66" y="212" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">{ messages, stream: true }</text>
+  <rect x="66" y="228" width="186" height="34" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="159" y="249" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">signal: ac.signal</text>
+  <text x="159" y="286" text-anchor="middle" fill="#5A625E" font-size="10">同时先插入空的 assistant 消息</text>
+  <text x="159" y="302" text-anchor="middle" fill="#5A625E" font-size="10">并把按钮切换为「停止」</text>
+
+  <line x1="266" y1="228" x2="298" y2="228" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Stage 2: SSE Chunks -->
+  <rect x="306" y="140" width="234" height="176" rx="9" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="306" y="140" width="234" height="28" rx="8" fill="#0F6E66"/>
+  <text x="423" y="159" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">2. 逐块读取 SSE 字节流</text>
+
+  <rect x="320" y="182" width="206" height="28" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="330" y="200" fill="#0F6E66" font-size="10" font-family="ui-monospace, Menlo, monospace">data: {"delta":"你"}</text>
+
+  <rect x="320" y="216" width="206" height="28" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="330" y="234" fill="#0F6E66" font-size="10" font-family="ui-monospace, Menlo, monospace">data: {"delta":"好！"}</text>
+
+  <rect x="320" y="250" width="206" height="28" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="330" y="268" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">data: [DONE]</text>
+
+  <text x="423" y="300" text-anchor="middle" fill="#5A625E" font-size="9.8">用 TextDecoder 解码并按 \n\n 切分帧</text>
+
+  <line x1="540" y1="228" x2="572" y2="228" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Stage 3: useReducer -->
+  <rect x="580" y="140" width="244" height="176" rx="9" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="580" y="140" width="244" height="28" rx="8" fill="#0F6E66"/>
+  <text x="702" y="159" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">3. useReducer 不可变追加</text>
+  <rect x="594" y="182" width="216" height="44" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="604" y="201" fill="#0F6E66" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">dispatch({</text>
+  <text x="614" y="218" fill="#1F2421" font-size="9.8" font-family="ui-monospace, Menlo, monospace">type: "APPEND", id, delta })</text>
+  <rect x="594" y="236" width="216" height="42" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="702" y="254" text-anchor="middle" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">content: msg.content + delta</text>
+  <text x="702" y="270" text-anchor="middle" fill="#0F6E66" font-size="9.5">返回新数组，不直接 mutate 旧消息</text>
+  <text x="702" y="300" text-anchor="middle" fill="#5A625E" font-size="9.8">避免闭包读到陈旧 messages</text>
+
+  <line x1="824" y1="228" x2="856" y2="228" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Stage 4: UI Render -->
+  <rect x="864" y="140" width="204" height="176" rx="9" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="864" y="140" width="204" height="28" rx="8" fill="#0F6E66"/>
+  <text x="966" y="159" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">4. 画面平滑滚动渲染</text>
+  <rect x="878" y="186" width="176" height="66" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="890" y="206" fill="#0F6E66" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">MessageBubble</text>
+  <text x="890" y="226" fill="#1F2421" font-size="12" font-weight="600">你好！▌</text>
+  <text x="890" y="244" fill="#5A625E" font-size="9.5">仅当前气泡文字发生更新</text>
+  <text x="966" y="278" text-anchor="middle" fill="#1F2421" font-size="10">其余历史气泡保持稳定</text>
+  <text x="966" y="296" text-anchor="middle" fill="#5A625E" font-size="9.8">完成后切换回「发送」按钮</text>
+
+  <!-- AbortController Interrupt Bar -->
+  <rect x="52" y="348" width="1016" height="130" rx="9" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="68" y="362" width="240" height="24" rx="5" fill="#B45309"/>
+  <text x="188" y="378" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700">随时中止：AbortController 路径</text>
+
+  <!-- Stop button node -->
+  <rect x="76" y="400" width="176" height="58" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <text x="164" y="424" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">用户点击「■ 停止」</text>
+  <text x="164" y="445" text-anchor="middle" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">acRef.current?.abort()</text>
+
+  <line x1="252" y1="429" x2="314" y2="429" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Cancel fetch -->
+  <rect x="322" y="400" width="224" height="58" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="434" y="424" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">连接立即断开，停止计费</text>
+  <text x="434" y="445" text-anchor="middle" fill="#5A625E" font-size="10" font-family="ui-monospace, Menlo, monospace">fetch 抛出 AbortError</text>
+
+  <line x1="546" y1="429" x2="608" y2="429" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Graceful catch -->
+  <rect x="616" y="400" width="430" height="58" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="831" y="424" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="700">catch 中区分主动取消 vs 真正报错</text>
+  <text x="831" y="445" text-anchor="middle" fill="#B45309" font-size="10" font-family="ui-monospace, Menlo, monospace">if (err.name === "AbortError") return; // 保留已生成内容</text>
+
+  <!-- Vertical dashed link from AbortController back to stage 1 signal -->
+  <path d="M 159 400 L 159 322" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arr-ochre)"/>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">避坑：浏览器原生的 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">EventSource</tspan> 只支持 GET 请求；发送对话 body 必须用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">fetch POST + reader.read()</tspan></text>
+</svg>

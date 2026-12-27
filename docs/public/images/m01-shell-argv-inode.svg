@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">M01 操作系统基石：Shell argv 分词与 Inode 指针模型</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">命令执行前先由 Shell 切分为 argv 数组；磁盘文件实为「目录项名 → Inode 元数据 → 数据块」三级间接寻址</text>
+
+  <!-- Top Band: Shell argv tokenization -->
+  <rect x="32" y="112" width="1056" height="178" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="214" height="22" rx="4" fill="#1F2421"/>
+  <text x="155" y="141" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">1. Shell 分词与引号保护 (argv)</text>
+  <text x="1070" y="141" text-anchor="end" fill="#5A625E" font-size="11">单引号原样保留；双引号允许 $VAR 展开</text>
+
+  <!-- Raw command -->
+  <rect x="48" y="160" width="1024" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="68" y="187" fill="#1F2421" font-size="13.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">$ grep -rn "hello world" '$USER_DIR'</text>
+  <text x="1054" y="187" text-anchor="end" fill="#B45309" font-size="11" font-weight="700">execve() 只接收切片后的数组</text>
+
+  <line x1="560" y1="204" x2="560" y2="226" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- argv tokens -->
+  <rect x="48" y="230" width="186" height="44" rx="6" fill="#1F2421"/>
+  <text x="141" y="248" text-anchor="middle" fill="#D6CFC2" font-size="9.5" font-family="ui-monospace, Menlo, monospace">argv[0]</text>
+  <text x="141" y="266" text-anchor="middle" fill="#FAF8F4" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">"grep"</text>
+
+  <rect x="252" y="230" width="186" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="345" y="248" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">argv[1]</text>
+  <text x="345" y="266" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">"-rn"</text>
+
+  <rect x="456" y="230" width="316" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="614" y="248" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-family="ui-monospace, Menlo, monospace">argv[2] (双引号合为一个参数)</text>
+  <text x="614" y="266" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">"hello world"</text>
+
+  <rect x="790" y="230" width="282" height="44" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="931" y="248" text-anchor="middle" fill="#B45309" font-size="9.5" font-family="ui-monospace, Menlo, monospace">argv[3] (单引号禁止展开)</text>
+  <text x="931" y="266" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">"$USER_DIR"</text>
+
+  <!-- Bottom Band: Directory Entry -> Inode -> Data Blocks -->
+  <rect x="32" y="312" width="1056" height="282" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="326" width="256" height="22" rx="4" fill="#0F6E66"/>
+  <text x="176" y="341" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. 目录项 → Inode → 数据块 (硬链接 vs 软链接)</text>
+
+  <!-- Directory Entries -->
+  <rect x="48" y="366" width="286" height="62" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="64" y="391" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">a.log  →  inode #4021</text>
+  <text x="64" y="413" fill="#5A625E" font-size="10.5">原始目录项 (link count = 2)</text>
+
+  <rect x="48" y="442" width="286" height="62" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="64" y="467" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">hard.log → inode #4021</text>
+  <text x="64" y="489" fill="#5A625E" font-size="10.5">硬链接：直指同一 Inode，删 a 仍在</text>
+
+  <rect x="48" y="518" width="286" height="58" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="64" y="542" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">sym.log → "a.log" (#9810)</text>
+  <text x="64" y="562" fill="#5A625E" font-size="10.5">软链接：存路径字符串，删 a 即悬空</text>
+
+  <!-- Arrows to Inode -->
+  <line x1="334" y1="397" x2="404" y2="430" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="334" y1="473" x2="404" y2="452" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <path d="M 334 547 Q 380 547 380 412 L 340 412" stroke="#B45309" stroke-width="1.6" stroke-dasharray="4,3" fill="none" marker-end="url(#arr-ochre)"/>
+
+  <!-- Inode Box -->
+  <rect x="410" y="376" width="290" height="162" rx="9" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.6"/>
+  <rect x="426" y="390" width="136" height="22" rx="4" fill="#1F2421"/>
+  <text x="494" y="405" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">Inode #4021</text>
+  <text x="426" y="438" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">mode:  -rw-r--r-- (0644)</text>
+  <text x="426" y="460" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">size:  8192 bytes</text>
+  <text x="426" y="482" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">nlink: 2 (引用计数)</text>
+  <text x="426" y="504" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">mtime: 2026-12-27</text>
+  <text x="426" y="524" fill="#5A625E" font-size="10.5">注：Inode 本身不存文件名</text>
+
+  <!-- Arrow to Data Blocks -->
+  <line x1="700" y1="457" x2="758" y2="457" stroke="#1F2421" stroke-width="2.2" marker-end="url(#arr-ink)"/>
+
+  <!-- Data Blocks -->
+  <rect x="764" y="376" width="308" height="162" rx="9" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.5"/>
+  <text x="918" y="404" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">磁盘数据块 Data Blocks</text>
+
+  <rect x="782" y="422" width="128" height="46" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="846" y="449" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">Block #1024</text>
+
+  <rect x="926" y="422" width="128" height="46" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="990" y="449" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">Block #1025</text>
+
+  <text x="918" y="498" text-anchor="middle" fill="#5A625E" font-size="11">只有当 nlink == 0 且无进程打开 fd 时</text>
+  <text x="918" y="518" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">操作系统才会真正回收这些数据块</text>
+</svg>

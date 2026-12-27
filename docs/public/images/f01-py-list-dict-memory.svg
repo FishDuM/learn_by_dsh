@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" width="1120" height="600" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="598" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F01 容器双雄：List 有序货架 vs Dict 键值储物柜</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">按顺序排队找东西用 list（下标从 0 开始）；按名字秒查属性用 dict（哈希表 O(1) 直达）</text>
+
+  <!-- Left Panel: List -->
+  <rect x="32" y="112" width="516" height="402" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="150" height="22" rx="4" fill="#0F6E66"/>
+  <text x="123" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">List：有序编号货架</text>
+  <text x="48" y="176" fill="#1F2421" font-size="14.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">tokens = ["hi", "deep", "seek"]</text>
+
+  <!-- Shelf boxes -->
+  <rect x="56" y="200" width="144" height="104" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="56" y="200" width="144" height="28" rx="7" fill="#0F6E66"/>
+  <text x="128" y="219" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">index [0] / [-3]</text>
+  <text x="128" y="266" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700" font-family="ui-monospace, Menlo, monospace">"hi"</text>
+
+  <rect x="218" y="200" width="144" height="104" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="218" y="200" width="144" height="28" rx="7" fill="#0F6E66"/>
+  <text x="290" y="219" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">index [1] / [-2]</text>
+  <text x="290" y="266" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700" font-family="ui-monospace, Menlo, monospace">"deep"</text>
+
+  <rect x="380" y="200" width="144" height="104" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="380" y="200" width="144" height="28" rx="7" fill="#0F6E66"/>
+  <text x="452" y="219" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">index [2] / [-1]</text>
+  <text x="452" y="266" text-anchor="middle" fill="#1F2421" font-size="19" font-weight="700" font-family="ui-monospace, Menlo, monospace">"seek"</text>
+
+  <!-- Slice visual -->
+  <rect x="56" y="322" width="306" height="28" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2" stroke-dasharray="4,2"/>
+  <text x="209" y="340" text-anchor="middle" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">tokens[0:2]  →  ["hi", "deep"]（左闭右开）</text>
+
+  <!-- Common ops -->
+  <rect x="48" y="366" width="484" height="132" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="64" y="390" fill="#0F6E66" font-size="12" font-weight="700">高频操作速查</text>
+  <text x="64" y="416" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">tokens.append("!")   <tspan fill="#5A625E"># 末尾追加元素</tspan></text>
+  <text x="64" y="440" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">tokens[-1]           <tspan fill="#5A625E"># 取最后一个元素</tspan></text>
+  <text x="64" y="464" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">len(tokens)          <tspan fill="#5A625E"># 返回长度 3</tspan></text>
+  <text x="64" y="486" fill="#5A625E" font-size="10.8">适合场景：Batch 样本队列、词元序列、对话历史消息列表</text>
+
+  <!-- Right Panel: Dict -->
+  <rect x="572" y="112" width="516" height="402" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="128" width="158" height="22" rx="4" fill="#B45309"/>
+  <text x="667" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">Dict：键值储物柜</text>
+  <text x="588" y="176" fill="#1F2421" font-size="14.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">cfg = {"model": "deepseek", "dim": 512}</text>
+
+  <!-- Key -> Hash -> Value Lockers -->
+  <rect x="592" y="200" width="144" height="48" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="664" y="229" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">"model"</text>
+  <line x1="736" y1="224" x2="808" y2="224" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <text x="772" y="216" text-anchor="middle" fill="#5A625E" font-size="9.8">hash()</text>
+  <rect x="814" y="200" width="250" height="48" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="939" y="229" text-anchor="middle" fill="#1F2421" font-size="14" font-weight="700" font-family="ui-monospace, Menlo, monospace">"deepseek"</text>
+
+  <rect x="592" y="262" width="144" height="48" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.4"/>
+  <text x="664" y="291" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">"dim"</text>
+  <line x1="736" y1="286" x2="808" y2="286" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <text x="772" y="278" text-anchor="middle" fill="#5A625E" font-size="9.8">hash()</text>
+  <rect x="814" y="262" width="250" height="48" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="939" y="291" text-anchor="middle" fill="#1F2421" font-size="14" font-weight="700" font-family="ui-monospace, Menlo, monospace">512</text>
+
+  <text x="830" y="338" text-anchor="middle" fill="#B45309" font-size="11.2" font-weight="700">无需从头遍历！通过 Key 哈希直接定位抽屉 · 查找耗时 O(1)</text>
+
+  <!-- Common ops -->
+  <rect x="588" y="366" width="484" height="132" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="604" y="390" fill="#B45309" font-size="12" font-weight="700">高频操作速查</text>
+  <text x="604" y="416" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">cfg.get("lr", 1e-3)  <tspan fill="#5A625E"># 安全取值，缺键不报错</tspan></text>
+  <text x="604" y="440" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">cfg["layers"] = 12   <tspan fill="#5A625E"># 新增或覆盖键值对</tspan></text>
+  <text x="604" y="464" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">for k, v in cfg.items():</text>
+  <text x="604" y="486" fill="#5A625E" font-size="10.8">适合场景：模型超参配置、JSON 协议消息、词表 token→id 映射</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="532" width="1056" height="46" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="560" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">组合威力：真实 LLM API 请求就是 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">list[dict]</tspan> — 例如 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">[{"role": "user", "content": "你好"}, ...]</tspan></text>
+</svg>

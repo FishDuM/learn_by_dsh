@@ -1,5 +1,7 @@
 packages:
   - '.'
+  - 'my-dsh/packages/*'
+  - 'my-dsh/apps/*'
 
 allowBuilds:
   esbuild: true

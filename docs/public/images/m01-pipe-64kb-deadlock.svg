@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">M01 管道经典陷阱：内核 64KB 缓冲满溢引发的父子死锁</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">POSIX 匿名管道容量有限（Linux 默认 64KB）——串行先读 stdout 再读 stderr 会在大日志下永久互锁卡死</text>
+
+  <!-- Top Band: Deadlock Scenario -->
+  <rect x="32" y="112" width="1056" height="224" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="48" y="126" width="212" height="24" rx="4" fill="#B45309"/>
+  <text x="154" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">✗ 错误写法：串行阻塞读取 (死锁)</text>
+  <text x="1070" y="142" text-anchor="end" fill="#B45309" font-size="11.5" font-weight="700">双方都在等对方先动，CPU 0% 永久挂起</text>
+
+  <!-- Parent blocked -->
+  <rect x="52" y="168" width="256" height="124" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+  <text x="180" y="196" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">父进程 Parent</text>
+  <rect x="70" y="210" width="220" height="34" rx="5" fill="#FEF3E6"/>
+  <text x="180" y="232" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">await readAll(stdout)</text>
+  <text x="180" y="272" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">阻塞：死等 stdout 出现 EOF</text>
+
+  <!-- Middle Kernel Pipes -->
+  <rect x="380" y="168" width="360" height="54" rx="7" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="396" y="190" fill="#5A625E" font-size="10.5" font-weight="700">stdout 管道缓冲 (64KB)</text>
+  <text x="724" y="190" text-anchor="end" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">0% (空，无 EOF)</text>
+  <rect x="396" y="200" width="328" height="12" rx="6" fill="#F2EDE4"/>
+
+  <rect x="380" y="238" width="360" height="54" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <text x="396" y="260" fill="#B45309" font-size="10.5" font-weight="700">stderr 管道缓冲 (64KB)</text>
+  <text x="724" y="260" text-anchor="end" fill="#B45309" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">100% 写满阻塞！</text>
+  <rect x="396" y="270" width="328" height="12" rx="6" fill="#B45309"/>
+
+  <!-- Child blocked -->
+  <rect x="812" y="168" width="256" height="124" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+  <text x="940" y="196" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">子进程 Child</text>
+  <rect x="830" y="210" width="220" height="34" rx="5" fill="#FEF3E6"/>
+  <text x="940" y="232" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">write(stderr, "80KB...")</text>
+  <text x="940" y="272" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">阻塞：内核睡眠等待父进程消费</text>
+
+  <!-- Blocked arrows -->
+  <line x1="380" y1="195" x2="314" y2="195" stroke="#B45309" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arr-ochre)"/>
+  <line x1="812" y1="265" x2="746" y2="265" stroke="#B45309" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arr-ochre)"/>
+
+  <text x="560" y="318" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">死锁环：父等子关 stdout ← 子等父腾空 stderr ← 父卡在 stdout 永远不去读 stderr</text>
+
+  <!-- Bottom Band: Concurrent Async Drain -->
+  <rect x="32" y="356" width="1056" height="238" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="48" y="370" width="234" height="24" rx="4" fill="#0F6E66"/>
+  <text x="165" y="386" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">✓ 正确写法：并发双通道异步排水</text>
+  <text x="1070" y="386" text-anchor="end" fill="#0F6E66" font-size="11.5" font-weight="700">同时监听 data 事件或 Promise.all 并发消费</text>
+
+  <!-- Parent concurrent -->
+  <rect x="52" y="414" width="290" height="148" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="197" y="442" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">父进程 Parent (非阻塞)</text>
+  <rect x="70" y="458" width="254" height="36" rx="5" fill="#E6F2F0"/>
+  <text x="197" y="481" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">Promise.all([</text>
+  <rect x="70" y="502" width="254" height="44" rx="5" fill="#F2EDE4"/>
+  <text x="197" y="521" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">drain(child.stdout),</text>
+  <text x="197" y="538" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">drain(child.stderr) ])</text>
+
+  <!-- Healthy Pipes -->
+  <rect x="406" y="422" width="320" height="54" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="422" y="444" fill="#0F6E66" font-size="10.5" font-weight="700">stdout 管道 (持续排空)</text>
+  <text x="710" y="444" text-anchor="end" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">~15% 健康水位</text>
+  <rect x="422" y="454" width="288" height="12" rx="6" fill="#F2EDE4"/>
+  <rect x="422" y="454" width="52" height="12" rx="6" fill="#0F6E66"/>
+
+  <rect x="406" y="498" width="320" height="54" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="422" y="520" fill="#0F6E66" font-size="10.5" font-weight="700">stderr 管道 (持续排空)</text>
+  <text x="710" y="520" text-anchor="end" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">~25% 健康水位</text>
+  <rect x="422" y="530" width="288" height="12" rx="6" fill="#F2EDE4"/>
+  <rect x="422" y="530" width="84" height="12" rx="6" fill="#0F6E66"/>
+
+  <!-- Child healthy -->
+  <rect x="790" y="414" width="278" height="148" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="929" y="442" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">子进程 Child (顺畅运行)</text>
+  <text x="929" y="476" text-anchor="middle" fill="#5A625E" font-size="11.5">大日志写入永不堵死</text>
+  <text x="929" y="502" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">正常完成并触发 close (code=0)</text>
+  <text x="929" y="532" text-anchor="middle" fill="#5A625E" font-size="10.5">Python 对应：proc.communicate()</text>
+
+  <line x1="790" y1="449" x2="732" y2="449" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="406" y1="449" x2="348" y2="449" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="790" y1="525" x2="732" y2="525" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="406" y1="525" x2="348" y2="525" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+</svg>

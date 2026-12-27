@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">M02 加密通道：TLS 1.3 握手、CA 信任链与 macOS 证书坑</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">1-RTT 完成 ECDHE 密钥协商与身份验签，进入 AES-GCM 加密隧道；揭秘 Python 报 CERTIFICATE_VERIFY_FAILED 的根因</text>
+
+  <!-- Left Panel: TLS 1.3 Handshake -->
+  <rect x="32" y="114" width="546" height="480" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="128" width="234" height="24" rx="4" fill="#0F6E66"/>
+  <text x="165" y="144" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">1. TLS 1.3 1-RTT 握手与加密隧道</text>
+
+  <rect x="78" y="170" width="136" height="36" rx="6" fill="#0F6E66"/>
+  <text x="146" y="193" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Client (curl / SDK)</text>
+
+  <rect x="404" y="170" width="136" height="36" rx="6" fill="#1F2421"/>
+  <text x="472" y="193" text-anchor="middle" fill="#FAF8F4" font-size="12" font-weight="700">api.deepseek.com</text>
+
+  <line x1="146" y1="206" x2="146" y2="540" stroke="#0F6E66" stroke-width="2" stroke-dasharray="4,3"/>
+  <line x1="472" y1="206" x2="472" y2="540" stroke="#1F2421" stroke-width="2" stroke-dasharray="4,3"/>
+
+  <!-- ClientHello -->
+  <line x1="146" y1="246" x2="464" y2="274" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <rect x="176" y="228" width="266" height="24" rx="4" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="309" y="244" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">ClientHello + ECDHE 公钥共享</text>
+
+  <!-- ServerHello + Cert -->
+  <line x1="472" y1="322" x2="154" y2="350" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+  <rect x="176" y="304" width="266" height="24" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="309" y="320" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">ServerHello + 证书链 + 签名</text>
+
+  <!-- Verify note -->
+  <rect x="52" y="366" width="250" height="44" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="177" y="385" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-weight="700">✓ 校验证书链与域名 SAN</text>
+  <text x="177" y="401" text-anchor="middle" fill="#5A625E" font-size="10">用根 CA 公钥逐级验签至叶子证书</text>
+
+  <!-- Encrypted Tunnel -->
+  <rect x="78" y="432" width="462" height="90" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="309" y="460" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700">AES-256-GCM 对称加密隧道 (前向保密 PFS)</text>
+  <text x="309" y="484" text-anchor="middle" fill="#1F2421" font-size="11" font-family="ui-monospace, Menlo, monospace">GET /v1/chat/completions  Authorization: Bearer sk-***</text>
+  <text x="309" y="506" text-anchor="middle" fill="#5A625E" font-size="10.5">中间人抓包只能看到密文乱码，无法窃取 API Key 或篡改响应</text>
+
+  <text x="309" y="560" text-anchor="middle" fill="#5A625E" font-size="11">ECDHE 每次会话临时生成密钥对——即使日后服务器私钥泄漏也无法解密历史流量</text>
+
+  <!-- Right Panel: CA Chain & macOS Python Trap -->
+  <rect x="602" y="114" width="486" height="480" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="618" y="128" width="234" height="24" rx="4" fill="#B45309"/>
+  <text x="735" y="144" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. 证书信任链与 macOS Python 坑</text>
+
+  <!-- CA Chain Vertical Stack -->
+  <rect x="634" y="172" width="422" height="54" rx="7" fill="#1F2421"/>
+  <text x="845" y="195" text-anchor="middle" fill="#FAF8F4" font-size="12" font-weight="700">根证书 Root CA (内置于系统钥匙串 / certifi)</text>
+  <text x="845" y="213" text-anchor="middle" fill="#D6CFC2" font-size="10.5">信任锚点，如 ISRG Root X1 / DigiCert</text>
+
+  <line x1="845" y1="226" x2="845" y2="250" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <rect x="634" y="254" width="422" height="50" rx="7" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="845" y="276" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">中间证书 Intermediate CA</text>
+  <text x="845" y="294" text-anchor="middle" fill="#5A625E" font-size="10.5">由 Root CA 签发，用于隔离风险</text>
+
+  <line x1="845" y1="304" x2="845" y2="328" stroke="#1F2421" stroke-width="2" marker-end="url(#arr-ink)"/>
+
+  <rect x="634" y="332" width="422" height="50" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="845" y="354" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">服务器叶子证书 Leaf Cert</text>
+  <text x="845" y="372" text-anchor="middle" fill="#5A625E" font-size="10.5">绑定域名 api.deepseek.com + 有效期</text>
+
+  <!-- macOS Python Box -->
+  <rect x="618" y="408" width="454" height="164" rx="9" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="634" y="434" fill="#B45309" font-size="12.5" font-weight="700">为什么 macOS 上 Python 常报证书校验失败？</text>
+  <text x="634" y="458" fill="#1F2421" font-size="11">• python.org 安装包自带 OpenSSL，默认不读取 macOS 系统钥匙串</text>
+  <text x="634" y="478" fill="#1F2421" font-size="11">• 结果：curl / 浏览器正常，Python urllib/requests 却报 SSL 错</text>
+
+  <rect x="634" y="496" width="422" height="60" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="650" y="518" fill="#0F6E66" font-size="11" font-weight="700">✓ 正解（严禁关闭 verify=False）：</text>
+  <text x="650" y="540" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">SSL_CERT_FILE=$(python3 -m certifi) 或运行 Install Certificates</text>
+</svg>

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" width="1120" height="600" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="598" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">Promise 三态状态机与 AbortController 取消广播</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">状态一旦落定 (settled) 永久不可逆；通过 signal 联动主动掐断超时或用户取消的 fetch 请求</text>
+
+  <!-- Top Band: Promise State Machine -->
+  <rect x="32" y="112" width="1056" height="214" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="186" height="22" rx="4" fill="#1F2421"/>
+  <text x="141" y="141" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">1. Promise 三态单向流转</text>
+  <text x="1070" y="141" text-anchor="end" fill="#5A625E" font-size="11.5">settled 后无法再次改变状态或值</text>
+
+  <!-- Pending State -->
+  <rect x="76" y="182" width="246" height="96" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="149" y="196" width="100" height="22" rx="11" fill="#1F2421"/>
+  <text x="199" y="211" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">pending</text>
+  <text x="199" y="242" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">进行中 / 等待结果</text>
+  <text x="199" y="262" text-anchor="middle" fill="#5A625E" font-size="11">网络请求或定时器仍在飞</text>
+
+  <!-- Branch arrows -->
+  <path d="M 322 214 L 464 176" stroke="#0F6E66" stroke-width="2.2" fill="none" marker-end="url(#arr-teal)"/>
+  <text x="394" y="180" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">resolve(value)</text>
+
+  <path d="M 322 246 L 464 282" stroke="#B45309" stroke-width="2.2" fill="none" marker-end="url(#arr-ochre)"/>
+  <text x="394" y="280" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">reject(err)</text>
+
+  <!-- Fulfilled -->
+  <rect x="470" y="148" width="290" height="72" rx="9" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="490" y="176" fill="#0F6E66" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">fulfilled (已兑现)</text>
+  <text x="490" y="200" fill="#1F2421" font-size="11.5">触发 .then(value =&gt; ...) 与 await 返回值</text>
+
+  <!-- Rejected -->
+  <rect x="470" y="236" width="290" height="72" rx="9" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="490" y="264" fill="#B45309" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">rejected (已拒绝)</text>
+  <text x="490" y="288" fill="#1F2421" font-size="11.5">触发 .catch(err =&gt; ...) 或 try/catch 捕获</text>
+
+  <!-- Finally Convergence -->
+  <path d="M 760 184 L 836 218" stroke="#1F2421" stroke-width="1.8" fill="none" marker-end="url(#arr-ink)"/>
+  <path d="M 760 272 L 836 238" stroke="#1F2421" stroke-width="1.8" fill="none" marker-end="url(#arr-ink)"/>
+
+  <rect x="842" y="182" width="214" height="96" rx="9" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.5"/>
+  <text x="949" y="210" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">.finally()</text>
+  <text x="949" y="236" text-anchor="middle" fill="#5A625E" font-size="11.5">无论成功失败都会执行</text>
+  <text x="949" y="256" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">清理定时器 clearTimeout</text>
+
+  <!-- Bottom Band: AbortController Broadcast -->
+  <rect x="32" y="346" width="1056" height="228" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="360" width="216" height="22" rx="4" fill="#B45309"/>
+  <text x="156" y="375" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. AbortController 取消信号广播</text>
+  <text x="1070" y="375" text-anchor="end" fill="#5A625E" font-size="11">一个 controller.signal 可同时控制多个在飞请求</text>
+
+  <!-- Controller -->
+  <rect x="52" y="410" width="268" height="114" rx="9" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="186" y="438" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">const ac = new AbortController()</text>
+  <rect x="74" y="454" width="224" height="30" rx="5" fill="#FFFFFF" stroke="#B45309" stroke-width="1.2"/>
+  <text x="186" y="474" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">ac.abort("timeout 5s")</text>
+  <text x="186" y="508" text-anchor="middle" fill="#5A625E" font-size="11">发出一次性取消广播信号</text>
+
+  <!-- Broadcast arrows -->
+  <path d="M 320 444 L 424 416" stroke="#B45309" stroke-width="2" fill="none" marker-end="url(#arr-ochre)"/>
+  <line x1="320" y1="467" x2="424" y2="467" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+  <path d="M 320 490 L 424 518" stroke="#B45309" stroke-width="2" fill="none" marker-end="url(#arr-ochre)"/>
+
+  <!-- Signal Hub -->
+  <rect x="430" y="398" width="234" height="136" rx="8" fill="#F2EDE4" stroke="#B45309" stroke-width="1.4" stroke-dasharray="4,3"/>
+  <text x="547" y="422" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">ac.signal</text>
+  <text x="547" y="446" text-anchor="middle" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">aborted: false → true</text>
+  <text x="547" y="470" text-anchor="middle" fill="#5A625E" font-size="11">只读属性，安全传给下游</text>
+  <text x="547" y="494" text-anchor="middle" fill="#5A625E" font-size="11">避免下游误调 abort()</text>
+  <text x="547" y="518" text-anchor="middle" fill="#0F6E66" font-size="10.5" font-family="ui-monospace, Menlo, monospace">AbortSignal.timeout(5000)</text>
+
+  <!-- Target listeners -->
+  <line x1="664" y1="422" x2="718" y2="422" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+  <line x1="664" y1="467" x2="718" y2="467" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+  <line x1="664" y1="512" x2="718" y2="512" stroke="#1F2421" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <rect x="724" y="400" width="338" height="38" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="740" y="424" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">fetch(url, { signal }) → 断开 TCP</text>
+
+  <rect x="724" y="448" width="338" height="38" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="740" y="472" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">readFile(p, { signal }) → AbortError</text>
+
+  <rect x="724" y="496" width="338" height="38" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.3"/>
+  <text x="740" y="520" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">SSE 消费循环 → 立即停止读流释放内存</text>
+
+  <text x="560" y="558" text-anchor="middle" fill="#5A625E" font-size="11">提示：Node 20+ 可直接用 AbortSignal.any([userSignal, AbortSignal.timeout(30_000)]) 组合用户取消与超时</text>
+</svg>

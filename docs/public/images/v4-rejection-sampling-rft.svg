@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">拒绝采样微调（RFT / Rejection Sampling SFT）数据飞轮</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">利用 Pass@k 远高于 Pass@1 的特性：让模型并行采样多条轨迹，经自动化验证器筛出正确样本回灌 SFT</text>
+
+  <!-- Main Pipeline Container -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Stage 1: Prompt Pool -->
+  <rect x="52" y="148" width="156" height="222" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <rect x="66" y="162" width="128" height="24" rx="5" fill="#1F2421"/>
+  <text x="130" y="178" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">① 题目池 Prompt</text>
+  <rect x="68" y="200" width="124" height="38" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="130" y="223" text-anchor="middle" fill="#1F2421" font-size="11">数学应用题</text>
+  <rect x="68" y="248" width="124" height="38" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="130" y="271" text-anchor="middle" fill="#1F2421" font-size="11">代码 + 单元测试</text>
+  <rect x="68" y="296" width="124" height="38" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="130" y="319" text-anchor="middle" fill="#1F2421" font-size="11">Tool Call / JSON</text>
+  <text x="130" y="356" text-anchor="middle" fill="#5A625E" font-size="10">带确定性标准答案</text>
+
+  <line x1="208" y1="259" x2="246" y2="259" stroke="#1F2421" stroke-width="2.2" marker-end="url(#arr-ink)"/>
+
+  <!-- Stage 2: Pass@k Sampling -->
+  <rect x="252" y="128" width="236" height="262" rx="10" fill="#FAF8F4" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="268" y="142" width="204" height="24" rx="5" fill="#0F6E66"/>
+  <text x="370" y="158" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">② 策略采样 k 条（T=0.7~0.9）</text>
+
+  <!-- Rollouts -->
+  <rect x="268" y="180" width="204" height="34" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="370" y="201" text-anchor="middle" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">y₁: 推理链 A → ans=41</text>
+
+  <rect x="268" y="222" width="204" height="34" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="370" y="243" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">y₂: 推理链 B → ans=42 ✓</text>
+
+  <rect x="268" y="264" width="204" height="34" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="370" y="285" text-anchor="middle" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">y₃: 死循环 / 截断</text>
+
+  <rect x="268" y="306" width="204" height="34" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="370" y="327" text-anchor="middle" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">y_k: 推理链 K → ans=42 ✓</text>
+
+  <text x="370" y="366" text-anchor="middle" fill="#5A625E" font-size="10.2">如 k=8~64，提升多样性</text>
+
+  <line x1="488" y1="259" x2="526" y2="259" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Stage 3: Automated Verifier -->
+  <rect x="532" y="148" width="236" height="222" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="548" y="162" width="204" height="24" rx="5" fill="#B45309"/>
+  <text x="650" y="178" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">③ 自动化验证器（规则硬判）</text>
+
+  <rect x="548" y="200" width="204" height="44" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="650" y="218" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">pytest / 沙盒单测</text>
+  <text x="650" y="235" text-anchor="middle" fill="#5A625E" font-size="9.8">exit_code == 0 且无超时</text>
+
+  <rect x="548" y="254" width="204" height="44" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="650" y="272" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">SymPy 数值/符号比对</text>
+  <text x="650" y="289" text-anchor="middle" fill="#5A625E" font-size="9.8">化简等价，避免格式误杀</text>
+
+  <rect x="548" y="308" width="204" height="44" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="650" y="326" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">格式与去重过滤</text>
+  <text x="650" y="343" text-anchor="middle" fill="#5A625E" font-size="9.8">剔除冗余/超长/乱码样本</text>
+
+  <!-- Split output from verifier -->
+  <line x1="768" y1="226" x2="808" y2="210" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <line x1="768" y1="306" x2="808" y2="334" stroke="#B45309" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr-amber)"/>
+
+  <!-- Stage 4A: Accepted SFT Dataset -->
+  <rect x="814" y="148" width="254" height="128" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="830" y="162" width="150" height="22" rx="4" fill="#0F6E66"/>
+  <text x="905" y="177" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">④ 通过样本 → SFT 集</text>
+  <text x="830" y="206" fill="#1F2421" font-size="11" font-weight="700">保留：(x, y₂), (x, y_k)</text>
+  <text x="830" y="226" fill="#5A625E" font-size="10.4">• 仅含验证正确的同分布轨迹</text>
+  <text x="830" y="244" fill="#5A625E" font-size="10.4">• 与人工标注数据混合微调</text>
+  <text x="830" y="262" fill="#0F6E66" font-size="10.2" font-family="ui-monospace, Menlo, monospace">RFT = SFT on verified Pass@k</text>
+
+  <!-- Stage 4B: Rejected Pool -->
+  <rect x="814" y="294" width="254" height="76" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="830" y="318" fill="#B45309" font-size="11" font-weight="700">丢弃样本（y₁, y₃）</text>
+  <text x="830" y="338" fill="#5A625E" font-size="10.4">• 直接剔除，不进 SFT 集</text>
+  <text x="830" y="356" fill="#5A625E" font-size="10.4">• 进阶：可与 y₂ 配对供 DPO 使用</text>
+
+  <!-- Feedback Loop Arrow -->
+  <path d="M 941 276 L 941 428 L 370 428 L 370 396" fill="none" stroke="#0F6E66" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr-teal)"/>
+  <rect x="528" y="414" width="268" height="28" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="662" y="432" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">迭代：新模型再采样（STaR / ReST）</text>
+
+  <!-- Bottom Metrics Note -->
+  <rect x="52" y="454" width="1016" height="28" rx="5" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="560" y="472" text-anchor="middle" fill="#5A625E" font-size="10.8">防偏差提示：同一题若 k 条全错，跳过（不强行编造）；若全对，每题最多保留 1–2 条不同解法，防止简单题霸占训练集比例</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">为什么有效：把模型「偶尔能蒙对」（Pass@k 高）转化为「稳定一次写对」（Pass@1 高），是迈向第五卷 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">RLVR / GRPO</tspan> 的最简桥梁</text>
+</svg>

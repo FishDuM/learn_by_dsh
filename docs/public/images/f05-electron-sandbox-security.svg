@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F05 沙盒安全边界：nodeIntegration 危险 vs sandbox + contextIsolation</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">开启 nodeIntegration 等于把本机 Shell 钥匙交给任意网页脚本；一次 XSS 就能直接演变成远程代码执行（RCE）</text>
+
+  <!-- Left Panel: Dangerous -->
+  <rect x="32" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="248" height="26" rx="5" fill="#B45309"/>
+  <text x="172" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">危险配置：nodeIntegration: true</text>
+
+  <!-- Code Config Left -->
+  <rect x="48" y="164" width="484" height="66" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="66" y="187" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">webPreferences: {</text>
+  <text x="86" y="206" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">nodeIntegration: true,     <tspan fill="#5A625E" font-weight="400">// 网页可直接 require('fs')</tspan></text>
+  <text x="86" y="223" fill="#B45309" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">contextIsolation: false    <tspan fill="#5A625E" font-weight="400">// 共享全局 window 原型</tspan></text>
+
+  <!-- Attack Chain Left -->
+  <text x="290" y="256" text-anchor="middle" fill="#5A625E" font-size="11.2" font-weight="600">攻击链路：XSS → 直接执行系统命令（RCE）</text>
+
+  <!-- Box 1: XSS -->
+  <rect x="52" y="272" width="136" height="84" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.8"/>
+  <text x="120" y="296" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">1. XSS 注入</text>
+  <text x="120" y="317" text-anchor="middle" fill="#1F2421" font-size="10.8">恶意脚本混入</text>
+  <text x="120" y="335" text-anchor="middle" fill="#1F2421" font-size="10.8">富文本 / 第三方链接</text>
+
+  <line x1="188" y1="314" x2="218" y2="314" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Box 2: require -->
+  <rect x="222" y="272" width="144" height="84" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <text x="294" y="296" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">2. 无边界调用</text>
+  <text x="294" y="317" text-anchor="middle" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">require('child_process')</text>
+  <text x="294" y="335" text-anchor="middle" fill="#1F2421" font-size="10" font-family="ui-monospace, Menlo, monospace">.exec('rm -rf ...')</text>
+
+  <line x1="366" y1="314" x2="394" y2="314" stroke="#B45309" stroke-width="2.2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Box 3: RCE -->
+  <rect x="398" y="272" width="132" height="84" rx="8" fill="#B45309"/>
+  <text x="464" y="302" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">3. RCE 失守</text>
+  <text x="464" y="324" text-anchor="middle" fill="#FEF3E6" font-size="10.8">窃取密钥 / 删文件</text>
+  <text x="464" y="342" text-anchor="middle" fill="#FEF3E6" font-size="10.8">接管用户本机权限</text>
+
+  <!-- Consequence Card Left -->
+  <rect x="48" y="382" width="484" height="100" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="68" y="408" fill="#B45309" font-size="12.5" font-weight="700">为什么绝对禁止在生产窗口开启？</text>
+  <text x="68" y="432" fill="#1F2421" font-size="11.5">• 任意一段渲染层 JS 都能访问 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">fs / net / child_process</tspan></text>
+  <text x="68" y="453" fill="#1F2421" font-size="11.5">• 关闭 <tspan font-family="ui-monospace, Menlo, monospace">contextIsolation</tspan> 后，页面可篡改 Preload 里的原生对象</text>
+  <text x="68" y="472" fill="#5A625E" font-size="11">  例如劫持 Array.prototype 或 Promise.then 偷取令牌</text>
+
+  <!-- Right Panel: Safe -->
+  <rect x="572" y="110" width="516" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="588" y="126" width="286" height="26" rx="5" fill="#0F6E66"/>
+  <text x="731" y="143" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">安全默认：sandbox + contextIsolation</text>
+
+  <!-- Code Config Right -->
+  <rect x="588" y="164" width="484" height="66" rx="7" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="606" y="187" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">webPreferences: {</text>
+  <text x="626" y="206" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">sandbox: true,             <tspan fill="#5A625E" font-weight="400">// OS 级沙盒限制进程能力</tspan></text>
+  <text x="626" y="223" fill="#0F6E66" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">contextIsolation: true,    <tspan fill="#5A625E" font-weight="400">// nodeIntegration 默认 false</tspan></text>
+
+  <!-- Defense Diagram Right -->
+  <text x="830" y="256" text-anchor="middle" fill="#5A625E" font-size="11.2" font-weight="600">纵深防御：即使网页发生 XSS，攻击也被关在沙盒内</text>
+
+  <!-- Renderer World -->
+  <rect x="592" y="272" width="144" height="84" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="664" y="296" text-anchor="middle" fill="#0F6E66" font-size="12.5" font-weight="700">网页 JS 世界</text>
+  <text x="664" y="317" text-anchor="middle" fill="#1F2421" font-size="10.8">无 Node API</text>
+  <text x="664" y="335" text-anchor="middle" fill="#5A625E" font-size="10">require === undefined</text>
+
+  <!-- Isolation Wall -->
+  <rect x="752" y="268" width="22" height="92" rx="4" fill="#0F6E66"/>
+  <text x="763" y="318" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700" transform="rotate(-90 763 318)">隔离墙</text>
+
+  <!-- Preload World -->
+  <rect x="790" y="272" width="132" height="84" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="856" y="296" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">Preload 白名单</text>
+  <text x="856" y="317" text-anchor="middle" fill="#1F2421" font-size="10.4">contextBridge</text>
+  <text x="856" y="335" text-anchor="middle" fill="#5A625E" font-size="10">只放行最小接口</text>
+
+  <line x1="922" y1="314" x2="948" y2="314" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Main Process Guard -->
+  <rect x="952" y="272" width="118" height="84" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="1011" y="296" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">Main 校验</text>
+  <text x="1011" y="317" text-anchor="middle" fill="#1F2421" font-size="10.4">验参 · 验路径</text>
+  <text x="1011" y="335" text-anchor="middle" fill="#5A625E" font-size="10">验 sender 来源</text>
+
+  <!-- Benefit Card Right -->
+  <rect x="588" y="382" width="484" height="100" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="608" y="408" fill="#0F6E66" font-size="12.5" font-weight="700">三道防线叠在一起才稳</text>
+  <text x="608" y="432" fill="#1F2421" font-size="11.5">• <tspan font-weight="700">OS 沙盒</tspan>：限制渲染进程的系统调用、文件与网络权限</text>
+  <text x="608" y="453" fill="#1F2421" font-size="11.5">• <tspan font-weight="700">上下文隔离</tspan>：网页与 Preload 各有独立 JS 世界，互不污染</text>
+  <text x="608" y="472" fill="#1F2421" font-size="11.5">• <tspan font-weight="700">主进程鉴权</tspan>：每个 IPC handler 都校验参数类型与调用来源</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">口诀：渲染进程当成「不可信浏览器标签页」对待 —— <tspan fill="#0F6E66">sandbox: true</tspan> + <tspan fill="#0F6E66">contextIsolation: true</tspan> + <tspan fill="#B45309">nodeIntegration: false</tspan></text>
+</svg>

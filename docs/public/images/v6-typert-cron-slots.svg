@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 6 · 调度入口与前端宿主：Cron / HMAC → TypertGateway → SessionReference → SlotRegistry</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">my-dsh/packages/gateway · 定时与签名回调触发、连接代际防串台、引用计数逐出律与 UI 插槽扩展</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Column 1: Triggers (Vixie Cron & HMAC Webhook) -->
+  <rect x="52" y="128" width="218" height="342" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="68" y="142" width="186" height="24" rx="5" fill="#1F2421"/>
+  <text x="161" y="158" text-anchor="middle" fill="#FAF8F4" font-size="10.8" font-weight="700">1. 外部触发源</text>
+
+  <rect x="68" y="182" width="186" height="122" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.5"/>
+  <text x="161" y="206" text-anchor="middle" fill="#0F6E66" font-size="10.6" font-weight="700">Vixie Cron 调度</text>
+  <text x="161" y="226" text-anchor="middle" fill="#1F2421" font-size="9.6" font-family="ui-monospace, Menlo, monospace">0 9 * * 1-5</text>
+  <text x="161" y="246" text-anchor="middle" fill="#5A625E" font-size="9.2">五字段定时解析 + 时区</text>
+  <text x="161" y="264" text-anchor="middle" fill="#5A625E" font-size="9.2">重叠执行防抖与补跑策略</text>
+  <text x="161" y="286" text-anchor="middle" fill="#0F6E66" font-size="9">→ dispatch(jobPayload)</text>
+
+  <rect x="68" y="324" width="186" height="126" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="161" y="348" text-anchor="middle" fill="#B45309" font-size="10.6" font-weight="700">HMAC Webhook</text>
+  <text x="161" y="368" text-anchor="middle" fill="#1F2421" font-size="9.2" font-family="ui-monospace, Menlo, monospace">timingSafeEqual(sig)</text>
+  <text x="161" y="388" text-anchor="middle" fill="#5A625E" font-size="9.2">HMAC-SHA256 验签</text>
+  <text x="161" y="406" text-anchor="middle" fill="#5A625E" font-size="9.2">时间窗防重放 (nonce)</text>
+  <text x="161" y="428" text-anchor="middle" fill="#B45309" font-size="9">验签失败直接 401 拒绝</text>
+
+  <line x1="270" y1="242" x2="300" y2="278" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <line x1="270" y1="386" x2="300" y2="334" stroke="#B45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <!-- Column 2: TypertGateway Connection Generations -->
+  <rect x="304" y="128" width="234" height="342" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="320" y="142" width="202" height="24" rx="5" fill="#0F6E66"/>
+  <text x="421" y="158" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">2. TypertGateway 代际</text>
+
+  <rect x="320" y="182" width="202" height="90" rx="8" fill="#FFFFFF" stroke="#0F6E66"/>
+  <text x="421" y="204" text-anchor="middle" fill="#0F6E66" font-size="10.4" font-weight="700">强类型 RPC / Event 总线</text>
+  <text x="421" y="224" text-anchor="middle" fill="#1F2421" font-size="9.2" font-family="ui-monospace, Menlo, monospace">connGen: 14 (单调递增)</text>
+  <text x="421" y="244" text-anchor="middle" fill="#5A625E" font-size="9">每次重连自动推进连接代际</text>
+  <text x="421" y="260" text-anchor="middle" fill="#5A625E" font-size="9">携带代际标签投递流帧</text>
+
+  <rect x="320" y="286" width="202" height="92" rx="8" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="421" y="308" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700">过期代际帧丢弃规则</text>
+  <text x="421" y="328" text-anchor="middle" fill="#1F2421" font-size="9.2" font-family="ui-monospace, Menlo, monospace">if (msg.gen &lt; activeGen)</text>
+  <text x="421" y="344" text-anchor="middle" fill="#B45309" font-size="9.2" font-family="ui-monospace, Menlo, monospace">  return DROP;</text>
+  <text x="421" y="366" text-anchor="middle" fill="#5A625E" font-size="9">彻底消除断线重连后的乱序覆盖</text>
+
+  <rect x="320" y="392" width="202" height="58" rx="7" fill="#FFFFFF" stroke="#D6CFC2"/>
+  <text x="421" y="415" text-anchor="middle" fill="#1F2421" font-size="9.6" font-weight="700">心跳探活 &amp; 优雅关闭</text>
+  <text x="421" y="434" text-anchor="middle" fill="#5A625E" font-size="9">连接断开时释放关联订阅句柄</text>
+
+  <line x1="538" y1="298" x2="568" y2="298" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Column 3: SessionReference Eviction Law -->
+  <rect x="572" y="128" width="234" height="342" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.4"/>
+  <rect x="588" y="142" width="202" height="24" rx="5" fill="#1F2421"/>
+  <text x="689" y="158" text-anchor="middle" fill="#FAF8F4" font-size="10.4" font-weight="700">3. SessionReference 逐出律</text>
+
+  <rect x="588" y="182" width="202" height="90" rx="8" fill="#FFFFFF" stroke="#1F2421"/>
+  <text x="689" y="204" text-anchor="middle" fill="#1F2421" font-size="10.2" font-weight="700">引用计数（refCount）</text>
+  <text x="689" y="224" text-anchor="middle" fill="#0F6E66" font-size="9.2">• Web 标签页持有 +1</text>
+  <text x="689" y="241" text-anchor="middle" fill="#0F6E66" font-size="9.2">• 后台 Cron 任务持有 +1</text>
+  <text x="689" y="258" text-anchor="middle" fill="#5A625E" font-size="9">• 活跃 ReAct 推理运行 +1</text>
+
+  <rect x="588" y="286" width="202" height="92" rx="8" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="689" y="308" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">允许逐出（Evict）的充要条件</text>
+  <text x="689" y="330" text-anchor="middle" fill="#1F2421" font-size="9.2" font-family="ui-monospace, Menlo, monospace">refCount === 0</text>
+  <text x="689" y="346" text-anchor="middle" fill="#1F2421" font-size="9.2" font-family="ui-monospace, Menlo, monospace">&amp;&amp; !isRunning &amp;&amp; idle &gt; TTL</text>
+  <text x="689" y="366" text-anchor="middle" fill="#0F6E66" font-size="9">安全落盘并释放内存与写租约</text>
+
+  <rect x="588" y="392" width="202" height="58" rx="7" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="689" y="415" text-anchor="middle" fill="#B45309" font-size="9.6" font-weight="700">refCount &gt; 0 时禁止逐出</text>
+  <text x="689" y="434" text-anchor="middle" fill="#5A625E" font-size="9">防止后台任务被 LRU 误杀</text>
+
+  <line x1="806" y1="298" x2="836" y2="298" stroke="#1F2421" stroke-width="2.4" marker-end="url(#arr-ink)"/>
+
+  <!-- Column 4: SlotRegistry -->
+  <rect x="840" y="128" width="228" height="342" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="856" y="142" width="196" height="24" rx="5" fill="#0F6E66"/>
+  <text x="954" y="158" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">4. SlotRegistry UI 插槽</text>
+
+  <rect x="856" y="182" width="196" height="60" rx="7" fill="#E6F2F0" stroke="#0F6E66"/>
+  <text x="954" y="205" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">slot: sidebar.item</text>
+  <text x="954" y="224" text-anchor="middle" fill="#5A625E" font-size="9">插件注册导航与会话徽章</text>
+
+  <rect x="856" y="256" width="196" height="60" rx="7" fill="#F2EDE4" stroke="#D6CFC2"/>
+  <text x="954" y="279" text-anchor="middle" fill="#1F2421" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">slot: tool.renderer</text>
+  <text x="954" y="298" text-anchor="middle" fill="#5A625E" font-size="9">自定义工具 diff / 卡片视图</text>
+
+  <rect x="856" y="330" width="196" height="60" rx="7" fill="#FEF3E6" stroke="#B45309"/>
+  <text x="954" y="353" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">slot: settings.panel</text>
+  <text x="954" y="372" text-anchor="middle" fill="#5A625E" font-size="9">独立配置表单与状态诊断</text>
+
+  <rect x="856" y="404" width="196" height="46" rx="6" fill="#1F2421"/>
+  <text x="954" y="424" text-anchor="middle" fill="#FAF8F4" font-size="9.4" font-weight="700">挂载随 Scope 自动注销</text>
+  <text x="954" y="439" text-anchor="middle" fill="#D6CFC2" font-size="8.6">错误边界隔离单插件崩溃</text>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">生命周期闭环：入口先验签再入队；重连靠 connGen 丢旧帧；会话靠 refCount 防误逐出；UI 靠 SlotRegistry 解耦扩展。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/packages/gateway/src/cron.ts · webhook.ts · typert.ts · session-ref.ts · slot-registry.ts</text>
+</svg>

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F03 状态驱动渲染：setState → 重跑函数 → Diff → 局部更新真实 DOM</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">不要手动查 DOM 改文字；只要更新 state，React 会算出最小差异并只改动变化的那一个节点</text>
+
+  <!-- Main Panel -->
+  <rect x="32" y="110" width="1056" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Step 1: State Change -->
+  <rect x="56" y="142" width="212" height="236" rx="9" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="56" y="142" width="212" height="30" rx="8" fill="#B45309"/>
+  <text x="162" y="162" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">1. 触发 state 变更</text>
+
+  <rect x="72" y="188" width="180" height="54" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="162" y="210" text-anchor="middle" fill="#1F2421" font-size="11.5" font-weight="600">用户点击「+1」按钮</text>
+  <text x="162" y="230" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">setCount(c =&gt; c + 1)</text>
+
+  <rect x="72" y="260" width="180" height="44" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="162" y="280" text-anchor="middle" fill="#5A625E" font-size="10.5">旧 state：<tspan fill="#1F2421" font-weight="700" font-family="ui-monospace, Menlo, monospace">count = 2</tspan></text>
+  <text x="162" y="296" text-anchor="middle" fill="#B45309" font-size="10.5">新 state：<tspan font-weight="700" font-family="ui-monospace, Menlo, monospace">count = 3</tspan></text>
+
+  <text x="162" y="338" text-anchor="middle" fill="#5A625E" font-size="10.5">直接写 count = 3 不会</text>
+  <text x="162" y="354" text-anchor="middle" fill="#5A625E" font-size="10.5">通知 React 重新渲染</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="268" y1="260" x2="306" y2="260" stroke="#B45309" stroke-width="2.4" marker-end="url(#arr-ochre)"/>
+
+  <!-- Step 2: Re-run Component Function -->
+  <rect x="314" y="142" width="212" height="236" rx="9" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="314" y="142" width="212" height="30" rx="8" fill="#0F6E66"/>
+  <text x="420" y="162" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">2. 重跑组件函数</text>
+
+  <rect x="330" y="188" width="180" height="106" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="342" y="210" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">function Counter() {</text>
+  <text x="342" y="230" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">  return (</text>
+  <text x="342" y="248" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">    &lt;div&gt;</text>
+  <text x="342" y="266" fill="#B45309" font-size="10.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">      &lt;span&gt;{count}&lt;/span&gt;</text>
+  <text x="342" y="284" fill="#1F2421" font-size="10.2" font-family="ui-monospace, Menlo, monospace">    &lt;/div&gt; )</text>
+
+  <text x="420" y="324" text-anchor="middle" fill="#1F2421" font-size="10.5" font-weight="600">生成新的虚拟节点描述</text>
+  <text x="420" y="342" text-anchor="middle" fill="#5A625E" font-size="10">只是普通 JS 对象，开销极低</text>
+  <text x="420" y="358" text-anchor="middle" fill="#5A625E" font-size="10">此时尚未触碰浏览器 DOM</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="526" y1="260" x2="564" y2="260" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Step 3: Virtual DOM Diff -->
+  <rect x="572" y="142" width="222" height="236" rx="9" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="572" y="142" width="222" height="30" rx="8" fill="#0F6E66"/>
+  <text x="683" y="162" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">3. Virtual DOM Diff</text>
+
+  <!-- Old VDOM vs New VDOM -->
+  <rect x="586" y="188" width="90" height="122" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="631" y="206" text-anchor="middle" fill="#5A625E" font-size="10" font-weight="700">旧 VDOM</text>
+  <rect x="596" y="216" width="70" height="24" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="631" y="232" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">&lt;h2&gt;标题</text>
+  <rect x="596" y="246" width="70" height="24" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2"/>
+  <text x="631" y="262" text-anchor="middle" fill="#B45309" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">span: 2</text>
+  <rect x="596" y="276" width="70" height="24" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="631" y="292" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">&lt;button&gt;</text>
+
+  <text x="683" y="260" text-anchor="middle" fill="#0F6E66" font-size="14" font-weight="700">→</text>
+
+  <rect x="690" y="188" width="90" height="122" rx="6" fill="#FAF8F4" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="735" y="206" text-anchor="middle" fill="#0F6E66" font-size="10" font-weight="700">新 VDOM</text>
+  <rect x="700" y="216" width="70" height="24" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="735" y="232" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">&lt;h2&gt;标题</text>
+  <rect x="700" y="246" width="70" height="24" rx="4" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="735" y="262" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">span: 3</text>
+  <rect x="700" y="276" width="70" height="24" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="735" y="292" text-anchor="middle" fill="#5A625E" font-size="9.5" font-family="ui-monospace, Menlo, monospace">&lt;button&gt;</text>
+
+  <rect x="586" y="324" width="194" height="38" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="683" y="340" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">差异补丁（Patch）</text>
+  <text x="683" y="355" text-anchor="middle" fill="#1F2421" font-size="9.5" font-family="ui-monospace, Menlo, monospace">仅更新 span.textContent = "3"</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="794" y1="260" x2="832" y2="260" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Step 4: Commit to Real DOM -->
+  <rect x="840" y="142" width="224" height="236" rx="9" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="840" y="142" width="224" height="30" rx="8" fill="#1F2421"/>
+  <text x="952" y="162" text-anchor="middle" fill="#FAF8F4" font-size="12" font-weight="700">4. 局部提交真实 DOM</text>
+
+  <rect x="858" y="190" width="188" height="34" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="952" y="211" text-anchor="middle" fill="#5A625E" font-size="10.5">&lt;h2&gt; 计数器（未改动 ✓）</text>
+
+  <rect x="858" y="236" width="188" height="44" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="2"/>
+  <text x="952" y="255" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;span&gt;3&lt;/span&gt;</text>
+  <text x="952" y="272" text-anchor="middle" fill="#0F6E66" font-size="9.5">↑ 唯一被浏览器重绘的节点</text>
+
+  <rect x="858" y="292" width="188" height="34" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="952" y="313" text-anchor="middle" fill="#5A625E" font-size="10.5">&lt;button&gt; +1（未改动 ✓）</text>
+
+  <text x="952" y="352" text-anchor="middle" fill="#5A625E" font-size="10">焦点、滚动位置与动画</text>
+  <text x="952" y="366" text-anchor="middle" fill="#5A625E" font-size="10">都不会因为整页重建而丢失</text>
+
+  <!-- Loop back arrow from Step 4 to Step 1 -->
+  <path d="M 952 378 L 952 444 L 162 444 L 162 386" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr-ochre)"/>
+  <rect x="430" y="426" width="260" height="34" rx="17" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <text x="560" y="448" text-anchor="middle" fill="#B45309" font-size="11.2" font-weight="700">等待下一次用户交互 / 事件触发循环</text>
+
+  <!-- Note bar inside panel -->
+  <text x="560" y="484" text-anchor="middle" fill="#5A625E" font-size="11">渲染（Render）是纯函数计算；提交（Commit）才把最小补丁写入真实 DOM</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">口诀：<tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">UI = f(state)</tspan> · 更新对象 / 数组时必须返回新引用（<tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">[...items, next]</tspan>），React 才能检测到变化</text>
+</svg>

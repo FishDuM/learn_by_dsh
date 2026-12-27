@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">偏好对齐架构对比：经典 4 模型 PPO-RLHF vs 2 模型 DPO</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.5">DPO 利用闭式解将奖励函数隐式消去，无需独立 Reward Model 与在线 Critic，直接用成对偏好数据优化策略</text>
+
+  <!-- Left Panel: 4-Model PPO-RLHF -->
+  <rect x="32" y="102" width="514" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="118" width="262" height="24" rx="5" fill="#B45309"/>
+  <text x="179" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">① 经典 PPO-RLHF（常驻 4 个大模型）</text>
+
+  <!-- Prompt Box -->
+  <rect x="204" y="156" width="170" height="32" rx="6" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.2"/>
+  <text x="289" y="176" text-anchor="middle" fill="#1F2421" font-size="11.2" font-weight="700">Prompt x（在线采样）</text>
+
+  <line x1="250" y1="188" x2="156" y2="216" stroke="#B45309" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+  <line x1="328" y1="188" x2="422" y2="216" stroke="#5A625E" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <!-- 4 Models Grid -->
+  <!-- 1. Policy -->
+  <rect x="52" y="220" width="212" height="72" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="158" y="244" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">1. Policy π_θ（训练）</text>
+  <text x="158" y="264" text-anchor="middle" fill="#1F2421" font-size="10.8">生成回复 y · 更新策略</text>
+  <text x="158" y="281" text-anchor="middle" fill="#5A625E" font-size="9.8" font-family="ui-monospace, Menlo, monospace">需权重+梯度+优化器状态</text>
+
+  <!-- 2. Ref -->
+  <rect x="312" y="220" width="212" height="72" rx="8" fill="#F2EDE4" stroke="#5A625E" stroke-width="1.4"/>
+  <text x="418" y="244" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">2. Ref π_ref（冻结）</text>
+  <text x="418" y="264" text-anchor="middle" fill="#5A625E" font-size="10.8">计算 KL 惩罚 β·KL(π_θ‖π_ref)</text>
+  <text x="418" y="281" text-anchor="middle" fill="#5A625E" font-size="9.8" font-family="ui-monospace, Menlo, monospace">防止模型偏离 SFT 底座</text>
+
+  <!-- 3. Reward -->
+  <rect x="52" y="314" width="212" height="72" rx="8" fill="#F2EDE4" stroke="#5A625E" stroke-width="1.4"/>
+  <text x="158" y="338" text-anchor="middle" fill="#1F2421" font-size="12.5" font-weight="700">3. Reward r_φ（冻结）</text>
+  <text x="158" y="358" text-anchor="middle" fill="#5A625E" font-size="10.8">对完整回复 y 打标量分</text>
+  <text x="158" y="375" text-anchor="middle" fill="#5A625E" font-size="9.8" font-family="ui-monospace, Menlo, monospace">需先单独训练一阶段 RM</text>
+
+  <!-- 4. Critic -->
+  <rect x="312" y="314" width="212" height="72" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <text x="418" y="338" text-anchor="middle" fill="#B45309" font-size="12.5" font-weight="700">4. Critic V_ψ（训练）</text>
+  <text x="418" y="358" text-anchor="middle" fill="#1F2421" font-size="10.8">逐 Token 估计状态价值</text>
+  <text x="418" y="375" text-anchor="middle" fill="#5A625E" font-size="9.8" font-family="ui-monospace, Menlo, monospace">与 Policy 同量级显存开销</text>
+
+  <line x1="158" y1="292" x2="158" y2="310" stroke="#B45309" stroke-width="1.6" marker-end="url(#arr-amber)"/>
+  <line x1="264" y1="350" x2="308" y2="350" stroke="#5A625E" stroke-width="1.6" marker-end="url(#arr-ink)"/>
+
+  <!-- PPO Loop Note -->
+  <rect x="52" y="406" width="472" height="74" rx="8" fill="#FAF8F4" stroke="#B45309" stroke-width="1.2"/>
+  <text x="288" y="428" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">PPO 优化痛点：显存重 · 链路长 · 超参敏感</text>
+  <text x="288" y="448" text-anchor="middle" fill="#1F2421" font-size="10.8">1. 在线 rollout 采样吞吐慢；2. RM 易被 reward hacking；</text>
+  <text x="288" y="466" text-anchor="middle" fill="#1F2421" font-size="10.8">3. Critic 预热不当会导致策略梯度方差爆炸。</text>
+
+  <!-- Right Panel: 2-Model DPO -->
+  <rect x="574" y="102" width="514" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="590" y="118" width="256" height="24" rx="5" fill="#0F6E66"/>
+  <text x="718" y="134" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">② DPO 直接偏好优化（仅 2 个模型）</text>
+
+  <!-- Offline Pair Box -->
+  <rect x="646" y="156" width="370" height="38" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="831" y="179" text-anchor="middle" fill="#0F6E66" font-size="11.4" font-weight="700" font-family="ui-monospace, Menlo, monospace">离线偏好对：(x, y_w [chosen], y_l [rejected])</text>
+
+  <line x1="750" y1="194" x2="700" y2="226" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="912" y1="194" x2="962" y2="226" stroke="#5A625E" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <!-- 2 Models -->
+  <rect x="594" y="230" width="212" height="82" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.8"/>
+  <text x="700" y="256" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700">1. Policy π_θ（训练）</text>
+  <text x="700" y="278" text-anchor="middle" fill="#1F2421" font-size="10.8" font-family="ui-monospace, Menlo, monospace">log π_θ(y_w|x), log π_θ(y_l|x)</text>
+  <text x="700" y="298" text-anchor="middle" fill="#0F6E66" font-size="10">拉高 y_w 概率 · 压低 y_l 概率</text>
+
+  <rect x="856" y="230" width="212" height="82" rx="8" fill="#F2EDE4" stroke="#5A625E" stroke-width="1.4"/>
+  <text x="962" y="256" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700">2. Ref π_ref（冻结）</text>
+  <text x="962" y="278" text-anchor="middle" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">log π_ref(y_w|x), log π_ref(y_l|x)</text>
+  <text x="962" y="298" text-anchor="middle" fill="#5A625E" font-size="10">可离线预计算 logprob（省 1 卡）</text>
+
+  <line x1="700" y1="312" x2="774" y2="342" stroke="#0F6E66" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+  <line x1="962" y1="312" x2="888" y2="342" stroke="#5A625E" stroke-width="1.8" marker-end="url(#arr-ink)"/>
+
+  <!-- DPO Loss Formula -->
+  <rect x="594" y="346" width="474" height="72" rx="8" fill="#FAF8F4" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="831" y="368" text-anchor="middle" fill="#0F6E66" font-size="11.5" font-weight="700">DPO 闭式对比损失（本质是带 KL 锚定的二元交叉熵）</text>
+  <text x="831" y="394" text-anchor="middle" fill="#1F2421" font-size="11.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">L = -log σ( β · [ log(π_θ/π_ref)(y_w) - log(π_θ/π_ref)(y_l) ] )</text>
+
+  <!-- Benefit Box -->
+  <rect x="594" y="428" width="474" height="52" rx="8" fill="#E6F2F0"/>
+  <text x="831" y="450" text-anchor="middle" fill="#0F6E66" font-size="11.2" font-weight="700">优势：无独立 RM · 无 Critic · 离线批处理极稳</text>
+  <text x="831" y="468" text-anchor="middle" fill="#1F2421" font-size="10.5">局限：依赖离线偏好数据覆盖度；若仅学分布外偏好易出现概率同时坍塌</text>
+
+  <!-- Footer Strip -->
+  <rect x="32" y="512" width="1056" height="44" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="539" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">选型法则：静态问答/风格对齐首选 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">DPO</tspan>；需要在线探索、数学/代码可验证奖励时切向 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">GRPO / RLVR</tspan>（见第五卷）</text>
+</svg>

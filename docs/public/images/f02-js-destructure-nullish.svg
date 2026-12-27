@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="618" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">JS 解构赋值、可选链 ?. 与空值合并 ?? 避坑指南</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">安全拆解深层 API 响应对象，避免 TypeError 崩溃以及 0 / "" / false 被 || 误吞的隐蔽 Bug</text>
+
+  <!-- Top Band: Destructuring -->
+  <rect x="32" y="112" width="1056" height="162" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="150" height="22" rx="4" fill="#1F2421"/>
+  <text x="123" y="141" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">1. 对象解构拆包</text>
+  <text x="1070" y="141" text-anchor="end" fill="#5A625E" font-size="11.5">支持重命名、默认值、剩余属性 ...rest</text>
+
+  <!-- Source object -->
+  <rect x="48" y="160" width="380" height="98" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="64" y="182" fill="#0F6E66" font-size="11.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">const resp = {</text>
+  <text x="82" y="202" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">model: "deepseek-chat",</text>
+  <text x="82" y="222" fill="#1F2421" font-size="12" font-family="ui-monospace, Menlo, monospace">usage: { total: 420 },</text>
+  <text x="82" y="242" fill="#5A625E" font-size="12" font-family="ui-monospace, Menlo, monospace">temperature: 0  // 合法的 0 值！</text>
+
+  <line x1="428" y1="209" x2="478" y2="209" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <!-- Unpacked target boxes -->
+  <rect x="484" y="160" width="182" height="98" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="575" y="182" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">直接取出</text>
+  <text x="575" y="210" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">model</text>
+  <text x="575" y="238" text-anchor="middle" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">"deepseek-chat"</text>
+
+  <rect x="682" y="160" width="194" height="98" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="779" y="182" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">嵌套 + 重命名</text>
+  <text x="779" y="210" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">usage: { total: tokens }</text>
+  <text x="779" y="238" text-anchor="middle" fill="#5A625E" font-size="11" font-family="ui-monospace, Menlo, monospace">tokens === 420</text>
+
+  <rect x="892" y="160" width="180" height="98" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="982" y="182" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">缺省兜底</text>
+  <text x="982" y="210" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">retries = 3</text>
+  <text x="982" y="238" text-anchor="middle" fill="#5A625E" font-size="11">仅 undefined 时生效</text>
+
+  <!-- Middle Band: Optional Chaining -->
+  <rect x="32" y="292" width="1056" height="114" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="306" width="166" height="22" rx="4" fill="#0F6E66"/>
+  <text x="131" y="321" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. 可选链 ?. 短路安全站</text>
+  <text x="1070" y="321" text-anchor="end" fill="#5A625E" font-size="11">遇到 null 或 undefined 立刻刹车返回 undefined</text>
+
+  <!-- Chain diagram -->
+  <rect x="48" y="340" width="120" height="48" rx="7" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="108" y="369" text-anchor="middle" fill="#1F2421" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">resp</text>
+
+  <line x1="168" y1="364" x2="210" y2="364" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="214" y="340" width="146" height="48" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.4"/>
+  <text x="287" y="369" text-anchor="middle" fill="#0F6E66" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">?.choices</text>
+
+  <line x1="360" y1="364" x2="402" y2="364" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <rect x="406" y="340" width="132" height="48" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="472" y="369" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">?.[0]</text>
+  <text x="472" y="334" text-anchor="middle" fill="#B45309" font-size="9.5" font-weight="700">若为 undefined</text>
+
+  <line x1="538" y1="364" x2="584" y2="364" stroke="#B45309" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arr-ochre)"/>
+
+  <rect x="588" y="340" width="212" height="48" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="694" y="369" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">安全返回 undefined</text>
+
+  <rect x="822" y="340" width="250" height="48" rx="7" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="947" y="361" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700">不再抛 TypeError:</text>
+  <text x="947" y="378" text-anchor="middle" fill="#5A625E" font-size="10.2" font-family="ui-monospace, Menlo, monospace">Cannot read properties of undefined</text>
+
+  <!-- Bottom Dual Comparison: || vs ?? -->
+  <rect x="32" y="424" width="516" height="172" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="48" y="438" width="174" height="24" rx="4" fill="#B45309"/>
+  <text x="135" y="454" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">✗ 逻辑或 || 误吞合法值</text>
+
+  <rect x="48" y="476" width="484" height="52" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.3"/>
+  <text x="68" y="508" fill="#1F2421" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">const timeout = 0 || 100;</text>
+  <rect x="380" y="486" width="136" height="32" rx="5" fill="#B45309"/>
+  <text x="448" y="507" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">→ 100 (错误!)</text>
+
+  <text x="48" y="553" fill="#B45309" font-size="12" font-weight="700">把所有 falsy 值都当成缺失：</text>
+  <text x="48" y="576" fill="#5A625E" font-size="11.5" font-family="ui-monospace, Menlo, monospace">0, -0, "", false, NaN, null, undefined 都会被替换</text>
+
+  <rect x="572" y="424" width="516" height="172" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="588" y="438" width="174" height="24" rx="4" fill="#0F6E66"/>
+  <text x="675" y="454" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">✓ 空值合并 ?? 精准兜底</text>
+
+  <rect x="588" y="476" width="484" height="52" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.3"/>
+  <text x="608" y="508" fill="#1F2421" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">const timeout = 0 ?? 100;</text>
+  <rect x="920" y="486" width="136" height="32" rx="5" fill="#0F6E66"/>
+  <text x="988" y="507" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" font-family="ui-monospace, Menlo, monospace">→ 0 (正确!)</text>
+
+  <text x="588" y="553" fill="#0F6E66" font-size="12" font-weight="700">仅在左侧为 null 或 undefined 时才触发默认值：</text>
+  <text x="588" y="576" fill="#5A625E" font-size="11.5" font-family="ui-monospace, Menlo, monospace">0 / "" / false 完整保留，适合配置项与数值参数</text>
+</svg>

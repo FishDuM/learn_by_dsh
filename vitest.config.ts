@@ -2,8 +2,8 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    include: ['stages/**/*.test.ts'],
-    exclude: ['**/starter/**', 'node_modules/**'],
+    include: ['my-dsh/**/*.test.{ts,tsx}'],
+    exclude: ['**/starter/**', 'node_modules/**', 'legacy/**'],
     environment: 'node',
     globals: false,
   },

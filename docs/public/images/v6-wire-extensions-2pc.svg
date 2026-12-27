@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="22" width="1056" height="64" rx="10" fill="#1F2421"/>
+  <text x="560" y="50" text-anchor="middle" fill="#FAF8F4" font-size="20" font-weight="700">Vol 6 · Wire 扩展与 2PC 水位线：dsh_session_log 同步与 replayState 单适配器隔离</text>
+  <text x="560" y="72" text-anchor="middle" fill="#D6CFC2" font-size="12.2">prepare → HTTP 2xx → accept 三段式提交保证不丢不重；回放状态严格归属单一适配器避免跨厂商污染</text>
+
+  <!-- Main Canvas -->
+  <rect x="32" y="102" width="1056" height="394" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Top Panel: 2PC Watermark -->
+  <rect x="52" y="122" width="1016" height="202" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.3"/>
+  <rect x="68" y="136" width="296" height="24" rx="5" fill="#0F6E66"/>
+  <text x="216" y="152" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">1. dsh_session_log 两阶段水位线（2PC）</text>
+
+  <!-- Phase 1: prepare -->
+  <rect x="68" y="176" width="212" height="106" rx="8" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.5"/>
+  <rect x="82" y="188" width="90" height="20" rx="4" fill="#1F2421"/>
+  <text x="127" y="202" text-anchor="middle" fill="#FAF8F4" font-size="9.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">1. prepare</text>
+  <text x="174" y="228" text-anchor="middle" fill="#1F2421" font-size="10.4" font-weight="700">冻结待发增量窗口</text>
+  <text x="174" y="246" text-anchor="middle" fill="#5A625E" font-size="9.4" font-family="ui-monospace, Menlo, monospace">[watermark+1 .. nextSeq]</text>
+  <text x="174" y="266" text-anchor="middle" fill="#5A625E" font-size="9.2">暂存 pending，不推进水位线</text>
+
+  <line x1="280" y1="229" x2="318" y2="229" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Phase 2: HTTP 2xx -->
+  <rect x="322" y="176" width="224" height="106" rx="8" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <rect x="336" y="188" width="102" height="20" rx="4" fill="#0F6E66"/>
+  <text x="387" y="202" text-anchor="middle" fill="#FFFFFF" font-size="9.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">2. HTTP 2xx</text>
+  <text x="434" y="228" text-anchor="middle" fill="#0F6E66" font-size="10.4" font-weight="700">发送扩展请求载荷</text>
+  <text x="434" y="246" text-anchor="middle" fill="#1F2421" font-size="9.4" font-family="ui-monospace, Menlo, monospace">extra_body.dsh_session_log</text>
+  <text x="434" y="266" text-anchor="middle" fill="#5A625E" font-size="9.2">仅当响应确认 2xx 才进入确认态</text>
+
+  <line x1="546" y1="229" x2="584" y2="229" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Phase 3: accept -->
+  <rect x="588" y="176" width="212" height="106" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="602" y="188" width="90" height="20" rx="4" fill="#0F6E66"/>
+  <text x="647" y="202" text-anchor="middle" fill="#FFFFFF" font-size="9.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">3. accept</text>
+  <text x="694" y="228" text-anchor="middle" fill="#1F2421" font-size="10.4" font-weight="700">正式推进已确认水位线</text>
+  <text x="694" y="246" text-anchor="middle" fill="#0F6E66" font-size="9.4" font-family="ui-monospace, Menlo, monospace">watermark = nextSeq</text>
+  <text x="694" y="266" text-anchor="middle" fill="#5A625E" font-size="9.2">清空 pending，下次只发增量</text>
+
+  <!-- Abort / Retry Box -->
+  <rect x="822" y="176" width="228" height="106" rx="8" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="836" y="188" width="110" height="20" rx="4" fill="#B45309"/>
+  <text x="891" y="202" text-anchor="middle" fill="#FFFFFF" font-size="9.8" font-weight="700">超时 / 非 2xx</text>
+  <text x="936" y="228" text-anchor="middle" fill="#B45309" font-size="10.2" font-weight="700">rollback / 保持原水位线</text>
+  <text x="936" y="246" text-anchor="middle" fill="#1F2421" font-size="9.2">不推进 watermark，下轮重传</text>
+  <text x="936" y="266" text-anchor="middle" fill="#5A625E" font-size="9.1">配合幂等键防止服务端重复落库</text>
+
+  <text x="560" y="308" text-anchor="middle" fill="#5A625E" font-size="9.8">与本地 session.jsonl.gz 解耦：远端同步失败不会阻塞本地对话落盘</text>
+
+  <!-- Bottom Panel: replayState Single-Adapter Isolation -->
+  <rect x="52" y="340" width="1016" height="136" rx="10" fill="#F2EDE4" stroke="#1F2421" stroke-width="1.3"/>
+  <rect x="68" y="354" width="320" height="24" rx="5" fill="#1F2421"/>
+  <text x="228" y="370" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">2. replayState 单适配器隔离不变量</text>
+
+  <!-- Adapter A (Match) -->
+  <rect x="68" y="392" width="318" height="68" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="84" y="414" fill="#0F6E66" font-size="10.4" font-weight="700">Adapter A（owner === 'deepseek-sse'）</text>
+  <text x="84" y="434" fill="#1F2421" font-size="9.6" font-family="ui-monospace, Menlo, monospace">replayState: { provider, cursor, opaqueToken }</text>
+  <text x="84" y="450" fill="#0F6E66" font-size="9.2">允许读取并原样回传私有 reasoning / 扩展字段</text>
+
+  <!-- Wall -->
+  <line x1="418" y1="392" x2="418" y2="460" stroke="#B45309" stroke-width="3" stroke-dasharray="6 4"/>
+  <text x="418" y="472" text-anchor="middle" fill="#B45309" font-size="8.8" font-weight="700">隔离墙</text>
+
+  <!-- Adapter B (Mismatch) -->
+  <rect x="448" y="392" width="318" height="68" rx="7" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <text x="464" y="414" fill="#B45309" font-size="10.4" font-weight="700">Adapter B（切换到 'local-llama-sse'）</text>
+  <text x="464" y="434" fill="#1F2421" font-size="9.6" font-family="ui-monospace, Menlo, monospace">state.owner !== adapter.id → 丢弃</text>
+  <text x="464" y="450" fill="#5A625E" font-size="9.2">拒绝把 A 的私有游标或签名字段发往 B</text>
+
+  <!-- Result -->
+  <rect x="788" y="392" width="262" height="68" rx="7" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.2"/>
+  <text x="919" y="414" text-anchor="middle" fill="#1F2421" font-size="10.4" font-weight="700">故障切换时的收益</text>
+  <text x="919" y="433" text-anchor="middle" fill="#5A625E" font-size="9.4">避免切换后端后因未知字段触发 400</text>
+  <text x="919" y="449" text-anchor="middle" fill="#5A625E" font-size="9.4">回到 Adapter A 时仍可继续隔离读取</text>
+
+  <!-- Footer Summary -->
+  <rect x="32" y="510" width="1056" height="48" rx="8" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="531" text-anchor="middle" fill="#1F2421" font-size="11.8" font-weight="700">两条铁律：水位线只在 HTTP 2xx 之后推进；私有 replayState 只允许被其创建适配器消费。</text>
+  <text x="560" y="548" text-anchor="middle" fill="#5A625E" font-size="10.2">对应实现：my-dsh/packages/llm/src/wire-extensions.ts · replay-state.ts</text>
+</svg>

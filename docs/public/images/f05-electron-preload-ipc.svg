@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F05 Preload 与 contextBridge：跨进程白名单安检口</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">绝不把原始 ipcRenderer 暴露给网页；只用 contextBridge.exposeInMainWorld 放行带类型约束的最小方法集</text>
+
+  <!-- Main Frame -->
+  <rect x="32" y="110" width="1056" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Column 1: Renderer (Untrusted) -->
+  <rect x="52" y="138" width="286" height="278" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="52" y="138" width="286" height="36" rx="9" fill="#B45309"/>
+  <rect x="52" y="160" width="286" height="14" fill="#B45309"/>
+  <text x="195" y="161" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">Renderer 网页层（React）</text>
+
+  <rect x="68" y="190" width="254" height="72" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="80" y="211" fill="#5A625E" font-size="10.8" font-weight="600">// 只能调用白名单暴露的函数</text>
+  <text x="80" y="232" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">await window.dsh.getVersion()</text>
+  <text x="80" y="251" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">window.dsh.openLogs()</text>
+
+  <rect x="68" y="278" width="254" height="62" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.2" stroke-dasharray="4,2"/>
+  <text x="80" y="299" fill="#B45309" font-size="10.8" font-weight="700">✕ 禁止的调用（拿不到句柄）</text>
+  <text x="80" y="319" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">ipcRenderer.invoke(任意频道)</text>
+  <text x="80" y="334" fill="#5A625E" font-size="10.5" font-family="ui-monospace, Menlo, monospace">require('fs').readFileSync()</text>
+
+  <text x="195" y="376" text-anchor="middle" fill="#5A625E" font-size="11">JS 世界 A（Main World）</text>
+  <text x="195" y="395" text-anchor="middle" fill="#B45309" font-size="10.8" font-weight="700">无 Node 权限 · 只能看不能越界</text>
+
+  <!-- Arrow 1: Renderer -> Preload -->
+  <line x1="340" y1="246" x2="386" y2="246" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <text x="363" y="236" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700">结构化</text>
+  <text x="363" y="264" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700">克隆</text>
+
+  <!-- Column 2: Preload (Bridge Gatekeeper) -->
+  <rect x="390" y="138" width="340" height="278" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="2.2"/>
+  <rect x="390" y="138" width="340" height="36" rx="9" fill="#0F6E66"/>
+  <rect x="390" y="160" width="340" height="14" fill="#0F6E66"/>
+  <text x="560" y="161" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="700">Preload 脚本（contextBridge）</text>
+
+  <rect x="408" y="190" width="304" height="140" rx="7" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="420" y="212" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">contextBridge.exposeInMainWorld(</text>
+  <text x="430" y="230" fill="#1F2421" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">'dsh', {</text>
+  <text x="440" y="249" fill="#1F2421" font-size="10.3" font-family="ui-monospace, Menlo, monospace">getVersion: () =&gt;</text>
+  <text x="452" y="265" fill="#0F6E66" font-size="10.2" font-family="ui-monospace, Menlo, monospace">ipcRenderer.invoke('app:version'),</text>
+  <text x="440" y="284" fill="#1F2421" font-size="10.3" font-family="ui-monospace, Menlo, monospace">openLogs: () =&gt;</text>
+  <text x="452" y="300" fill="#0F6E66" font-size="10.2" font-family="ui-monospace, Menlo, monospace">ipcRenderer.invoke('logs:open'),</text>
+  <text x="430" y="318" fill="#1F2421" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">})</text>
+
+  <rect x="408" y="344" width="304" height="54" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="422" y="366" fill="#0F6E66" font-size="11.2" font-weight="700">安检规则（只暴露意图，不暴露能力）</text>
+  <text x="422" y="385" fill="#5A625E" font-size="10.8">• 隐藏原始 event 对象  • 返回前做只读冻结</text>
+
+  <!-- Arrow 2: Preload -> Main -->
+  <line x1="732" y1="246" x2="778" y2="246" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <text x="755" y="236" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700">固定</text>
+  <text x="755" y="264" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700">channel</text>
+
+  <!-- Column 3: Main Process -->
+  <rect x="782" y="138" width="286" height="278" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="782" y="138" width="286" height="36" rx="9" fill="#1F2421"/>
+  <rect x="782" y="160" width="286" height="14" fill="#1F2421"/>
+  <text x="925" y="161" text-anchor="middle" fill="#FAF8F4" font-size="13.5" font-weight="700">Main 进程（权限执行层）</text>
+
+  <rect x="798" y="190" width="254" height="84" rx="6" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="810" y="211" fill="#1F2421" font-size="10.6" font-weight="700" font-family="ui-monospace, Menlo, monospace">ipcMain.handle('app:version',</text>
+  <text x="820" y="229" fill="#1F2421" font-size="10.6" font-family="ui-monospace, Menlo, monospace">(event) =&gt; {</text>
+  <text x="830" y="247" fill="#0F6E66" font-size="10.3" font-family="ui-monospace, Menlo, monospace">assertTrustedSender(event)</text>
+  <text x="830" y="264" fill="#5A625E" font-size="10.3" font-family="ui-monospace, Menlo, monospace">return app.getVersion()</text>
+
+  <rect x="798" y="288" width="254" height="62" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="810" y="310" fill="#0F6E66" font-size="11.2" font-weight="700">✓ 二次校验责任在 Main</text>
+  <text x="810" y="330" fill="#1F2421" font-size="10.6">• 校验 event.senderFrame URL</text>
+  <text x="810" y="344" fill="#1F2421" font-size="10.6">• 校验路径白名单防 ../ 穿越</text>
+
+  <text x="925" y="376" text-anchor="middle" fill="#5A625E" font-size="11">完整 Node.js 与 OS 权限</text>
+  <text x="925" y="395" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700">按最小权限原则放行</text>
+
+  <!-- Bottom Note Inside Frame -->
+  <rect x="52" y="432" width="1016" height="52" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="74" y="454" fill="#B45309" font-size="12" font-weight="700">常见反模式：</text>
+  <text x="166" y="454" fill="#1F2421" font-size="11.5" font-family="ui-monospace, Menlo, monospace">invoke: (ch, ...args) =&gt; ipcRenderer.invoke(ch, ...args)</text>
+  <text x="640" y="454" fill="#B45309" font-size="11.5" font-weight="700">← 等于拆掉了整个安检口！</text>
+  <text x="74" y="473" fill="#5A625E" font-size="11">正确做法：每个 IPC 通道单独封装具名方法，并用 TypeScript <tspan font-family="ui-monospace, Menlo, monospace">Window.dsh</tspan> 声明文件锁定入参与返回值类型。</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">口诀：Preload 只做「窄门桥接」，把 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">window.dsh</tspan> 当成对外 REST API 设计 —— 具体、具名、可校验</text>
+</svg>

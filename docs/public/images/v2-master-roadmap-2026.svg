@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 760" width="1160" height="760" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2421"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1158" height="758" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1096" height="68" rx="10" fill="#1F2421"/>
+  <text x="580" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">2026 课程总蓝图：八卷零断层工程路线图</text>
+  <text x="580" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">从裸机装机与编程启蒙出发，平滑贯通双语言核心、系统地基、LLM 全栈训练、my-dsh/ 内核与全端产品化</text>
+
+  <!-- Tier A Label -->
+  <rect x="32" y="106" width="212" height="22" rx="4" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="138" y="121" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">上半场：启蒙、地基与模型全栈</text>
+  <text x="1128" y="121" text-anchor="end" fill="#5A625E" font-size="11">卷零 – 卷三 · 从零环境装机到真机预训练闭环</text>
+
+  <!-- Volume 0 -->
+  <rect x="32" y="138" width="256" height="232" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="46" y="152" width="102" height="22" rx="4" fill="#1F2421"/>
+  <text x="97" y="167" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">卷零 · 第 0/1 篇</text>
+  <text x="46" y="196" fill="#1F2421" font-size="14.5" font-weight="700">裸机装机与编程启蒙</text>
+  <rect x="46" y="210" width="228" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="56" y="229" fill="#1F2421" font-size="11.5" font-weight="700">第 0 篇：裸机工具链组装</text>
+  <text x="56" y="245" fill="#5A625E" font-size="10.2">Terminal · Git · Python/.venv · Node/pnpm</text>
+  <rect x="46" y="262" width="228" height="44" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="56" y="281" fill="#1F2421" font-size="11.5" font-weight="700">第 1 篇：第一行程序启蒙</text>
+  <text x="56" y="297" fill="#5A625E" font-size="10.2">变量、分支、循环、函数与读懂报错</text>
+  <rect x="46" y="314" width="228" height="42" rx="6" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="160" y="339" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700">零门槛平滑接入双主仓工作区</text>
+
+  <!-- Arrow Vol 0 -> Vol 1 -->
+  <line x1="288" y1="254" x2="309" y2="254" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Volume 1 -->
+  <rect x="312" y="138" width="256" height="232" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="326" y="152" width="102" height="22" rx="4" fill="#0F6E66"/>
+  <text x="377" y="167" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">卷一 · F01–F02</text>
+  <text x="326" y="196" fill="#1F2421" font-size="14.5" font-weight="700">双语言核心</text>
+  <rect x="326" y="210" width="228" height="66" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="336" y="230" fill="#0F6E66" font-size="11.5" font-weight="700">F01 · Python 与 PyTorch</text>
+  <text x="336" y="248" fill="#5A625E" font-size="10.2">类型/容器/类/模块/异常安全</text>
+  <text x="336" y="264" fill="#5A625E" font-size="10.2">NumPy 广播 · 矩阵乘 · Autograd</text>
+  <rect x="326" y="284" width="228" height="72" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="336" y="305" fill="#0F6E66" font-size="11.5" font-weight="700">F02 · JS / TS 与 Monorepo</text>
+  <text x="336" y="323" fill="#5A625E" font-size="10.2">异步 Promise · 类型系统与泛型</text>
+  <text x="336" y="340" fill="#5A625E" font-size="10.2">pnpm workspace · 包边界与构建</text>
+
+  <!-- Arrow Vol 1 -> Vol 2 -->
+  <line x1="568" y1="254" x2="589" y2="254" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Volume 2 -->
+  <rect x="592" y="138" width="256" height="232" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="606" y="152" width="114" height="22" rx="4" fill="#0F6E66"/>
+  <text x="663" y="167" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">卷二 · F03–F06 / M01–02</text>
+  <text x="606" y="196" fill="#1F2421" font-size="14.5" font-weight="700">界面与系统地基</text>
+  <rect x="606" y="209" width="228" height="26" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="616" y="226" fill="#1F2421" font-size="11"><tspan font-weight="700" fill="#0F6E66">F03</tspan> React 组件化与流式状态</text>
+  <rect x="606" y="239" width="228" height="26" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="616" y="256" fill="#1F2421" font-size="11"><tspan font-weight="700" fill="#0F6E66">F04</tspan> Ink TUI 与真实 node-pty 伪终端</text>
+  <rect x="606" y="269" width="228" height="26" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="616" y="286" fill="#1F2421" font-size="11"><tspan font-weight="700" fill="#0F6E66">F05</tspan> Electron 主/渲染进程与 IPC</text>
+  <rect x="606" y="299" width="228" height="26" rx="5" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="616" y="316" fill="#1F2421" font-size="11"><tspan font-weight="700" fill="#0F6E66">F06</tspan> Git / 调试 / TDD 工程习惯</text>
+  <rect x="606" y="329" width="228" height="27" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="616" y="346" fill="#1F2421" font-size="11"><tspan font-weight="700" fill="#0F6E66">M01/M02</tspan> OS 进程安全 · 网络与加密</text>
+
+  <!-- Arrow Vol 2 -> Vol 3 -->
+  <line x1="848" y1="254" x2="869" y2="254" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Volume 3 -->
+  <rect x="872" y="138" width="256" height="232" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="886" y="152" width="128" height="22" rx="4" fill="#0F6E66"/>
+  <text x="950" y="167" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">卷三 · 前沿 LLM 预训练</text>
+  <text x="886" y="196" fill="#1F2421" font-size="14.2" font-weight="700">llm-from-scratch/ 真机</text>
+  <rect x="886" y="210" width="228" height="32" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="896" y="230" fill="#1F2421" font-size="11">Autograd 引擎 · BPE 分词器训练</text>
+  <rect x="886" y="248" width="228" height="32" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="896" y="268" fill="#1F2421" font-size="11">V4 架构 · mHC · Engram 记忆模块</text>
+  <rect x="886" y="286" width="228" height="32" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="896" y="306" fill="#1F2421" font-size="11">CSA-HCA 注意力 · FP8 混合精度</text>
+  <rect x="886" y="324" width="228" height="32" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.1"/>
+  <text x="896" y="344" fill="#0F6E66" font-size="11" font-weight="700">KV Cache 与本地流式推理服务</text>
+
+  <!-- Transition Bridge -->
+  <path d="M 1000 370 L 1000 388 L 160 388 L 160 424" fill="none" stroke="#1F2421" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arr-ink)"/>
+  <rect x="385" y="376" width="390" height="24" rx="12" fill="#1F2421"/>
+  <text x="580" y="392" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">自训基座模型 → 经历对齐与 Agentic RL → 注入 my-dsh/ 全端产品</text>
+
+  <!-- Tier B Label -->
+  <rect x="32" y="400" width="212" height="22" rx="4" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="138" y="415" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">下半场：对齐、RL 与全端交付</text>
+  <text x="1128" y="415" text-anchor="end" fill="#5A625E" font-size="11">卷四 – 卷七 · 从微调对齐到全协议平台与插件生态</text>
+
+  <!-- Volume 4 -->
+  <rect x="32" y="430" width="256" height="236" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="46" y="444" width="112" height="22" rx="4" fill="#B45309"/>
+  <text x="102" y="459" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">卷四 · 后训练对齐</text>
+  <text x="46" y="489" fill="#1F2421" font-size="14.5" font-weight="700">后训练与微调</text>
+  <rect x="46" y="504" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="56" y="525" fill="#1F2421" font-size="11.2">SFT 指令微调与 Loss Masking</text>
+  <rect x="46" y="543" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="56" y="564" fill="#1F2421" font-size="11.2">手写 LoRA 与 QLoRA 量化微调</text>
+  <rect x="46" y="582" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="56" y="603" fill="#1F2421" font-size="11.2">DPO / SimPO 偏好对齐算法</text>
+  <rect x="46" y="621" width="228" height="31" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="56" y="641" fill="#1F2421" font-size="11.2">拒绝采样与自动化评测管线</text>
+
+  <!-- Arrow Vol 4 -> Vol 5 -->
+  <line x1="288" y1="548" x2="309" y2="548" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Volume 5 -->
+  <rect x="312" y="430" width="256" height="236" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="326" y="444" width="118" height="22" rx="4" fill="#B45309"/>
+  <text x="385" y="459" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">卷五 · 强化学习</text>
+  <text x="326" y="489" fill="#1F2421" font-size="14.5" font-weight="700">RL 与 Agentic RL</text>
+  <rect x="326" y="504" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="336" y="525" fill="#1F2421" font-size="11.2">PPO 策略梯度与价值网络基线</text>
+  <rect x="326" y="543" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="336" y="564" fill="#B45309" font-size="10.8" font-weight="700">GRPO/Dr.GRPO/DAPO/GSPO/CISPO</text>
+  <rect x="326" y="582" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="336" y="603" fill="#1F2421" font-size="11.2">R1 长思维链激发与推理蒸馏</text>
+  <rect x="326" y="621" width="228" height="31" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="336" y="641" fill="#1F2421" font-size="11.2">ARPO 多轮工具调用联合训练</text>
+
+  <!-- Arrow Vol 5 -> Vol 6 -->
+  <line x1="568" y1="548" x2="589" y2="548" stroke="#B45309" stroke-width="2" marker-end="url(#arr-ochre)"/>
+
+  <!-- Volume 6 -->
+  <rect x="592" y="430" width="256" height="236" rx="10" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.5"/>
+  <rect x="606" y="444" width="122" height="22" rx="4" fill="#0F6E66"/>
+  <text x="667" y="459" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">卷六 · 全协议平台</text>
+  <text x="606" y="489" fill="#1F2421" font-size="14.2" font-weight="700">my-dsh/ 内核与协议</text>
+  <rect x="606" y="504" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="616" y="525" fill="#1F2421" font-size="11">事件循环 · Abort · 上下文压缩</text>
+  <rect x="606" y="543" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="616" y="564" fill="#1F2421" font-size="11">工具沙箱 · JSONL 持久化 · 权限</text>
+  <rect x="606" y="582" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="616" y="603" fill="#1F2421" font-size="11">MCP 总线 · Hook/Webhook 验签</text>
+  <rect x="606" y="621" width="228" height="31" rx="6" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.1"/>
+  <text x="616" y="641" fill="#0F6E66" font-size="10.8" font-weight="700">packages/* 全模块可测试内核</text>
+
+  <!-- Arrow Vol 6 -> Vol 7 -->
+  <line x1="848" y1="548" x2="869" y2="548" stroke="#0F6E66" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+  <!-- Volume 7 -->
+  <rect x="872" y="430" width="256" height="236" rx="10" fill="#FEF3E6" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="886" y="444" width="122" height="22" rx="4" fill="#1F2421"/>
+  <text x="947" y="459" text-anchor="middle" fill="#FAF8F4" font-size="11" font-weight="700">卷七 · 产品化收官</text>
+  <text x="886" y="489" fill="#1F2421" font-size="14.5" font-weight="700">全端产品与插件生态</text>
+  <rect x="886" y="504" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="896" y="525" fill="#1F2421" font-size="11">apps/cli（Ink）· apps/web（React）</text>
+  <rect x="886" y="543" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="896" y="564" fill="#1F2421" font-size="11">apps/desktop（Electron）· 插件 SDK</text>
+  <rect x="886" y="582" width="228" height="33" rx="6" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1"/>
+  <text x="896" y="603" fill="#B45309" font-size="11" font-weight="700">4 篇真实生产故障 Postmortems</text>
+  <rect x="886" y="621" width="228" height="31" rx="6" fill="#FFFFFF" stroke="#B45309" stroke-width="1.1"/>
+  <text x="896" y="641" fill="#1F2421" font-size="11" font-weight="700">3 个可发布全栈插件实战交付</text>
+
+  <!-- Bottom Summary Strip -->
+  <rect x="32" y="684" width="1096" height="52" rx="10" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="696" width="246" height="28" rx="6" fill="#E6F2F0"/>
+  <text x="171" y="714" text-anchor="middle" fill="#0F6E66" font-size="12" font-weight="700">八卷零断层阶梯式路线</text>
+  <rect x="314" y="696" width="276" height="28" rx="6" fill="#F2EDE4"/>
+  <text x="452" y="714" text-anchor="middle" fill="#1F2421" font-size="12" font-weight="700">双主仓：llm-from-scratch/ + my-dsh/</text>
+  <rect x="610" y="696" width="246" height="28" rx="6" fill="#FEF3E6"/>
+  <text x="733" y="714" text-anchor="middle" fill="#B45309" font-size="12" font-weight="700">4 篇真实事故 Postmortems</text>
+  <rect x="876" y="696" width="236" height="28" rx="6" fill="#1F2421"/>
+  <text x="994" y="714" text-anchor="middle" fill="#FAF8F4" font-size="12" font-weight="700">3 个可发布全栈插件</text>
+</svg>

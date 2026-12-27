@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F06 git worktree：一份共享 .git/ 库，挂出多个隔离工作目录</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">不用反复 stash / 切分支，也不必克隆多份大仓库；并行修 Bug 或多任务协作时互不踩脚</text>
+
+  <!-- Main Frame -->
+  <rect x="32" y="110" width="1056" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+
+  <!-- Top Center: Shared .git/ database -->
+  <rect x="260" y="132" width="600" height="108" rx="11" fill="#1F2421"/>
+  <text x="560" y="160" text-anchor="middle" fill="#FAF8F4" font-size="15" font-weight="700" font-family="ui-monospace, Menlo, monospace">共享核心数据库：main/.git/</text>
+  <rect x="284" y="176" width="174" height="44" rx="6" fill="#0F6E66"/>
+  <text x="371" y="196" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">objects/</text>
+  <text x="371" y="212" text-anchor="middle" fill="#E6F2F0" font-size="9.8">全历史提交只存一份</text>
+
+  <rect x="473" y="176" width="174" height="44" rx="6" fill="#0F6E66"/>
+  <text x="560" y="196" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">refs/ &amp; config</text>
+  <text x="560" y="212" text-anchor="middle" fill="#E6F2F0" font-size="9.8">分支、标签、远端实时同步</text>
+
+  <rect x="662" y="176" width="174" height="44" rx="6" fill="#B45309"/>
+  <text x="749" y="196" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">worktrees/</text>
+  <text x="749" y="212" text-anchor="middle" fill="#FEF3E6" font-size="9.8">各自独立的 HEAD / index</text>
+
+  <!-- Connector Arrows -->
+  <path d="M 380 240 C 380 264, 212 260, 212 288" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <line x1="560" y1="240" x2="560" y2="288" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <path d="M 740 240 C 740 264, 908 260, 908 288" fill="none" stroke="#0F6E66" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+
+  <rect x="476" y="253" width="168" height="22" rx="4" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="560" y="268" text-anchor="middle" fill="#0F6E66" font-size="10.2" font-weight="700">.git 文件仅一行 gitdir 指针</text>
+
+  <!-- Worktree 1: main/ -->
+  <rect x="52" y="294" width="320" height="140" rx="10" fill="#FFFFFF" stroke="#1F2421" stroke-width="1.8"/>
+  <rect x="52" y="294" width="320" height="32" rx="9" fill="#1F2421"/>
+  <rect x="52" y="314" width="320" height="12" fill="#1F2421"/>
+  <text x="212" y="315" text-anchor="middle" fill="#FAF8F4" font-size="12" font-weight="700" font-family="ui-monospace, Menlo, monospace">目录 1：main/</text>
+  <rect x="70" y="338" width="284" height="26" rx="5" fill="#F2EDE4"/>
+  <text x="212" y="355" text-anchor="middle" fill="#1F2421" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">分支：main（主工作区）</text>
+  <text x="72" y="388" fill="#5A625E" font-size="11">• 拥有独立的暂存区 index 与工作文件</text>
+  <text x="72" y="408" fill="#5A625E" font-size="11">• 正常跑主线构建、评审、合并发布</text>
+  <text x="72" y="424" fill="#0F6E66" font-size="10.2" font-weight="700">✓ 不会受到其他目录未提交改动影响</text>
+
+  <!-- Worktree 2: .agents/worktrees/fix-a/ -->
+  <rect x="400" y="294" width="320" height="140" rx="10" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.8"/>
+  <rect x="400" y="294" width="320" height="32" rx="9" fill="#0F6E66"/>
+  <rect x="400" y="314" width="320" height="12" fill="#0F6E66"/>
+  <text x="560" y="315" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">目录 2：.agents/worktrees/fix-a/</text>
+  <rect x="418" y="338" width="284" height="26" rx="5" fill="#E6F2F0"/>
+  <text x="560" y="355" text-anchor="middle" fill="#0F6E66" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">分支：fix/auth-timeout</text>
+  <text x="420" y="388" fill="#5A625E" font-size="11">• 独立编辑与跑单测，无需 stash</text>
+  <text x="420" y="408" fill="#5A625E" font-size="11">• 根目录 .git 是文本文件而非文件夹</text>
+  <text x="420" y="424" fill="#0F6E66" font-size="10.2" font-weight="700">✓ 提交立即出现在共享对象库</text>
+
+  <!-- Worktree 3: .agents/worktrees/fix-b/ -->
+  <rect x="748" y="294" width="320" height="140" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="1.8"/>
+  <rect x="748" y="294" width="320" height="32" rx="9" fill="#B45309"/>
+  <rect x="748" y="314" width="320" height="12" fill="#B45309"/>
+  <text x="908" y="315" text-anchor="middle" fill="#FFFFFF" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">目录 3：.agents/worktrees/fix-b/</text>
+  <rect x="766" y="338" width="284" height="26" rx="5" fill="#FEF3E6"/>
+  <text x="908" y="355" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700" font-family="ui-monospace, Menlo, monospace">分支：fix/ui-scroll</text>
+  <text x="768" y="388" fill="#5A625E" font-size="11">• 可同时打开第二个 IDE / 终端窗口</text>
+  <text x="768" y="408" fill="#5A625E" font-size="11">• 与 fix-a 完全隔离，零文件冲突</text>
+  <text x="768" y="424" fill="#B45309" font-size="10.2" font-weight="700">⚠ 同一分支不能同时检出到两个目录</text>
+
+  <!-- Command strip inside frame -->
+  <rect x="52" y="446" width="1016" height="44" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="72" y="472" fill="#1F2421" font-size="11.2" font-weight="700">常用三连：</text>
+  <text x="148" y="472" fill="#0F6E66" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">git worktree add .agents/worktrees/fix-a -b fix/a</text>
+  <text x="530" y="472" fill="#5A625E" font-size="11">·</text>
+  <text x="546" y="472" fill="#1F2421" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">git worktree list</text>
+  <text x="698" y="472" fill="#5A625E" font-size="11">·</text>
+  <text x="714" y="472" fill="#B45309" font-size="10.8" font-weight="700" font-family="ui-monospace, Menlo, monospace">git worktree remove ...</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">收益：省磁盘（不重复拷贝 <tspan font-family="ui-monospace, Menlo, monospace">.git/</tspan>）+ 零切换成本（目录级并行隔离）· 记得把 <tspan font-family="ui-monospace, Menlo, monospace">.agents/worktrees/</tspan> 加进 <tspan font-family="ui-monospace, Menlo, monospace">.gitignore</tspan></text>
+</svg>

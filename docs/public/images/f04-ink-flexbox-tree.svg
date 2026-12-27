@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F6E66"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="1118" height="578" rx="14" fill="#FAF8F4" stroke="#D6CFC2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="32" y="24" width="1056" height="68" rx="10" fill="#1F2421"/>
+  <text x="560" y="53" text-anchor="middle" fill="#FAF8F4" font-size="21" font-weight="700">F04 Ink 渲染管线：React JSX → Yoga Flexbox → 终端 ANSI 行</text>
+  <text x="560" y="75" text-anchor="middle" fill="#D6CFC2" font-size="12.5">Ink 是一个自定义的 React Renderer：不输出浏览器 DOM，而是用 Flexbox 算出行列位置后直接写入 stdout</text>
+
+  <!-- Stage 1: JSX Tree -->
+  <rect x="32" y="110" width="332" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="48" y="126" width="188" height="24" rx="5" fill="#0F6E66"/>
+  <text x="142" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">1. React JSX 组件树</text>
+
+  <rect x="48" y="164" width="300" height="256" rx="8" fill="#FFFFFF" stroke="#0F6E66" stroke-width="1.6"/>
+  <text x="64" y="192" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;Box flexDirection="column"</text>
+  <text x="64" y="212" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">     borderStyle="round"</text>
+  <text x="64" y="232" fill="#5A625E" font-size="10.8" font-family="ui-monospace, Menlo, monospace">     padding={1}&gt;</text>
+
+  <rect x="70" y="248" width="260" height="44" rx="5" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1"/>
+  <text x="82" y="266" fill="#0F6E66" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;Text bold color="green"&gt;</text>
+  <text x="94" y="284" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">✓ 构建完成</text>
+
+  <rect x="70" y="302" width="260" height="44" rx="5" fill="#FEF3E6" stroke="#B45309" stroke-width="1"/>
+  <text x="82" y="320" fill="#B45309" font-size="10.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;Text color="gray"&gt;</text>
+  <text x="94" y="338" fill="#1F2421" font-size="10.5" font-family="ui-monospace, Menlo, monospace">耗时 1.2s · 3 个文件</text>
+
+  <text x="64" y="376" fill="#0F6E66" font-size="11.2" font-weight="700" font-family="ui-monospace, Menlo, monospace">&lt;/Box&gt;</text>
+  <text x="64" y="402" fill="#5A625E" font-size="9.8">与网页开发共享同一套 state / props 心智</text>
+
+  <rect x="48" y="434" width="300" height="52" rx="7" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="198" y="456" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700">无 &lt;div&gt; / &lt;span&gt;</text>
+  <text x="198" y="474" text-anchor="middle" fill="#5A625E" font-size="10">核心原语只有 &lt;Box&gt; 和 &lt;Text&gt;</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="364" y1="306" x2="394" y2="306" stroke="#0F6E66" stroke-width="2.4" marker-end="url(#arr-teal)"/>
+
+  <!-- Stage 2: Yoga Flexbox Layout -->
+  <rect x="402" y="110" width="316" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="418" y="126" width="218" height="24" rx="5" fill="#B45309"/>
+  <text x="527" y="142" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">2. Yoga 引擎计算 Flexbox</text>
+
+  <rect x="418" y="164" width="284" height="256" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <text x="560" y="188" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">按终端 cols 宽度算出几何盒模型</text>
+
+  <!-- Outer box coordinates -->
+  <rect x="438" y="206" width="244" height="174" rx="6" fill="#FEF3E6" stroke="#B45309" stroke-width="1.6" stroke-dasharray="5,3"/>
+  <text x="450" y="224" fill="#B45309" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">Box: x=0, y=0, w=28, h=6</text>
+  <text x="560" y="242" text-anchor="middle" fill="#5A625E" font-size="9.5">padding: 1 行 / 1 列 + border: 1</text>
+
+  <rect x="462" y="256" width="196" height="44" rx="4" fill="#E6F2F0" stroke="#0F6E66" stroke-width="1.2"/>
+  <text x="560" y="274" text-anchor="middle" fill="#0F6E66" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">Text #1: x=2, y=2</text>
+  <text x="560" y="291" text-anchor="middle" fill="#1F2421" font-size="9.5">flexDirection: column 自动换行</text>
+
+  <rect x="462" y="310" width="196" height="44" rx="4" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="328" text-anchor="middle" fill="#5A625E" font-size="9.5" font-weight="700" font-family="ui-monospace, Menlo, monospace">Text #2: x=2, y=3</text>
+  <text x="560" y="345" text-anchor="middle" fill="#5A625E" font-size="9.5">自动计算宽字符折行</text>
+
+  <text x="560" y="402" text-anchor="middle" fill="#5A625E" font-size="10">输出：每个节点在字符网格中的整数坐标</text>
+
+  <rect x="418" y="434" width="284" height="52" rx="7" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="560" y="456" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700">无需手算空格与对齐</text>
+  <text x="560" y="474" text-anchor="middle" fill="#5A625E" font-size="10">窗口变窄时自动重新排版</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="718" y1="306" x2="748" y2="306" stroke="#B45309" stroke-width="2.4" marker-end="url(#arr-ochre)"/>
+
+  <!-- Stage 3: Terminal Lines Output -->
+  <rect x="756" y="110" width="332" height="392" rx="10" fill="#F2EDE4" stroke="#D6CFC2" stroke-width="1.4"/>
+  <rect x="772" y="126" width="218" height="24" rx="5" fill="#1F2421"/>
+  <text x="881" y="142" text-anchor="middle" fill="#FAF8F4" font-size="11.5" font-weight="700">3. 输出 ANSI 字符行到终端</text>
+
+  <!-- Fake Dark Terminal Screen -->
+  <rect x="772" y="164" width="300" height="256" rx="8" fill="#1F2421"/>
+  <circle cx="792" cy="182" r="4" fill="#5A625E"/>
+  <circle cx="806" cy="182" r="4" fill="#5A625E"/>
+  <circle cx="820" cy="182" r="4" fill="#5A625E"/>
+  <text x="932" y="186" text-anchor="middle" fill="#D6CFC2" font-size="9.5" font-family="ui-monospace, Menlo, monospace">stdout (TTY)</text>
+
+  <!-- Terminal rendered rounded box -->
+  <text x="794" y="232" fill="#D6CFC2" font-size="13.5" font-family="ui-monospace, Menlo, monospace">╭──────────────────────────╮</text>
+  <text x="794" y="256" fill="#D6CFC2" font-size="13.5" font-family="ui-monospace, Menlo, monospace">│                          │</text>
+  <text x="794" y="280" fill="#D6CFC2" font-size="13.5" font-family="ui-monospace, Menlo, monospace">│  <tspan fill="#4ADE80" font-weight="700">✓ 构建完成</tspan>              │</text>
+  <text x="794" y="304" fill="#D6CFC2" font-size="13.5" font-family="ui-monospace, Menlo, monospace">│  <tspan fill="#9CA3AF">耗时 1.2s · 3 个文件</tspan>    │</text>
+  <text x="794" y="328" fill="#D6CFC2" font-size="13.5" font-family="ui-monospace, Menlo, monospace">│                          │</text>
+  <text x="794" y="352" fill="#D6CFC2" font-size="13.5" font-family="ui-monospace, Menlo, monospace">╰──────────────────────────╯</text>
+
+  <text x="922" y="394" text-anchor="middle" fill="#9CA3AF" font-size="9.8" font-family="ui-monospace, Menlo, monospace">仅覆写变化的行（减少闪烁）</text>
+
+  <rect x="772" y="434" width="300" height="52" rx="7" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.2"/>
+  <text x="922" y="456" text-anchor="middle" fill="#1F2421" font-size="10.8" font-weight="700">底层仍是 ANSI 转义序列</text>
+  <text x="922" y="474" text-anchor="middle" fill="#5A625E" font-size="10">光标上移 + 逐行重画（log-update 机制）</text>
+
+  <!-- Bottom Strip -->
+  <rect x="32" y="518" width="1056" height="42" rx="8" fill="#FFFFFF" stroke="#D6CFC2" stroke-width="1.4"/>
+  <text x="560" y="544" text-anchor="middle" fill="#1F2421" font-size="12.2" font-weight="700">对比：浏览器用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#0F6E66">react-dom</tspan> 画 DOM 节点；终端用 <tspan font-family="ui-monospace, Menlo, monospace" fill="#B45309">ink</tspan>（react-reconciler + Yoga）画字符单元格</text>
+</svg>
